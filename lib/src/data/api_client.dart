@@ -567,6 +567,7 @@ class SportVenueApiClient {
     double? latitude,
     double? longitude,
     Iterable<String>? preferredSportIds,
+    bool? showPublicProfile,
   }) async {
     final body = <String, Object?>{
       'name': ?name,
@@ -580,6 +581,9 @@ class SportVenueApiClient {
       'geo_lng': ?longitude,
       if (preferredSportIds != null)
         'preferred_sport_ids': preferredSportIds.toList(growable: false),
+      // Consent to show the name and games to other players (152-ФЗ,
+      // ст. 10.1). Off until the person turns it on.
+      'show_public_profile': ?showPublicProfile,
     };
     final response = await _send(
       'PATCH',

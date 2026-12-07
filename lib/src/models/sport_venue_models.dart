@@ -79,15 +79,16 @@ enum ShareStatus {
 }
 
 /// The amounts a booking's total splits into, in whole roubles, adding up
-/// to the total exactly: every share gets the floor, and the roubles left
-/// over go one each to the first shares. 1700 over three is 567, 567, 566.
+/// to the total exactly: every share is the total over the places rounded
+/// down, and the roubles left over go to the first share, the organiser's
+/// (offer, п. 6.1). 1700 over three is 568, 566, 566.
 List<int> splitIntoShares(int total, int count) {
   if (count <= 0) {
     return const [];
   }
   final base = total ~/ count;
   final rest = total - base * count;
-  return [for (var i = 0; i < count; i++) base + (i < rest ? 1 : 0)];
+  return [for (var i = 0; i < count; i++) base + (i == 0 ? rest : 0)];
 }
 
 /// Where the money for a share goes, as the server tells it.
@@ -245,7 +246,13 @@ class Venue {
     this.isRestricted = false,
     this.surface,
     this.hasLighting,
+    this.freeCancelHours = 24,
   });
+
+  /// Until how many hours before the start a player may cancel for the
+  /// whole share back. The club picks 2, 24 or 48; 24 when it picked none
+  /// (offer, п. 7.1).
+  final int freeCancelHours;
 
   final String id;
   final String name;
@@ -310,6 +317,7 @@ class Venue {
       isPublic: json['venue_kind'] == 'public',
       surface: json['surface'] as String?,
       hasLighting: json['has_lighting'] as bool?,
+      freeCancelHours: _optionalInt(json, 'free_cancel_hours') ?? 24,
     );
   }
 }
@@ -584,7 +592,13 @@ class Participant {
     this.id,
     this.status = 'joined',
     this.isCurrentUser = false,
+    this.hidden = false,
   });
+
+  /// The player has not agreed to show their name to others (152-ФЗ,
+  /// ст. 10.1), so the server sent the seat without it. Shown as «Место
+  /// занято» and not opened: their profile would name them.
+  final bool hidden;
 
   /// The player, as the server knows them. Null for a fixture, and for a
   /// server that did not send one — which is why anything matching players
@@ -611,6 +625,7 @@ class Participant {
     rating: rating,
     status: next,
     isCurrentUser: isCurrentUser,
+    hidden: hidden,
   );
 
   /// Whether this is the same player as [other], by id where there is one.
@@ -625,11 +640,15 @@ class Participant {
     Map<String, dynamic> json, {
     required String? currentUserId,
   }) {
-    final name = json['name'] as String?;
+    final rawName = (json['name'] as String?)?.trim() ?? '';
+    final hidden = json['name_hidden'] == true || rawName.isEmpty;
     return Participant(
       id: json['user_id'] as String?,
-      name: name == null || name.trim().isEmpty ? 'Игрок' : name,
-      initial: _requiredString(json, 'initial'),
+      name: hidden ? 'Место занято' : rawName,
+      initial: hidden
+          ? '·'
+          : (json['initial'] as String?) ?? rawName.substring(0, 1),
+      hidden: hidden,
       rating: (json['rating'] as num?)?.toDouble() ?? 0,
       status: _requiredString(json, 'status'),
       isCurrentUser: json['user_id'] == currentUserId,

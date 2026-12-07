@@ -717,11 +717,10 @@ class LRu extends L {
       'Слишком частая отправка кодов. Попробуйте позже.';
 
   @override
-  String get consent =>
-      'Согласен с обработкой персональных данных и условиями сервиса';
+  String get consent => 'Даю согласие на обработку персональных данных';
 
   @override
-  String get consentRequired => 'Отметьте согласие, чтобы продолжить';
+  String get consentRequired => 'Отметьте обе галочки, чтобы продолжить';
 
   @override
   String get sportKind => 'Вид спорта';
@@ -926,7 +925,7 @@ class LRu extends L {
 
   @override
   String cancelBookingMessage(String venue, String date, String time) {
-    return '$venue, $date, $time. Место освободится для других, вернуть его не получится. Деньги вернутся в течение 1 рабочего дня.';
+    return '$venue, $date, $time. Место освободится для других, вернуть его не получится. Игрокам вернём деньги полностью в течение 1 рабочего дня. Если бронь уже подтверждена и бесплатный срок прошёл, из вашей доли удержат расходы клуба.';
   }
 
   @override
@@ -1306,7 +1305,7 @@ class LRu extends L {
 
   @override
   String get errorSharePaid =>
-      'Место уже оплачено. Выйти можно, только если организатор отменит бронь. Тогда деньги вернутся.';
+      'Место уже оплачено. Чтобы отказаться, напишите в поддержку: в бесплатный срок вернём всю долю, позже за вычетом расходов клуба.';
 
   @override
   String get errorDeadlinePassed => 'Срок оплаты уже прошёл.';
@@ -1738,7 +1737,7 @@ class LRu extends L {
 
   @override
   String cancelGameMessage(String venue, String date, String time) {
-    return '$venue, $date, $time. Бронь под игрой отменится, игроки получат уведомление, а деньги вернутся всем, кто платил, в течение 1 рабочего дня.';
+    return '$venue, $date, $time. Бронь под игрой отменится, игроки получат уведомление и деньги полностью в течение 1 рабочего дня. Если бронь уже подтверждена и бесплатный срок прошёл, из вашей доли удержат расходы клуба.';
   }
 
   @override
@@ -2360,4 +2359,34 @@ class LRu extends L {
 
   @override
   String get licensesLink => 'Лицензии и источники данных';
+
+  @override
+  String get acceptTerms => 'Принимаю условия Пользовательского соглашения';
+
+  @override
+  String get consentDocument => 'Согласие на обработку данных';
+
+  @override
+  String get consentPublicDocument => 'Согласие на распространение';
+
+  @override
+  String get showMyName => 'Показывать моё имя и мои игры другим игрокам';
+
+  @override
+  String get showMyNameHint => 'Если выключено, в играх видно только занятое место без имени';
+
+  @override
+  String get seatTaken => 'Место занято';
+
+  @override
+  String freeCancelUntil(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours часов',
+      few: '$hours часа',
+      one: '$hours час',
+    );
+    return 'Бесплатная отмена: не позднее чем за $_temp0 до начала. Позже вернём долю за вычетом расходов клуба.';
+  }
 }

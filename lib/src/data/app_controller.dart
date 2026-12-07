@@ -126,6 +126,12 @@ class AppController extends ChangeNotifier {
   String? firstName;
   String? lastName;
   String? middleName;
+
+  /// Whether other players may see this person's name and games: the consent
+  /// to distribution (mestosport.ru/consent-public). Off by default; while
+  /// it is off the server sends the person to others as a seat without a
+  /// name.
+  bool showMyName = false;
   String? clubName;
   bool isSignedIn = false;
   AccountType accountType = AccountType.player;
@@ -570,6 +576,7 @@ class AppController extends ChangeNotifier {
     accountType = nextAccountType;
     clubName = isClub ? user['club_name'] as String? : null;
     _applyProfileName(user);
+    showMyName = user['show_public_profile'] == true;
     phone = user['phone'] as String? ?? '';
     email = user['email'] as String? ?? '';
     isPaymentAdmin = user['is_payment_admin'] == true;
@@ -688,6 +695,19 @@ class AppController extends ChangeNotifier {
           );
     if (userId != accountId) return;
     _applyProfileName(profile);
+    notifyListeners();
+  }
+
+  /// Gives or withdraws the consent to show the name and games to others.
+  /// The switch moves only once the server has taken the answer.
+  Future<void> setShowMyName(bool value) async {
+    final api = _api;
+    final accountId = userId;
+    if (api != null) {
+      await api.updateMe(showPublicProfile: value);
+    }
+    if (userId != accountId) return;
+    showMyName = value;
     notifyListeners();
   }
 

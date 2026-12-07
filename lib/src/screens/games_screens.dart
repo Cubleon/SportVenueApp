@@ -1316,6 +1316,9 @@ void _openPlayer(
   Participant player, {
   bool isOrganizer = false,
 }) {
+  if (player.hidden && !player.isCurrentUser) {
+    return;
+  }
   Navigator.of(context).push(
     MaterialPageRoute(
       builder: (_) => PlayerScreen(

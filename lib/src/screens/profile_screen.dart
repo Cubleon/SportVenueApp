@@ -214,6 +214,63 @@ class ProfileScreen extends StatelessWidget {
                     // followed is worse than no row: it spends a tap and teaches
                     // the reader to distrust the next chevron. They come back
                     // when there is something behind them.
+                    // The consent to distribution: off until the person turns it
+                    // on (152-ФЗ, ст. 10.1, ч. 8 — silence is not consent).
+                    const SizedBox(height: 16),
+                    AppCard(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SwitchListTile.adaptive(
+                            key: const ValueKey('show-my-name'),
+                            contentPadding: EdgeInsets.zero,
+                            activeThumbColor: context.colors.accent,
+                            activeTrackColor: context.colors.accent.withValues(
+                              alpha: 0.28,
+                            ),
+                            title: Text(
+                              context.l10n.showMyName,
+                              style: context.text.titleSmall,
+                            ),
+                            subtitle: Text(
+                              context.l10n.showMyNameHint,
+                              style: context.text.bodySmall?.copyWith(
+                                color: context.colors.muted,
+                              ),
+                            ),
+                            value: controller.showMyName,
+                            onChanged: (value) async {
+                              final failed = context.l10n.errorUnknown;
+                              try {
+                                await controller.setShowMyName(value);
+                              } catch (_) {
+                                if (context.mounted) {
+                                  showAppSnack(
+                                    context,
+                                    failed,
+                                    tone: SnackTone.failed,
+                                  );
+                                }
+                              }
+                            },
+                          ),
+                          if (LegalLinks.consentPublicUrl.isNotEmpty)
+                            TextButton(
+                              key: const ValueKey('consent-public-link'),
+                              onPressed: () => openExternalLink(
+                                context,
+                                LegalLinks.consentPublicUrl,
+                              ),
+                              style: TextButton.styleFrom(
+                                padding: EdgeInsets.zero,
+                                foregroundColor: context.colors.accent,
+                              ),
+                              child: Text(context.l10n.consentPublicDocument),
+                            ),
+                        ],
+                      ),
+                    ),
                     // Support and the privacy policy are back now that there
                     // is somewhere for them to lead: each shows only once its
                     // address is set at build time (see LegalLinks).

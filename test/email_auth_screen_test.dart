@@ -24,7 +24,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('email-sign-in')));
     await tester.pumpAndSettle();
     await _enter(tester, 'email-field', 'sportvenue@gmail.com');
-    await tester.tap(find.byKey(const ValueKey('email-consent-toggle')));
+    await _acceptBoth(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('send-email-code')));
     await tester.pumpAndSettle();
@@ -55,7 +55,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('email-sign-in')));
     await tester.pumpAndSettle();
     await _enter(tester, 'email-field', 'sportvenue@gmail.com');
-    await tester.tap(find.byKey(const ValueKey('email-consent-toggle')));
+    await _acceptBoth(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('send-email-code')));
     await tester.pumpAndSettle();
@@ -86,9 +86,9 @@ void main() {
     await _enter(tester, 'email-field', 'user@gmail.com');
     await tester.tap(find.byKey(const ValueKey('send-email-code')));
     await tester.pumpAndSettle();
-    expect(find.text('Отметьте согласие, чтобы продолжить'), findsOneWidget);
+    expect(find.text('Отметьте обе галочки, чтобы продолжить'), findsOneWidget);
     expect(sent, 0);
-    await tester.tap(find.byKey(const ValueKey('email-consent-toggle')));
+    await _acceptBoth(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('send-email-code')));
     await tester.pumpAndSettle();
@@ -244,4 +244,22 @@ Future<void> _pumpCode(
       now: clock,
     ),
   );
+}
+
+/// Ticks both boxes: the offer and the consent are separate documents.
+Future<void> _acceptBoth(WidgetTester tester) async {
+  for (final label in [
+    'Принимаю условия Пользовательского соглашения',
+    'Даю согласие на обработку персональных данных',
+  ]) {
+    await tester.ensureVisible(find.text(label));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(label));
+  }
+  for (final key in ['registration-continue', 'send-email-code']) {
+    final button = find.byKey(ValueKey(key));
+    if (button.evaluate().isNotEmpty) {
+      await tester.ensureVisible(button);
+    }
+  }
 }

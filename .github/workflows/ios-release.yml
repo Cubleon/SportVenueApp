@@ -16,9 +16,9 @@
 #   distribution certificate and profile, and lesser roles may not.
 #   Variables
 #     API_BASE_URL   — required, https://…/api/v1 (iPhone refuses plain http)
-#     PRIVACY_URL    — privacy policy page (App Store requires one)
-#     TERMS_URL      — terms of service page
-#     SUPPORT_URL    — mailto:… or https://… for the «Поддержка» row
+#     PRIVACY_URL, TERMS_URL, CONSENT_URL, CONSENT_PUBLIC_URL, SUPPORT_URL —
+#                      optional; empty keeps the app's defaults on
+#                      mestosport.ru (and mailto:support@mestosport.ru)
 #     SHARE_BASE_URL — https://mestosport.ru once the site redirects links
 #
 # The build number is the run number, so every upload is newer than the last.
@@ -44,6 +44,8 @@ jobs:
       PRIVACY_URL: ${{ vars.PRIVACY_URL }}
       TERMS_URL: ${{ vars.TERMS_URL }}
       SUPPORT_URL: ${{ vars.SUPPORT_URL }}
+      CONSENT_URL: ${{ vars.CONSENT_URL }}
+      CONSENT_PUBLIC_URL: ${{ vars.CONSENT_PUBLIC_URL }}
       SHARE_BASE_URL: ${{ vars.SHARE_BASE_URL }}
       TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
@@ -66,7 +68,7 @@ jobs:
             https://*) ;;
             *) echo "::error::API_BASE_URL должен начинаться с https://"; exit 1 ;;
           esac
-          [ -n "$PRIVACY_URL" ] || echo "::warning::PRIVACY_URL не задан: без политики конфиденциальности Apple не пропустит приложение на проверку."
+          echo "::notice::Документы по умолчанию — mestosport.ru/privacy, /terms, /consent, /consent-public. Перед отправкой на проверку страницы должны открываться."
 
       # App Store accepts uploads only from a current Xcode.
       - uses: maxim-lobanov/setup-xcode@v1
@@ -91,13 +93,18 @@ jobs:
       # the Xcode project; the archive step below compiles Dart with them.
       - name: Configure Flutter build
         run: |
+          # A document address left empty keeps the app's default
+          # (mestosport.ru/privacy and so on): passing an empty value would
+          # blank the link instead.
+          defines=(--dart-define=API_BASE_URL="$API_BASE_URL")
+          for name in PRIVACY_URL TERMS_URL CONSENT_URL CONSENT_PUBLIC_URL SUPPORT_URL SHARE_BASE_URL; do
+            if [ -n "${!name}" ]; then
+              defines+=(--dart-define="$name=${!name}")
+            fi
+          done
           flutter build ios --release --config-only --no-codesign \
             --build-number=${{ github.run_number }} \
-            --dart-define=API_BASE_URL="$API_BASE_URL" \
-            --dart-define=PRIVACY_URL="$PRIVACY_URL" \
-            --dart-define=TERMS_URL="$TERMS_URL" \
-            --dart-define=SUPPORT_URL="$SUPPORT_URL" \
-            --dart-define=SHARE_BASE_URL="$SHARE_BASE_URL"
+            "${defines[@]}"
 
       - name: Archive
         run: |

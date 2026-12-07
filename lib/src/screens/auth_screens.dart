@@ -176,6 +176,7 @@ class RegistrationScreen extends StatefulWidget {
 
 class _RegistrationScreenState extends State<RegistrationScreen> {
   final _controller = TextEditingController();
+  bool _termsAccepted = false;
   bool _accepted = false;
   bool _submitting = false;
   String? _errorText;
@@ -277,80 +278,18 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              InkWell(
-                key: const ValueKey('consent-toggle'),
-                onTap: () => setState(() {
-                  _accepted = !_accepted;
-                  if (_accepted) _consentMissing = false;
+              ConsentChecks(
+                termsAccepted: _termsAccepted,
+                consentAccepted: _accepted,
+                showMissing: _consentMissing,
+                onTermsChanged: (value) => setState(() {
+                  _termsAccepted = value;
+                  if (_termsAccepted && _accepted) _consentMissing = false;
                 }),
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AnimatedContainer(
-                        duration: context.motion(
-                          const Duration(milliseconds: 160),
-                        ),
-                        width: 22,
-                        height: 22,
-                        decoration: BoxDecoration(
-                          color: _accepted
-                              ? context.colors.accent
-                              : context.colors.surface,
-                          borderRadius: BorderRadius.circular(7),
-                          border: Border.all(
-                            color: _accepted
-                                ? context.colors.accent
-                                : _consentMissing
-                                ? context.colors.error
-                                : context.colors.border,
-                            width: _consentMissing && !_accepted ? 2 : 1.5,
-                          ),
-                        ),
-                        // The tick sits on the accent fill, so it takes the
-                        // accent's own contrast colour: near-black on blue
-                        // was 2.6:1, which is a mark you have to look for.
-                        child: _accepted
-                            ? Icon(
-                                AppIcons.check,
-                                size: 16,
-                                color: context.colors.onAccent,
-                              )
-                            : null,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          context.l10n.consent,
-                          style: context.text.bodySmall?.copyWith(
-                            color: _consentMissing && !_accepted
-                                ? context.colors.error
-                                : context.colors.muted,
-                            height: 1.35,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (_consentMissing && !_accepted)
-                Padding(
-                  padding: const EdgeInsets.only(left: 32, top: 2),
-                  child: Text(
-                    context.l10n.consentRequired,
-                    key: const ValueKey('consent-required'),
-                    style: context.text.bodySmall?.copyWith(
-                      color: context.colors.error,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              const Padding(
-                padding: EdgeInsets.only(left: 28),
-                child: LegalDocumentLinks(),
+                onConsentChanged: (value) => setState(() {
+                  _accepted = value;
+                  if (_termsAccepted && _accepted) _consentMissing = false;
+                }),
               ),
               const SizedBox(height: 8),
               PrimaryButton(
@@ -428,7 +367,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   }
 
   Future<void> _continue() async {
-    if (!_accepted) {
+    if (!_termsAccepted || !_accepted) {
       // Answering the press, rather than refusing it: the reason is put on
       // the row that holds the answer.
       setState(() => _consentMissing = true);

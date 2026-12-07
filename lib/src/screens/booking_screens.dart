@@ -487,9 +487,11 @@ class _BookingScreenState extends State<BookingScreen> {
                 SliverToBoxAdapter(
                   child: RevealStep(
                     visible: _timeChosen,
-                    child: const Padding(
-                      padding: EdgeInsets.fromLTRB(20, 12, 20, 12),
-                      child: _CancellationTermsCard(),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                      child: _CancellationTermsCard(
+                        freeCancelHours: venue?.freeCancelHours,
+                      ),
                     ),
                   ),
                 ),
@@ -766,7 +768,9 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
                 const SizedBox(height: 12),
                 _BookingDetailsCard(draft: widget.draft),
                 const SizedBox(height: 12),
-                const _CancellationTermsCard(),
+                _CancellationTermsCard(
+                  freeCancelHours: widget.draft.venue.freeCancelHours,
+                ),
               ],
             ),
             Positioned(
@@ -947,7 +951,9 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                   _SharesCard(booking: booking),
                 ],
                 const SizedBox(height: 12),
-                const _CancellationTermsCard(),
+                _CancellationTermsCard(
+                  freeCancelHours: booking.draft.venue.freeCancelHours,
+                ),
                 if (canCancel) ...[
                   const SizedBox(height: 8),
                   Center(
@@ -1351,7 +1357,10 @@ class _ExplainerRow extends StatelessWidget {
 }
 
 class _CancellationTermsCard extends StatelessWidget {
-  const _CancellationTermsCard();
+  const _CancellationTermsCard({this.freeCancelHours});
+
+  /// The club's free-cancellation term; 24 hours until a venue is chosen.
+  final int? freeCancelHours;
 
   @override
   Widget build(BuildContext context) {
@@ -1365,6 +1374,9 @@ class _CancellationTermsCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _Bullet(text: context.l10n.cancellationTermAuto),
+          _Bullet(
+            text: context.l10n.freeCancelUntil(freeCancelHours ?? 24),
+          ),
           _Bullet(text: context.l10n.cancellationTermRefund),
         ],
       ),

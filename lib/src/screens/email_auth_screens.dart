@@ -27,6 +27,7 @@ class EmailSignInScreen extends StatefulWidget {
 
 class _EmailSignInScreenState extends State<EmailSignInScreen> {
   final _email = TextEditingController();
+  bool _termsAccepted = false;
   bool _accepted = false;
   bool _consentMissing = false;
   bool _busy = false;
@@ -43,7 +44,7 @@ class _EmailSignInScreenState extends State<EmailSignInScreen> {
 
   Future<void> _continue() async {
     if (!_valid || _busy) return;
-    if (!_accepted) {
+    if (!_termsAccepted || !_accepted) {
       setState(() => _consentMissing = true);
       return;
     }
@@ -104,27 +105,21 @@ class _EmailSignInScreenState extends State<EmailSignInScreen> {
                 onSubmitted: (_) => _continue(),
               ),
               const SizedBox(height: 14),
-              CheckboxListTile(
-                key: const ValueKey('email-consent-toggle'),
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                value: _accepted,
-                onChanged: _busy
-                    ? null
-                    : (value) => setState(() {
-                        _accepted = value ?? false;
-                        if (_accepted) _consentMissing = false;
-                      }),
-                title: Text(l10n.consent, style: context.text.bodySmall),
+              ConsentChecks(
+                keyPrefix: 'email-',
+                enabled: !_busy,
+                termsAccepted: _termsAccepted,
+                consentAccepted: _accepted,
+                showMissing: _consentMissing,
+                onTermsChanged: (value) => setState(() {
+                  _termsAccepted = value;
+                  if (_termsAccepted && _accepted) _consentMissing = false;
+                }),
+                onConsentChanged: (value) => setState(() {
+                  _accepted = value;
+                  if (_termsAccepted && _accepted) _consentMissing = false;
+                }),
               ),
-              const LegalDocumentLinks(),
-              if (_consentMissing)
-                Text(
-                  l10n.consentRequired,
-                  style: context.text.bodySmall?.copyWith(
-                    color: context.colors.error,
-                  ),
-                ),
               const SizedBox(height: 16),
               PrimaryButton(
                 key: const ValueKey('send-email-code'),

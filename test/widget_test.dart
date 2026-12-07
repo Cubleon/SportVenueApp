@@ -46,7 +46,7 @@ void main() {
         find.byKey(const ValueKey('phone-field')),
         '9000000000',
       );
-      await tester.tap(find.textContaining('Согласен'));
+      await _acceptBoth(tester);
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('registration-continue')));
       await tester.pumpAndSettle();
@@ -97,7 +97,7 @@ void main() {
       find.byKey(const ValueKey('phone-field')),
       '9000000000',
     );
-    await tester.tap(find.textContaining('Согласен'));
+    await _acceptBoth(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('registration-continue')));
     await tester.pumpAndSettle();
@@ -132,7 +132,7 @@ void main() {
       find.byKey(const ValueKey('phone-field')),
       '9000000000',
     );
-    await tester.tap(find.textContaining('Согласен'));
+    await _acceptBoth(tester);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('registration-continue')));
     await tester.pumpAndSettle();
@@ -1248,5 +1248,25 @@ class _HarnessState extends State<_Harness> {
         child: child!,
       ),
     );
+  }
+}
+
+/// Ticks both boxes at sign-in: the offer and the consent to processing are
+/// separate documents. Taps the words, not the row's centre, which holds
+/// the link to the document.
+Future<void> _acceptBoth(WidgetTester tester) async {
+  for (final label in [
+    'Принимаю условия Пользовательского соглашения',
+    'Даю согласие на обработку персональных данных',
+  ]) {
+    await tester.ensureVisible(find.text(label));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(label));
+  }
+  for (final key in ['registration-continue', 'send-email-code']) {
+    final button = find.byKey(ValueKey(key));
+    if (button.evaluate().isNotEmpty) {
+      await tester.ensureVisible(button);
+    }
   }
 }

@@ -1203,13 +1203,13 @@ abstract class L {
   /// No description provided for @consent.
   ///
   /// In ru, this message translates to:
-  /// **'Согласен с обработкой персональных данных и условиями сервиса'**
+  /// **'Даю согласие на обработку персональных данных'**
   String get consent;
 
   /// No description provided for @consentRequired.
   ///
   /// In ru, this message translates to:
-  /// **'Отметьте согласие, чтобы продолжить'**
+  /// **'Отметьте обе галочки, чтобы продолжить'**
   String get consentRequired;
 
   /// No description provided for @sportKind.
@@ -1545,7 +1545,7 @@ abstract class L {
   /// No description provided for @cancelBookingMessage.
   ///
   /// In ru, this message translates to:
-  /// **'{venue}, {date}, {time}. Место освободится для других, вернуть его не получится. Деньги вернутся в течение 1 рабочего дня.'**
+  /// **'{venue}, {date}, {time}. Место освободится для других, вернуть его не получится. Игрокам вернём деньги полностью в течение 1 рабочего дня. Если бронь уже подтверждена и бесплатный срок прошёл, из вашей доли удержат расходы клуба.'**
   String cancelBookingMessage(String venue, String date, String time);
 
   /// No description provided for @keepBooking.
@@ -2169,7 +2169,7 @@ abstract class L {
   /// No description provided for @errorSharePaid.
   ///
   /// In ru, this message translates to:
-  /// **'Место уже оплачено. Выйти можно, только если организатор отменит бронь. Тогда деньги вернутся.'**
+  /// **'Место уже оплачено. Чтобы отказаться, напишите в поддержку: в бесплатный срок вернём всю долю, позже за вычетом расходов клуба.'**
   String get errorSharePaid;
 
   /// No description provided for @errorDeadlinePassed.
@@ -2817,7 +2817,7 @@ abstract class L {
   /// No description provided for @cancelGameMessage.
   ///
   /// In ru, this message translates to:
-  /// **'{venue}, {date}, {time}. Бронь под игрой отменится, игроки получат уведомление, а деньги вернутся всем, кто платил, в течение 1 рабочего дня.'**
+  /// **'{venue}, {date}, {time}. Бронь под игрой отменится, игроки получат уведомление и деньги полностью в течение 1 рабочего дня. Если бронь уже подтверждена и бесплатный срок прошёл, из вашей доли удержат расходы клуба.'**
   String cancelGameMessage(String venue, String date, String time);
 
   /// No description provided for @gameCancelled.
@@ -3899,6 +3899,48 @@ abstract class L {
   /// In ru, this message translates to:
   /// **'Лицензии и источники данных'**
   String get licensesLink;
+
+  /// No description provided for @acceptTerms.
+  ///
+  /// In ru, this message translates to:
+  /// **'Принимаю условия Пользовательского соглашения'**
+  String get acceptTerms;
+
+  /// No description provided for @consentDocument.
+  ///
+  /// In ru, this message translates to:
+  /// **'Согласие на обработку данных'**
+  String get consentDocument;
+
+  /// No description provided for @consentPublicDocument.
+  ///
+  /// In ru, this message translates to:
+  /// **'Согласие на распространение'**
+  String get consentPublicDocument;
+
+  /// No description provided for @showMyName.
+  ///
+  /// In ru, this message translates to:
+  /// **'Показывать моё имя и мои игры другим игрокам'**
+  String get showMyName;
+
+  /// No description provided for @showMyNameHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Если выключено, в играх видно только занятое место без имени'**
+  String get showMyNameHint;
+
+  /// No description provided for @seatTaken.
+  ///
+  /// In ru, this message translates to:
+  /// **'Место занято'**
+  String get seatTaken;
+
+  /// No description provided for @freeCancelUntil.
+  ///
+  /// In ru, this message translates to:
+  /// **'Бесплатная отмена: не позднее чем за {hours, plural, one{{hours} час} few{{hours} часа} other{{hours} часов}} до начала. Позже вернём долю за вычетом расходов клуба.'**
+  String freeCancelUntil(int hours);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
