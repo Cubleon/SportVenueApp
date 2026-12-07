@@ -3970,6 +3970,18 @@ abstract class L {
   ///
   /// In ru, this message translates to:
   /// **'Бесплатная отмена: не позднее чем за {hours, plural, one{{hours} час} few{{hours} часа} other{{hours} часов}} до начала. Позже вернём долю за вычетом расходов клуба.'**
+  /// No description provided for @termsHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Бронь, оплата долями, отмена и возврат'**
+  String get termsHint;
+
+  /// No description provided for @termsDocumentTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пользовательское соглашение'**
+  String get termsDocumentTitle;
+
   String freeCancelUntil(int hours);
 }
 

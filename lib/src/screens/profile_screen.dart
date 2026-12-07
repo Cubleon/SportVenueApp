@@ -315,6 +315,24 @@ class ProfileScreen extends StatelessWidget {
                                   LegalLinks.privacyUrl,
                                 ),
                               ),
+                            if (LegalLinks.termsUrl.isNotEmpty) ...[
+                              Divider(
+                                height: 1,
+                                thickness: 1,
+                                indent: 16,
+                                color: context.colors.border,
+                              ),
+                              _MenuItem(
+                                key: const ValueKey('profile-terms'),
+                                icon: AppIcons.calendarCheck,
+                                title: context.l10n.termsDocumentTitle,
+                                subtitle: context.l10n.termsHint,
+                                onTap: () => openExternalLink(
+                                  context,
+                                  LegalLinks.termsUrl,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),

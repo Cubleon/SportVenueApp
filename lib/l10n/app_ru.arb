@@ -1104,6 +1104,8 @@
   "acceptTermsLink": "Пользовательского соглашения",
   "consentPrefix": "Даю ",
   "consentLink": "согласие на обработку персональных данных",
+  "termsDocumentTitle": "Пользовательское соглашение",
+  "termsHint": "Бронь, оплата долями, отмена и возврат",
   "freeCancelUntil": "Бесплатная отмена: не позднее чем за {hours, plural, one{{hours} час} few{{hours} часа} other{{hours} часов}} до начала. Позже вернём долю за вычетом расходов клуба.",
   "@freeCancelUntil": {"placeholders": {"hours": {"type": "int"}}}
 }

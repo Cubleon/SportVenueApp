@@ -2395,6 +2395,12 @@ class LRu extends L {
   String get consentLink => 'согласие на обработку персональных данных';
 
   @override
+  String get termsHint => 'Бронь, оплата долями, отмена и возврат';
+
+  @override
+  String get termsDocumentTitle => 'Пользовательское соглашение';
+
+  @override
   String freeCancelUntil(int hours) {
     String _temp0 = intl.Intl.pluralLogic(
       hours,

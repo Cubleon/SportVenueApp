@@ -412,44 +412,49 @@ class _AppCardState extends State<AppCard> {
 
   @override
   Widget build(BuildContext context) {
-    final content = Container(
-      decoration: BoxDecoration(
-        color: widget.color ?? context.colors.surface,
-        borderRadius: BorderRadius.circular(AppTheme.radius),
-        border: widget.borderColor == null
-            ? null
-            : Border.all(color: widget.borderColor!),
+    final radius = BorderRadius.circular(AppTheme.radius);
+    // The card is its own Material, clipped to its corners. Rows inside it
+    // (an InkWell, a switch tile) paint their press and hover on the nearest
+    // Material: with the fill on a plain box that was the page behind the
+    // card, so the highlight was hidden under the card and showed only as
+    // grey squares in its rounded-off corners.
+    Widget card(Widget inner) => Material(
+      color: widget.color ?? context.colors.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: widget.borderColor == null
+            ? BorderSide.none
+            : BorderSide(color: widget.borderColor!),
       ),
-      padding: widget.padding,
-      child: widget.child,
+      child: inner,
     );
+    final padded = Padding(padding: widget.padding, child: widget.child);
 
     if (widget.onTap == null) {
-      return content;
+      return card(padded);
     }
 
-    return Material(
-      color: Colors.transparent,
-      child: Stack(
-        children: [
+    return Stack(
+      children: [
+        card(
           InkWell(
             onTap: widget.onTap,
-            borderRadius: BorderRadius.circular(AppTheme.radius),
             onFocusChange: (value) {
               if (value != _focused) setState(() => _focused = value);
             },
-            child: content,
+            child: padded,
           ),
-          if (_focused)
-            Positioned.fill(
-              child: IgnorePointer(
-                child: DecoratedBox(
-                  decoration: AppTheme.focusRing(context, AppTheme.radius),
-                ),
+        ),
+        if (_focused)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: AppTheme.focusRing(context, AppTheme.radius),
               ),
             ),
-        ],
-      ),
+          ),
+      ],
     );
   }
 }
