@@ -1374,9 +1374,7 @@ class _CancellationTermsCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _Bullet(text: context.l10n.cancellationTermAuto),
-          _Bullet(
-            text: context.l10n.freeCancelUntil(freeCancelHours ?? 24),
-          ),
+          _Bullet(text: context.l10n.freeCancelUntil(freeCancelHours ?? 24)),
           _Bullet(text: context.l10n.cancellationTermRefund),
         ],
       ),

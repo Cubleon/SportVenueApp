@@ -222,7 +222,9 @@ class _ConsentRow extends StatelessWidget {
                 width: 22,
                 height: 22,
                 decoration: BoxDecoration(
-                  color: checked ? context.colors.accent : context.colors.surface,
+                  color: checked
+                      ? context.colors.accent
+                      : context.colors.surface,
                   borderRadius: BorderRadius.circular(7),
                   border: Border.all(
                     color: checked

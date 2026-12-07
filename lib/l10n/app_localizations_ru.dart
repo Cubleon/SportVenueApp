@@ -2373,7 +2373,8 @@ class LRu extends L {
   String get showMyName => 'Показывать моё имя и мои игры другим игрокам';
 
   @override
-  String get showMyNameHint => 'Если выключено, в играх видно только занятое место без имени';
+  String get showMyNameHint =>
+      'Если выключено, в играх видно только занятое место без имени';
 
   @override
   String get seatTaken => 'Место занято';
