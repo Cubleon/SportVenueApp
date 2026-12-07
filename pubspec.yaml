@@ -69,7 +69,7 @@ flutter:
   generate: true
 
   assets:
-    - assets/images/google_g.png
+    - assets/fonts/Manrope-OFL.txt
     - assets/data/moscow_places.json
 
   fonts:

@@ -216,14 +216,6 @@ void _golden(
         home: build(controller),
       ),
     );
-    if (name == 'sign-in') {
-      await tester.runAsync(
-        () => precacheImage(
-          const AssetImage('assets/images/google_g.png'),
-          tester.element(find.byType(RegistrationScreen)),
-        ),
-      );
-    }
     await tester.pumpAndSettle();
 
     await expectLater(

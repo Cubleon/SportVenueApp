@@ -3896,6 +3896,12 @@ abstract class L {
   /// In ru, this message translates to:
   /// **'Условия сервиса'**
   String get termsOfService;
+
+  /// No description provided for @licensesLink.
+  ///
+  /// In ru, this message translates to:
+  /// **'Лицензии и источники данных'**
+  String get licensesLink;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

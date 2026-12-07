@@ -48,16 +48,16 @@ jobs:
       TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+      ASC_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Check settings
         run: |
           missing=""
-          for name in TEAM_ID ASC_KEY_ID ASC_ISSUER_ID API_BASE_URL; do
+          for name in TEAM_ID ASC_KEY_ID ASC_ISSUER_ID ASC_KEY API_BASE_URL; do
             [ -n "${!name}" ] || missing="$missing $name"
           done
-          [ -n "${{ secrets.APP_STORE_CONNECT_KEY }}" ] || missing="$missing APP_STORE_CONNECT_KEY"
           if [ -n "$missing" ]; then
             echo "::error::Не заданы:$missing (Settings → Secrets and variables → Actions)"
             exit 1
@@ -84,7 +84,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/keys"
           key="$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
-          printf '%s\n' "${{ secrets.APP_STORE_CONNECT_KEY }}" > "$key"
+          printf '%s\n' "$ASC_KEY" > "$key"
           echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
 
       # Writes the build settings (version, build number, dart-defines) into

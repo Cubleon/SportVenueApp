@@ -2358,4 +2358,7 @@ class LRu extends L {
 
   @override
   String get termsOfService => 'Условия сервиса';
+
+  @override
+  String get licensesLink => 'Лицензии и источники данных';
 }

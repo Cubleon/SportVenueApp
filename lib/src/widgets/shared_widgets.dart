@@ -1785,7 +1785,7 @@ class VenueRow extends StatelessWidget {
                       ],
                       Text(
                         venue.isPublic
-                            ? 'Бесплатно'
+                            ? context.l10n.freeOfCharge
                             : context.l10n.pricePerHour(
                                 AppFormatters.money(venue.pricePerHour),
                               ),

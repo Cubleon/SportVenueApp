@@ -277,6 +277,19 @@ class ProfileScreen extends StatelessWidget {
                       ),
                       child: Text(context.l10n.deleteAccount),
                     ),
+                    // The font, the icons and the map ask to be credited;
+                    // the system licence page lists them with the packages.
+                    TextButton(
+                      key: const ValueKey('licenses'),
+                      onPressed: () => showLicensePage(
+                        context: context,
+                        applicationName: context.l10n.appTitle,
+                      ),
+                      style: TextButton.styleFrom(
+                        foregroundColor: context.colors.muted,
+                      ),
+                      child: Text(context.l10n.licensesLink),
+                    ),
                   ],
                 ),
               ),
