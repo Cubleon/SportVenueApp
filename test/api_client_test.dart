@@ -82,6 +82,7 @@ void main() {
       expect(jsonDecode(captured.body), {
         'phone': '+7 900 000-00-00',
         'consent_accepted': true,
+        'terms_accepted': true,
       });
       final pending = await client.checkPhoneCall(challengeId: challenge.id);
       expect(pending.status, PhoneCallStatus.pending);

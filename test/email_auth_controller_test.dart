@@ -44,6 +44,7 @@ void main() {
       expect(jsonDecode(fixture.requests.first.body), {
         'email': 'sportvenue@gmail.com',
         'consent_accepted': true,
+        'terms_accepted': true,
       });
       await controller.verifyEmailCode('012345');
       expect(controller.isSignedIn, isTrue);

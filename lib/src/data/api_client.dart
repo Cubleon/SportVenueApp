@@ -249,6 +249,9 @@ class SportVenueApiClient {
       body: {
         'phone': phone,
         'consent_accepted': consentAccepted,
+        // The offer is a second tick since the consent went separate; the
+        // app sends here only once both are ticked.
+        'terms_accepted': consentAccepted,
         if (accountType != 'player') 'account_type': accountType,
       },
     );
@@ -286,6 +289,9 @@ class SportVenueApiClient {
       body: {
         'email': email,
         'consent_accepted': consentAccepted,
+        // The offer is a second tick since the consent went separate; the
+        // app sends here only once both are ticked.
+        'terms_accepted': consentAccepted,
         if (accountType != 'player') 'account_type': accountType,
       },
     );
