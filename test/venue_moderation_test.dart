@@ -329,8 +329,12 @@ void main() {
       120,
       scrollable: find.byType(Scrollable).first,
     );
-    // Clear of the tab bar, which floats over the foot of the page.
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -160));
+    // To the middle of the page, clear of the tab bar that floats over its
+    // foot; a fixed drag overshot once the profile grew.
+    await Scrollable.ensureVisible(
+      tester.element(publicVenues),
+      alignment: 0.5,
+    );
     await tester.pumpAndSettle();
     await tester.tap(publicVenues);
     await tester.pumpAndSettle();

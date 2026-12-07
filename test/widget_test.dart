@@ -765,6 +765,7 @@ void main() {
       find.byKey(const ValueKey('delete-account')),
       200,
     );
+    await _centre(tester, find.byKey(const ValueKey('delete-account')));
     await tester.tap(find.byKey(const ValueKey('delete-account')));
     await tester.pumpAndSettle();
     expect(find.text('Удалить аккаунт?'), findsOneWidget);
@@ -801,6 +802,7 @@ void main() {
       find.byKey(const ValueKey('logout-button')),
       200,
     );
+    await _centre(tester, find.byKey(const ValueKey('logout-button')));
     await tester.tap(find.byKey(const ValueKey('logout-button')));
     await tester.pumpAndSettle();
 
@@ -1275,4 +1277,11 @@ Future<void> _acceptBoth(WidgetTester tester) async {
       await tester.ensureVisible(button);
     }
   }
+}
+
+/// Brings [finder] to the middle of its list. Stopping as soon as it peeks
+/// in at an edge leaves its centre, where a tap lands, off the screen.
+Future<void> _centre(WidgetTester tester, Finder finder) async {
+  await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+  await tester.pumpAndSettle();
 }
