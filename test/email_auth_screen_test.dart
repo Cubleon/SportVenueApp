@@ -248,13 +248,15 @@ Future<void> _pumpCode(
 
 /// Ticks both boxes: the offer and the consent are separate documents.
 Future<void> _acceptBoth(WidgetTester tester) async {
-  for (final label in [
-    'Принимаю условия Пользовательского соглашения',
-    'Даю согласие на обработку персональных данных',
-  ]) {
-    await tester.ensureVisible(find.text(label));
+  // The boxes, not the words: the document's name in the words is a link.
+  for (final box in ['terms-box', 'consent-box']) {
+    var finder = find.byKey(ValueKey(box));
+    if (finder.evaluate().isEmpty) {
+      finder = find.byKey(ValueKey('email-$box'));
+    }
+    await tester.ensureVisible(finder);
     await tester.pumpAndSettle();
-    await tester.tap(find.text(label));
+    await tester.tap(finder);
   }
   for (final key in ['registration-continue', 'send-email-code']) {
     final button = find.byKey(ValueKey(key));

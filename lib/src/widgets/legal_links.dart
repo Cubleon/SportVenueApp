@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -130,8 +131,10 @@ class ConsentChecks extends StatelessWidget {
           missing: showMissing && !termsAccepted,
           enabled: enabled,
           label: context.l10n.acceptTerms,
-          linkLabel: context.l10n.termsOfService,
+          prefix: context.l10n.acceptTermsPrefix,
+          linkText: context.l10n.acceptTermsLink,
           url: LegalLinks.termsUrl,
+          boxKey: ValueKey('${keyPrefix}terms-box'),
           onChanged: onTermsChanged,
         ),
         _ConsentRow(
@@ -140,8 +143,10 @@ class ConsentChecks extends StatelessWidget {
           missing: showMissing && !consentAccepted,
           enabled: enabled,
           label: context.l10n.consent,
-          linkLabel: context.l10n.consentDocument,
+          prefix: context.l10n.consentPrefix,
+          linkText: context.l10n.consentLink,
           url: LegalLinks.consentUrl,
+          boxKey: ValueKey('${keyPrefix}consent-box'),
           onChanged: onConsentChanged,
         ),
         if (showMissing && !allAccepted)
@@ -185,59 +190,90 @@ ButtonStyle _linkStyle(BuildContext context) => TextButton.styleFrom(
   ),
 );
 
-class _ConsentRow extends StatelessWidget {
+/// One tick. The words name the document, and the document's own name in
+/// them is the link to it: no separate link line under every box. A tap on
+/// the rest of the row ticks the box.
+class _ConsentRow extends StatefulWidget {
   const _ConsentRow({
     super.key,
     required this.checked,
     required this.missing,
     required this.enabled,
     required this.label,
-    required this.linkLabel,
+    required this.prefix,
+    required this.linkText,
     required this.url,
+    required this.boxKey,
     required this.onChanged,
   });
 
   final bool checked;
   final bool missing;
   final bool enabled;
+
+  /// The whole sentence, for the screen reader.
   final String label;
-  final String linkLabel;
+  final String prefix;
+  final String linkText;
   final String url;
+  final Key boxKey;
   final ValueChanged<bool> onChanged;
 
   @override
+  State<_ConsentRow> createState() => _ConsentRowState();
+}
+
+class _ConsentRowState extends State<_ConsentRow> {
+  late final TapGestureRecognizer _link = TapGestureRecognizer()
+    ..onTap = () => openExternalLink(context, widget.url);
+
+  @override
+  void dispose() {
+    _link.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final color = widget.missing ? context.colors.error : context.colors.accent;
+    final style = context.text.bodySmall?.copyWith(
+      color: color,
+      fontWeight: FontWeight.w600,
+      height: 1.35,
+    );
     return Semantics(
-      checked: checked,
+      checked: widget.checked,
+      label: widget.label,
       child: InkWell(
-        onTap: enabled ? () => onChanged(!checked) : null,
+        onTap: widget.enabled ? () => widget.onChanged(!widget.checked) : null,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.only(top: 8),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               AnimatedContainer(
+                key: widget.boxKey,
                 duration: context.motion(const Duration(milliseconds: 160)),
                 width: 22,
                 height: 22,
                 decoration: BoxDecoration(
-                  color: checked
+                  color: widget.checked
                       ? context.colors.accent
                       : context.colors.surface,
                   borderRadius: BorderRadius.circular(7),
                   border: Border.all(
-                    color: checked
+                    color: widget.checked
                         ? context.colors.accent
-                        : missing
+                        : widget.missing
                         ? context.colors.error
                         : context.colors.border,
-                    width: missing ? 2 : 1.5,
+                    width: widget.missing ? 2 : 1.5,
                   ),
                 ),
                 // The tick sits on the accent fill, so it takes the
                 // accent's own contrast colour.
-                child: checked
+                child: widget.checked
                     ? Icon(
                         AppIcons.check,
                         size: 16,
@@ -247,28 +283,23 @@ class _ConsentRow extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      label,
-                      // What is being agreed to carries the accent; the
-                      // link to the full text under it stays quiet grey.
-                      style: context.text.bodySmall?.copyWith(
-                        color: missing
-                            ? context.colors.error
-                            : context.colors.accent,
-                        fontWeight: FontWeight.w600,
-                        height: 1.35,
-                      ),
+                child: ExcludeSemantics(
+                  child: Text.rich(
+                    TextSpan(
+                      style: style,
+                      children: [
+                        TextSpan(text: widget.prefix),
+                        TextSpan(
+                          text: widget.linkText,
+                          recognizer: widget.url.isEmpty ? null : _link,
+                          style: TextStyle(
+                            decoration: TextDecoration.underline,
+                            decorationColor: color,
+                          ),
+                        ),
+                      ],
                     ),
-                    if (url.isNotEmpty)
-                      TextButton(
-                        style: _linkStyle(context),
-                        onPressed: () => openExternalLink(context, url),
-                        child: Text(linkLabel),
-                      ),
-                  ],
+                  ),
                 ),
               ),
             ],

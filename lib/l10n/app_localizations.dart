@@ -3946,6 +3946,30 @@ abstract class L {
   ///
   /// In ru, this message translates to:
   /// **'Бесплатная отмена: не позднее чем за {hours, plural, one{{hours} час} few{{hours} часа} other{{hours} часов}} до начала. Позже вернём долю за вычетом расходов клуба.'**
+  /// No description provided for @acceptTermsPrefix.
+  ///
+  /// In ru, this message translates to:
+  /// **'Принимаю условия '**
+  String get acceptTermsPrefix;
+
+  /// No description provided for @acceptTermsLink.
+  ///
+  /// In ru, this message translates to:
+  /// **'Пользовательского соглашения'**
+  String get acceptTermsLink;
+
+  /// No description provided for @consentPrefix.
+  ///
+  /// In ru, this message translates to:
+  /// **'Даю '**
+  String get consentPrefix;
+
+  /// No description provided for @consentLink.
+  ///
+  /// In ru, this message translates to:
+  /// **'согласие на обработку персональных данных'**
+  String get consentLink;
+
   String freeCancelUntil(int hours);
 }
 

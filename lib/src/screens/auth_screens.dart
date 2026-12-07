@@ -272,15 +272,6 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                   });
                 },
               ),
-              const SizedBox(height: 8),
-              // Said before the button, not after it: people waiting for a
-              // text message with a code did not know to pick up the phone.
-              Text(
-                context.l10n.callHint,
-                style: context.text.bodySmall?.copyWith(
-                  color: context.colors.muted,
-                ),
-              ),
               const SizedBox(height: 10),
               ConsentChecks(
                 termsAccepted: _termsAccepted,

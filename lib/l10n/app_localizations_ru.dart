@@ -2383,6 +2383,18 @@ class LRu extends L {
   String get phoneIncomplete => 'Введите номер полностью: 10 цифр после +7';
 
   @override
+  String get acceptTermsPrefix => 'Принимаю условия ';
+
+  @override
+  String get acceptTermsLink => 'Пользовательского соглашения';
+
+  @override
+  String get consentPrefix => 'Даю ';
+
+  @override
+  String get consentLink => 'согласие на обработку персональных данных';
+
+  @override
   String freeCancelUntil(int hours) {
     String _temp0 = intl.Intl.pluralLogic(
       hours,
