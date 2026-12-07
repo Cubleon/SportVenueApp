@@ -222,38 +222,43 @@ class ProfileScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          SwitchListTile.adaptive(
-                            key: const ValueKey('show-my-name'),
-                            contentPadding: EdgeInsets.zero,
-                            activeThumbColor: context.colors.accent,
-                            activeTrackColor: context.colors.accent.withValues(
-                              alpha: 0.28,
-                            ),
-                            title: Text(
-                              context.l10n.showMyName,
-                              style: context.text.titleSmall,
-                            ),
-                            subtitle: Text(
-                              context.l10n.showMyNameHint,
-                              style: context.text.bodySmall?.copyWith(
-                                color: context.colors.muted,
+                          // A ListTile paints on the nearest Material; the card's
+                          // own fill would hide its ink, and Flutter says so.
+                          Material(
+                            type: MaterialType.transparency,
+                            child: SwitchListTile.adaptive(
+                              key: const ValueKey('show-my-name'),
+                              contentPadding: EdgeInsets.zero,
+                              activeThumbColor: context.colors.accent,
+                              activeTrackColor: context.colors.accent.withValues(
+                                alpha: 0.28,
                               ),
-                            ),
-                            value: controller.showMyName,
-                            onChanged: (value) async {
-                              final failed = context.l10n.errorUnknown;
-                              try {
-                                await controller.setShowMyName(value);
-                              } catch (_) {
-                                if (context.mounted) {
-                                  showAppSnack(
-                                    context,
-                                    failed,
-                                    tone: SnackTone.failed,
-                                  );
+                              title: Text(
+                                context.l10n.showMyName,
+                                style: context.text.titleSmall,
+                              ),
+                              subtitle: Text(
+                                context.l10n.showMyNameHint,
+                                style: context.text.bodySmall?.copyWith(
+                                  color: context.colors.muted,
+                                ),
+                              ),
+                              value: controller.showMyName,
+                              onChanged: (value) async {
+                                final failed = context.l10n.errorUnknown;
+                                try {
+                                  await controller.setShowMyName(value);
+                                } catch (_) {
+                                  if (context.mounted) {
+                                    showAppSnack(
+                                      context,
+                                      failed,
+                                      tone: SnackTone.failed,
+                                    );
+                                  }
                                 }
-                              }
-                            },
+                              },
+                            ),
                           ),
                           if (LegalLinks.consentPublicUrl.isNotEmpty)
                             TextButton(

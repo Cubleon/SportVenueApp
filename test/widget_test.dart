@@ -654,6 +654,9 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    // Up from the pinned bar at the bottom, which covers the list's end.
+    await tester.ensureVisible(find.byKey(const ValueKey('cancel-booking')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('cancel-booking')));
     await tester.pumpAndSettle();
 
@@ -669,6 +672,9 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    // Up from the pinned bar at the bottom, which covers the list's end.
+    await tester.ensureVisible(find.byKey(const ValueKey('cancel-booking')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('cancel-booking')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('confirm-yes')));
