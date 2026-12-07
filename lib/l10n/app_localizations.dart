@@ -3942,10 +3942,6 @@ abstract class L {
   /// **'Введите номер полностью: 10 цифр после +7'**
   String get phoneIncomplete;
 
-  /// No description provided for @freeCancelUntil.
-  ///
-  /// In ru, this message translates to:
-  /// **'Бесплатная отмена: не позднее чем за {hours, plural, one{{hours} час} few{{hours} часа} other{{hours} часов}} до начала. Позже вернём долю за вычетом расходов клуба.'**
   /// No description provided for @acceptTermsPrefix.
   ///
   /// In ru, this message translates to:
@@ -3970,6 +3966,10 @@ abstract class L {
   /// **'согласие на обработку персональных данных'**
   String get consentLink;
 
+  /// No description provided for @freeCancelUntil.
+  ///
+  /// In ru, this message translates to:
+  /// **'Бесплатная отмена: не позднее чем за {hours, plural, one{{hours} час} few{{hours} часа} other{{hours} часов}} до начала. Позже вернём долю за вычетом расходов клуба.'**
   String freeCancelUntil(int hours);
 }
 
