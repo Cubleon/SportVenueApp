@@ -2380,6 +2380,9 @@ class LRu extends L {
   String get seatTaken => 'Место занято';
 
   @override
+  String get phoneIncomplete => 'Введите номер полностью: 10 цифр после +7';
+
+  @override
   String freeCancelUntil(int hours) {
     String _temp0 = intl.Intl.pluralLogic(
       hours,

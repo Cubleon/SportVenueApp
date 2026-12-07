@@ -177,6 +177,7 @@ class RegistrationScreen extends StatefulWidget {
 class _RegistrationScreenState extends State<RegistrationScreen> {
   final _controller = TextEditingController();
   bool _termsAccepted = false;
+  bool _phoneMissing = false;
   bool _accepted = false;
   bool _submitting = false;
   String? _errorText;
@@ -243,6 +244,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 style: context.text.titleMedium?.copyWith(letterSpacing: 0.2),
                 decoration: InputDecoration(
                   hintText: '+7 (000) 000-00-00',
+                  errorText: _phoneMissing && !_isValid
+                      ? context.l10n.phoneIncomplete
+                      : null,
                   prefixIcon: Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 10, 0),
                     child: Row(
@@ -295,7 +299,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
               PrimaryButton(
                 key: const ValueKey('registration-continue'),
                 label: context.l10n.continueLabel,
-                onPressed: _isValid && !_submitting ? _continue : null,
+                // Always the accent and always pressable: a grey button
+                // that does nothing says neither what is missing nor where.
+                // A press with something missing marks it instead.
+                onPressed: _submitting ? null : _continue,
               ),
               if (widget.onEmail != null) ...[
                 const SizedBox(height: 16),
@@ -367,10 +374,13 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   }
 
   Future<void> _continue() async {
-    if (!_termsAccepted || !_accepted) {
+    if (!_isValid || !_termsAccepted || !_accepted) {
       // Answering the press, rather than refusing it: the reason is put on
-      // the row that holds the answer.
-      setState(() => _consentMissing = true);
+      // the field or the row that holds the answer.
+      setState(() {
+        _phoneMissing = !_isValid;
+        _consentMissing = !_termsAccepted || !_accepted;
+      });
       return;
     }
     setState(() {

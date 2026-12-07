@@ -67,13 +67,7 @@ class LegalDocumentLinks extends StatelessWidget {
     if (!LegalLinks.hasDocuments) {
       return const SizedBox.shrink();
     }
-    final style = TextButton.styleFrom(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-      minimumSize: const Size(0, 44),
-      tapTargetSize: MaterialTapTargetSize.padded,
-      foregroundColor: context.colors.accent,
-      textStyle: context.text.bodySmall?.copyWith(fontWeight: FontWeight.w700),
-    );
+    final style = _linkStyle(context);
     return Wrap(
       alignment: alignment,
       spacing: 8,
@@ -177,12 +171,18 @@ class ConsentChecks extends StatelessWidget {
   }
 }
 
+/// Links to the documents: quiet grey, underlined so they still read as
+/// links. The blue belongs to the one thing the screen asks for, the button.
 ButtonStyle _linkStyle(BuildContext context) => TextButton.styleFrom(
   padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
   minimumSize: const Size(0, 44),
   tapTargetSize: MaterialTapTargetSize.padded,
-  foregroundColor: context.colors.accent,
-  textStyle: context.text.bodySmall?.copyWith(fontWeight: FontWeight.w700),
+  foregroundColor: context.colors.muted,
+  textStyle: context.text.bodySmall?.copyWith(
+    fontWeight: FontWeight.w600,
+    decoration: TextDecoration.underline,
+    decorationColor: context.colors.muted,
+  ),
 );
 
 class _ConsentRow extends StatelessWidget {

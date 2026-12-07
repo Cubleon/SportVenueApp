@@ -1099,6 +1099,7 @@
   "showMyName": "Показывать моё имя и мои игры другим игрокам",
   "showMyNameHint": "Если выключено, в играх видно только занятое место без имени",
   "seatTaken": "Место занято",
+  "phoneIncomplete": "Введите номер полностью: 10 цифр после +7",
   "freeCancelUntil": "Бесплатная отмена: не позднее чем за {hours, plural, one{{hours} час} few{{hours} часа} other{{hours} часов}} до начала. Позже вернём долю за вычетом расходов клуба.",
   "@freeCancelUntil": {"placeholders": {"hours": {"type": "int"}}}
 }
