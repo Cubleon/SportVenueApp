@@ -252,10 +252,13 @@ class _ConsentRow extends StatelessWidget {
                   children: [
                     Text(
                       label,
+                      // What is being agreed to carries the accent; the
+                      // link to the full text under it stays quiet grey.
                       style: context.text.bodySmall?.copyWith(
                         color: missing
                             ? context.colors.error
-                            : context.colors.muted,
+                            : context.colors.accent,
+                        fontWeight: FontWeight.w600,
                         height: 1.35,
                       ),
                     ),
