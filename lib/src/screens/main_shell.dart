@@ -329,9 +329,9 @@ class _NavItem extends StatelessWidget {
                         child: Text(
                           label,
                           maxLines: 1,
-                      // 11, under the 12 of every other label: the tab bar
-                      // is a fixed strip, and at 12 «Профиль» lost its end
-                      // under a large system font. Apple sets these at 10.
+                          // 11, under the 12 of every other label: the tab bar
+                          // is a fixed strip, and at 12 «Профиль» lost its end
+                          // under a large system font. Apple sets these at 10.
                           style: context.text.labelSmall?.copyWith(
                             color: color,
                             fontSize: 11,
