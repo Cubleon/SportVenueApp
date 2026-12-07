@@ -195,6 +195,7 @@ class _BottomNav extends StatelessWidget {
                             label: context.l10n.navHome,
                             icon: AppIcons.home,
                             onTab: onTab,
+                            pillRadius: (height - 14) / 2,
                           ),
                           _NavItem(
                             index: 1,
@@ -202,6 +203,7 @@ class _BottomNav extends StatelessWidget {
                             label: context.l10n.navSearch,
                             icon: AppIcons.search,
                             onTab: onTab,
+                            pillRadius: (height - 14) / 2,
                           ),
                           Expanded(
                             child: Center(
@@ -236,6 +238,7 @@ class _BottomNav extends StatelessWidget {
                             label: context.l10n.navGames,
                             icon: AppIcons.volleyball,
                             onTab: onTab,
+                            pillRadius: (height - 14) / 2,
                           ),
                           _NavItem(
                             index: 3,
@@ -243,6 +246,7 @@ class _BottomNav extends StatelessWidget {
                             label: context.l10n.navProfile,
                             icon: AppIcons.user,
                             onTab: onTab,
+                            pillRadius: (height - 14) / 2,
                           ),
                         ],
                       ),
@@ -265,7 +269,11 @@ class _NavItem extends StatelessWidget {
     required this.label,
     required this.icon,
     required this.onTab,
+    required this.pillRadius,
   });
+
+  /// The selection pill's corner, so the focus ring is the same capsule.
+  final double pillRadius;
 
   final int index;
   final int selectedIndex;
@@ -282,7 +290,10 @@ class _NavItem extends StatelessWidget {
         button: true,
         child: TapTarget(
           key: ValueKey('nav-$label'),
-          radius: 18,
+          // The ring traces the selection pill: inset as the pill is, and
+          // round at the ends, inside the bar rather than cut by its edge.
+          radius: pillRadius,
+          ringInset: const EdgeInsets.fromLTRB(6, 6, 6, 8),
           onTap: () => onTab(index),
           child: TweenAnimationBuilder(
             tween: Tween<double>(begin: 0, end: selected ? 1 : 0),

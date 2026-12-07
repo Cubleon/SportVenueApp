@@ -303,11 +303,18 @@ class TapTarget extends StatefulWidget {
     required this.onTap,
     this.radius = AppTheme.radius,
     this.ringColor,
+    this.ringInset = EdgeInsets.zero,
   });
 
   final Widget child;
   final VoidCallback? onTap;
   final double radius;
+
+  /// Draws the ring inside the control's box by this much, for a control
+  /// whose visible shape is smaller than its tap area (a tab in the bar):
+  /// the ring then hugs the shape instead of running to the bar's clipped
+  /// edge.
+  final EdgeInsets ringInset;
 
   /// Overrides the accent ring where the accent is what the control is
   /// drawn on.
@@ -352,8 +359,16 @@ class _TapTargetState extends State<TapTarget> {
             onTap: widget.onTap,
             child: widget.child,
           ),
-          if (_focused)
-            Positioned.fill(
+          // Only for the keyboard. A finger needs no ring to know what it
+          // touched, and on a phone the ring lingered on the last tab tapped.
+          if (_focused &&
+              FocusManager.instance.highlightMode ==
+                  FocusHighlightMode.traditional)
+            Positioned(
+              left: widget.ringInset.left,
+              top: widget.ringInset.top,
+              right: widget.ringInset.right,
+              bottom: widget.ringInset.bottom,
               child: IgnorePointer(
                 child: DecoratedBox(
                   decoration: AppTheme.focusRing(
