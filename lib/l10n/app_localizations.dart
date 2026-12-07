@@ -3936,17 +3936,17 @@ abstract class L {
   /// **'Место занято'**
   String get seatTaken;
 
-  /// No description provided for @freeCancelUntil.
-  ///
-  /// In ru, this message translates to:
-  /// **'Бесплатная отмена: не позднее чем за {hours, plural, one{{hours} час} few{{hours} часа} other{{hours} часов}} до начала. Позже вернём долю за вычетом расходов клуба.'**
-  String freeCancelUntil(int hours);
-
   /// No description provided for @phoneIncomplete.
   ///
   /// In ru, this message translates to:
   /// **'Введите номер полностью: 10 цифр после +7'**
   String get phoneIncomplete;
+
+  /// No description provided for @freeCancelUntil.
+  ///
+  /// In ru, this message translates to:
+  /// **'Бесплатная отмена: не позднее чем за {hours, plural, one{{hours} час} few{{hours} часа} other{{hours} часов}} до начала. Позже вернём долю за вычетом расходов клуба.'**
+  String freeCancelUntil(int hours);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
