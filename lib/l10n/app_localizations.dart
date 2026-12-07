@@ -96,7 +96,7 @@ abstract class L {
   /// Product name, as the OS task switcher shows it
   ///
   /// In ru, this message translates to:
-  /// **'SportVenue'**
+  /// **'Место'**
   String get appTitle;
 
   /// No description provided for @addPublicVenue.
@@ -774,19 +774,19 @@ abstract class L {
   /// No description provided for @accountSportVenue.
   ///
   /// In ru, this message translates to:
-  /// **'Аккаунт SportVenue'**
+  /// **'Аккаунт «Место»'**
   String get accountSportVenue;
 
   /// No description provided for @demoAccountSportVenue.
   ///
   /// In ru, this message translates to:
-  /// **'Демо-аккаунт SportVenue'**
+  /// **'Демо-аккаунт «Место»'**
   String get demoAccountSportVenue;
 
   /// No description provided for @userSportVenue.
   ///
   /// In ru, this message translates to:
-  /// **'Пользователь SportVenue'**
+  /// **'Пользователь «Места»'**
   String get userSportVenue;
 
   /// No description provided for @noPhone.
@@ -3866,6 +3866,36 @@ abstract class L {
   /// In ru, this message translates to:
   /// **'На территории школы'**
   String get restrictedPlace;
+
+  /// No description provided for @supportTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Поддержка'**
+  String get supportTitle;
+
+  /// No description provided for @supportHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Напишите, если что-то не работает'**
+  String get supportHint;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Политика конфиденциальности'**
+  String get privacyPolicy;
+
+  /// No description provided for @privacyPolicyHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Какие данные мы храним и зачем'**
+  String get privacyPolicyHint;
+
+  /// No description provided for @termsOfService.
+  ///
+  /// In ru, this message translates to:
+  /// **'Условия сервиса'**
+  String get termsOfService;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

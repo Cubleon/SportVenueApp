@@ -1,0 +1,147 @@
+# Builds the iPhone app, signs it and uploads it to TestFlight, without a Mac.
+#
+# How to start a build:
+#   • push a tag that starts with ios- (for example ios-1.0.0-1) — works from
+#     any branch, because the workflow is read from the tagged commit;
+#   • or Actions → «iOS release» → Run workflow (the button appears once this
+#     file is on the default branch).
+#
+# One-time setup in Settings → Secrets and variables → Actions:
+#   Secrets
+#     APPLE_TEAM_ID                — Team ID from developer.apple.com → Membership
+#     APP_STORE_CONNECT_KEY_ID     — Key ID of an App Store Connect API key
+#     APP_STORE_CONNECT_ISSUER_ID  — Issuer ID shown above the list of keys
+#     APP_STORE_CONNECT_KEY        — the whole text of the AuthKey_XXXX.p8 file
+#   The key needs the Admin role: signing in the cloud creates the
+#   distribution certificate and profile, and lesser roles may not.
+#   Variables
+#     API_BASE_URL   — required, https://…/api/v1 (iPhone refuses plain http)
+#     PRIVACY_URL    — privacy policy page (App Store requires one)
+#     TERMS_URL      — terms of service page
+#     SUPPORT_URL    — mailto:… or https://… for the «Поддержка» row
+#     SHARE_BASE_URL — https://mestosport.ru once the site redirects links
+#
+# The build number is the run number, so every upload is newer than the last.
+# The demo flag is never set here: the store build talks to the real server.
+
+name: iOS release
+
+on:
+  push:
+    tags: ['ios-*']
+  workflow_dispatch:
+
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      API_BASE_URL: ${{ vars.API_BASE_URL }}
+      PRIVACY_URL: ${{ vars.PRIVACY_URL }}
+      TERMS_URL: ${{ vars.TERMS_URL }}
+      SUPPORT_URL: ${{ vars.SUPPORT_URL }}
+      SHARE_BASE_URL: ${{ vars.SHARE_BASE_URL }}
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check settings
+        run: |
+          missing=""
+          for name in TEAM_ID ASC_KEY_ID ASC_ISSUER_ID API_BASE_URL; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          [ -n "${{ secrets.APP_STORE_CONNECT_KEY }}" ] || missing="$missing APP_STORE_CONNECT_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Не заданы:$missing (Settings → Secrets and variables → Actions)"
+            exit 1
+          fi
+          case "$API_BASE_URL" in
+            https://*) ;;
+            *) echo "::error::API_BASE_URL должен начинаться с https://"; exit 1 ;;
+          esac
+          [ -n "$PRIVACY_URL" ] || echo "::warning::PRIVACY_URL не задан: без политики конфиденциальности Apple не пропустит приложение на проверку."
+
+      # App Store accepts uploads only from a current Xcode.
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: API key
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          key="$RUNNER_TEMP/keys/AuthKey_${ASC_KEY_ID}.p8"
+          printf '%s\n' "${{ secrets.APP_STORE_CONNECT_KEY }}" > "$key"
+          echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
+
+      # Writes the build settings (version, build number, dart-defines) into
+      # the Xcode project; the archive step below compiles Dart with them.
+      - name: Configure Flutter build
+        run: |
+          flutter build ios --release --config-only --no-codesign \
+            --build-number=${{ github.run_number }} \
+            --dart-define=API_BASE_URL="$API_BASE_URL" \
+            --dart-define=PRIVACY_URL="$PRIVACY_URL" \
+            --dart-define=TERMS_URL="$TERMS_URL" \
+            --dart-define=SUPPORT_URL="$SUPPORT_URL" \
+            --dart-define=SHARE_BASE_URL="$SHARE_BASE_URL"
+
+      - name: Archive
+        run: |
+          xcodebuild archive \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            CODE_SIGN_STYLE=Automatic
+
+      # destination=upload sends the signed build straight to App Store
+      # Connect; it shows up in TestFlight after Apple processes it.
+      - name: Upload to TestFlight
+        run: |
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$ASC_KEY_PATH" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          echo "Сборка ${{ github.run_number }} загружена в App Store Connect. В TestFlight появится через 10–30 минут." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove API key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"

@@ -12,6 +12,7 @@ import 'profile_edit_screen.dart';
 import '../widgets/pull_to_refresh.dart';
 import '../labels.dart';
 import '../router.dart';
+import '../widgets/legal_links.dart';
 import '../widgets/shared_widgets.dart';
 import '../widgets/sky_header.dart';
 
@@ -213,6 +214,50 @@ class ProfileScreen extends StatelessWidget {
                     // followed is worse than no row: it spends a tap and teaches
                     // the reader to distrust the next chevron. They come back
                     // when there is something behind them.
+                    // Support and the privacy policy are back now that there
+                    // is somewhere for them to lead: each shows only once its
+                    // address is set at build time (see LegalLinks).
+                    if (LegalLinks.supportUrl.isNotEmpty ||
+                        LegalLinks.privacyUrl.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      AppCard(
+                        padding: EdgeInsets.zero,
+                        child: Column(
+                          children: [
+                            if (LegalLinks.supportUrl.isNotEmpty)
+                              _MenuItem(
+                                key: const ValueKey('profile-support'),
+                                icon: AppIcons.bell,
+                                title: context.l10n.supportTitle,
+                                subtitle: context.l10n.supportHint,
+                                onTap: () => openExternalLink(
+                                  context,
+                                  LegalLinks.supportUrl,
+                                ),
+                              ),
+                            if (LegalLinks.supportUrl.isNotEmpty &&
+                                LegalLinks.privacyUrl.isNotEmpty)
+                              Divider(
+                                height: 1,
+                                thickness: 1,
+                                indent: 16,
+                                color: context.colors.border,
+                              ),
+                            if (LegalLinks.privacyUrl.isNotEmpty)
+                              _MenuItem(
+                                key: const ValueKey('profile-privacy'),
+                                icon: AppIcons.checkCircle,
+                                title: context.l10n.privacyPolicy,
+                                subtitle: context.l10n.privacyPolicyHint,
+                                onTap: () => openExternalLink(
+                                  context,
+                                  LegalLinks.privacyUrl,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 16),
                     PrimaryButton(
                       key: const ValueKey('logout-button'),

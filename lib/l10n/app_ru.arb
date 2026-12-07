@@ -1,6 +1,6 @@
 {
   "@@locale": "ru",
-  "appTitle": "SportVenue",
+  "appTitle": "Место",
   "addPublicVenue": "Добавить площадку",
   "playerAccount": "Я игрок",
   "clubAccount": "Я клуб",
@@ -188,9 +188,9 @@
   "saveProfile": "Сохранить",
   "savingProfile": "Сохраняем…",
   "profileNameSaved": "ФИО сохранено",
-  "accountSportVenue": "Аккаунт SportVenue",
-  "demoAccountSportVenue": "Демо-аккаунт SportVenue",
-  "userSportVenue": "Пользователь SportVenue",
+  "accountSportVenue": "Аккаунт «Место»",
+  "demoAccountSportVenue": "Демо-аккаунт «Место»",
+  "userSportVenue": "Пользователь «Места»",
   "noPhone": "Номер не указан",
   "sportPreferences": "Спортивные предпочтения",
   "change": "Изменить",
@@ -1086,5 +1086,10 @@
   },
   "openPlacesNearestHint": "Показаны ближайшие к центру карты. Сдвиньте карту, чтобы увидеть другие.",
   "openDataCredit": "Бесплатные площадки: Портал открытых данных Москвы",
-  "restrictedPlace": "На территории школы"
+  "restrictedPlace": "На территории школы",
+  "supportTitle": "Поддержка",
+  "supportHint": "Напишите, если что-то не работает",
+  "privacyPolicy": "Политика конфиденциальности",
+  "privacyPolicyHint": "Какие данные мы храним и зачем",
+  "termsOfService": "Условия сервиса"
 }

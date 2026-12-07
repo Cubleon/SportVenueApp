@@ -1,4 +1,4 @@
-package com.example.sport_venue_app
+package ru.mestosport.app
 
 import io.flutter.embedding.android.FlutterActivity
 

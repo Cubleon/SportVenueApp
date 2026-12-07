@@ -16,6 +16,7 @@ import '../theme/app_theme.dart';
 import '../router.dart';
 import '../widgets/booking_status_card.dart';
 import '../widgets/pull_to_refresh.dart';
+import '../widgets/legal_links.dart';
 import '../widgets/shared_widgets.dart';
 import '../widgets/venue_picker.dart';
 import '../widgets/venue_slot_picker.dart';
@@ -790,6 +791,7 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
                         ),
                       ),
                     ),
+                    const LegalDocumentLinks(alignment: WrapAlignment.center),
                     PrimaryButton(
                       key: const ValueKey('confirm-payment'),
                       label: context.l10n.goToPayment(

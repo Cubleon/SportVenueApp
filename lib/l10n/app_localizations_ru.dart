@@ -9,7 +9,7 @@ class LRu extends L {
   LRu([String locale = 'ru']) : super(locale);
 
   @override
-  String get appTitle => 'SportVenue';
+  String get appTitle => 'Место';
 
   @override
   String get addPublicVenue => 'Добавить площадку';
@@ -431,13 +431,13 @@ class LRu extends L {
   String get profileNameSaved => 'ФИО сохранено';
 
   @override
-  String get accountSportVenue => 'Аккаунт SportVenue';
+  String get accountSportVenue => 'Аккаунт «Место»';
 
   @override
-  String get demoAccountSportVenue => 'Демо-аккаунт SportVenue';
+  String get demoAccountSportVenue => 'Демо-аккаунт «Место»';
 
   @override
-  String get userSportVenue => 'Пользователь SportVenue';
+  String get userSportVenue => 'Пользователь «Места»';
 
   @override
   String get noPhone => 'Номер не указан';
@@ -2343,4 +2343,19 @@ class LRu extends L {
 
   @override
   String get restrictedPlace => 'На территории школы';
+
+  @override
+  String get supportTitle => 'Поддержка';
+
+  @override
+  String get supportHint => 'Напишите, если что-то не работает';
+
+  @override
+  String get privacyPolicy => 'Политика конфиденциальности';
+
+  @override
+  String get privacyPolicyHint => 'Какие данные мы храним и зачем';
+
+  @override
+  String get termsOfService => 'Условия сервиса';
 }

@@ -14,6 +14,7 @@ import '../data/app_controller.dart';
 import '../data/formatters.dart';
 import '../labels.dart';
 import '../theme/app_theme.dart';
+import '../widgets/legal_links.dart';
 import '../widgets/shared_widgets.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -357,6 +358,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     ),
                   ),
                 ),
+              const Padding(
+                padding: EdgeInsets.only(left: 28),
+                child: LegalDocumentLinks(),
+              ),
               const SizedBox(height: 8),
               PrimaryButton(
                 key: const ValueKey('registration-continue'),

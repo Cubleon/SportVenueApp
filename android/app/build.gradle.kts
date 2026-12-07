@@ -18,7 +18,7 @@ val keyProperties = Properties().apply {
 }
 
 android {
-    namespace = "com.example.sport_venue_app"
+    namespace = "ru.mestosport.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -29,7 +29,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.example.sport_venue_app"
+        applicationId = "ru.mestosport.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion

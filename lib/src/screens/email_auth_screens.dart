@@ -9,6 +9,7 @@ import '../data/api_client.dart';
 import '../data/app_controller.dart';
 import '../labels.dart';
 import '../theme/app_theme.dart';
+import '../widgets/legal_links.dart';
 import '../widgets/shared_widgets.dart';
 
 class EmailSignInScreen extends StatefulWidget {
@@ -116,6 +117,7 @@ class _EmailSignInScreenState extends State<EmailSignInScreen> {
                       }),
                 title: Text(l10n.consent, style: context.text.bodySmall),
               ),
+              const LegalDocumentLinks(),
               if (_consentMissing)
                 Text(
                   l10n.consentRequired,
