@@ -1001,6 +1001,13 @@ class _CategoryTile extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: colors.surface,
                   borderRadius: BorderRadius.circular(20),
+                ),
+                // The ring is painted over the picture, not around it. As a
+                // border it inset the picture by its width even when it was
+                // transparent, and the page showed through in a thin frame
+                // with corners that did not meet the tile's.
+                foregroundDecoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     // The ring is the sport's own colour, so choosing hockey
                     // and choosing tennis do not look like the same act.

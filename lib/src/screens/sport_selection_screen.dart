@@ -191,7 +191,9 @@ class _SportCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             child: AnimatedContainer(
               duration: context.motion(const Duration(milliseconds: 180)),
-              decoration: BoxDecoration(
+              // The outline is drawn over the picture, so the picture runs
+              // to the tile's rounded edge with no gap behind the line.
+              foregroundDecoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: selected
@@ -199,6 +201,9 @@ class _SportCard extends StatelessWidget {
                       : context.colors.border,
                   width: selected ? 2.5 : 1.5,
                 ),
+              ),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
                 boxShadow: selected
                     ? [
                         BoxShadow(
