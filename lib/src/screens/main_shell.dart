@@ -174,9 +174,12 @@ class _BottomNav extends StatelessWidget {
                           const Duration(milliseconds: 320),
                         ),
                         curve: Curves.easeOutCubic,
-                        left: slot * _slotOfTab[selectedIndex] + 6,
+                        // Nearly the whole slot wide: at 12 short of it the
+                        // pill came out narrower than «Профиль» and the word
+                        // spilled over its ends.
+                        left: slot * _slotOfTab[selectedIndex] + 3,
                         top: 6,
-                        width: slot - 12,
+                        width: slot - 6,
                         height: height - 14,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
@@ -293,7 +296,7 @@ class _NavItem extends StatelessWidget {
           // The ring traces the selection pill: inset as the pill is, and
           // round at the ends, inside the bar rather than cut by its edge.
           radius: pillRadius,
-          ringInset: const EdgeInsets.fromLTRB(6, 6, 6, 8),
+          ringInset: const EdgeInsets.fromLTRB(3, 6, 3, 8),
           onTap: () => onTab(index),
           child: TweenAnimationBuilder(
             tween: Tween<double>(begin: 0, end: selected ? 1 : 0),
@@ -315,18 +318,25 @@ class _NavItem extends StatelessWidget {
                   // come out as "Глав…" — less use than the smaller word,
                   // and the icon above it carries the meaning anyway. A
                   // screen reader is given the label in full regardless.
-                  MediaQuery.withClampedTextScaling(
-                    maxScaleFactor: 1.3,
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                  // Kept inside the pill: a word wider than it shrinks to
+                  // fit rather than running past the pill's rounded ends.
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 7),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: MediaQuery.withClampedTextScaling(
+                        maxScaleFactor: 1.3,
+                        child: Text(
+                          label,
+                          maxLines: 1,
                       // 11, under the 12 of every other label: the tab bar
                       // is a fixed strip, and at 12 «Профиль» lost its end
                       // under a large system font. Apple sets these at 10.
-                      style: context.text.labelSmall?.copyWith(
-                        color: color,
-                        fontSize: 11,
+                          style: context.text.labelSmall?.copyWith(
+                            color: color,
+                            fontSize: 11,
+                          ),
+                        ),
                       ),
                     ),
                   ),
