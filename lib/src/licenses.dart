@@ -6,10 +6,9 @@ import 'package:flutter/services.dart';
 /// font, the icons and the data do not, and each of them asks to be credited.
 void registerAppLicenses() {
   LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks(
-      const ['Manrope'],
-      await rootBundle.loadString('assets/fonts/Manrope-OFL.txt'),
-    );
+    yield LicenseEntryWithLineBreaks(const [
+      'Manrope',
+    ], await rootBundle.loadString('assets/fonts/Manrope-OFL.txt'));
     yield const LicenseEntryWithLineBreaks(['Lucide'], _lucide);
     yield const LicenseEntryWithLineBreaks([
       'OpenStreetMap',
@@ -29,8 +28,10 @@ Permission to use, copy, modify, and/or distribute this software for any purpose
 
 THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.''';
 
-const _map = '''Картографические данные © участники OpenStreetMap, лицензия Open Database License (ODbL): https://www.openstreetmap.org/copyright
+const _map =
+    '''Картографические данные © участники OpenStreetMap, лицензия Open Database License (ODbL): https://www.openstreetmap.org/copyright
 
 Картографические подложки: OpenFreeMap (https://openfreemap.org), стиль на основе OpenMapTiles © OpenMapTiles.''';
 
-const _moscowOpenData = '''Сведения о бесплатных спортивных площадках взяты с Портала открытых данных Правительства Москвы (https://data.mos.ru) и показываются с указанием источника.''';
+const _moscowOpenData =
+    '''Сведения о бесплатных спортивных площадках взяты с Портала открытых данных Правительства Москвы (https://data.mos.ru) и показываются с указанием источника.''';

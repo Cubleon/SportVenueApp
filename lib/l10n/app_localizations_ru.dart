@@ -1833,8 +1833,7 @@ class LRu extends L {
   String get clubVenuesTitle => 'Спортивные площадки';
 
   @override
-  String get clubVenuesBody =>
-      'У каждого корта, зала или поля своё расписание';
+  String get clubVenuesBody => 'У каждого корта, зала или поля своё расписание';
 
   @override
   String get editVenue => 'Редактировать площадку';
