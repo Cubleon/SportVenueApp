@@ -269,17 +269,17 @@ class LRu extends L {
 
   @override
   String payReminderText(String amount, String venue, String when) {
-    return 'Напоминание: оплатите свою долю $amount — $venue, $when.';
+    return 'Напоминание: оплатите свою долю $amount. $venue, $when.';
   }
 
   @override
   String payReminderDeadline(String deadline) {
-    return 'Срок — $deadline, иначе бронь снимется.';
+    return 'Оплатить нужно до $deadline, иначе бронь снимется.';
   }
 
   @override
   String get payReminderCopied =>
-      'Напоминание скопировано — отправьте его в чат игроков';
+      'Напоминание скопировано. Отправьте его в чат игроков';
 
   @override
   String get linkCopied => 'Ссылка скопирована';
@@ -298,7 +298,7 @@ class LRu extends L {
   }
 
   @override
-  String get skipSports => 'Пропустить — показывать все виды';
+  String get skipSports => 'Пропустить и показывать все виды';
 
   @override
   String get sportQuestion => 'Какой спорт?';
@@ -459,7 +459,7 @@ class LRu extends L {
 
   @override
   String get logoutMessage =>
-      'Брони и игры останутся на месте — чтобы вернуться к ним, придётся снова подтвердить номер телефона.';
+      'Брони и игры останутся на месте. Чтобы вернуться к ним, придётся снова подтвердить номер телефона.';
 
   @override
   String get logoutConfirm => 'Выйти';
@@ -641,7 +641,7 @@ class LRu extends L {
   String get linkOpenFailed => 'Не получилось открыть. Попробуйте ещё раз.';
 
   @override
-  String get callHint => 'Подтвердим номер звонком — вводить код не нужно.';
+  String get callHint => 'Подтвердим номер звонком, вводить код не нужно.';
 
   @override
   String get requestPendingHint =>
@@ -789,7 +789,7 @@ class LRu extends L {
 
   @override
   String get participantFilterHint =>
-      'Игру увидят все, а вступить смогут только выбранные. Это для женских или мужских составов — в остальных случаях оставьте «Любой».';
+      'Игру увидят все, а вступить смогут только выбранные. Это для женских или мужских составов. В остальных случаях оставьте «Любой».';
 
   @override
   String get genderOnlyMen => 'только мужчины';
@@ -892,7 +892,7 @@ class LRu extends L {
 
   @override
   String get bookingCreatedFull =>
-      'Площадка ваша целиком — искать игроков не нужно.';
+      'Площадка ваша целиком, искать игроков не нужно.';
 
   @override
   String get openBooking => 'Открыть бронь';
@@ -907,7 +907,7 @@ class LRu extends L {
 
   @override
   String get successFullBody =>
-      'Оплатите бронь до этого срока, и площадка ваша. Не успеете — бронь отменится.';
+      'Оплатите бронь до этого срока, и площадка ваша. Не успеете, и бронь отменится.';
 
   @override
   String get bookingDetails => 'Бронь';
@@ -952,7 +952,7 @@ class LRu extends L {
       few: '$others доли',
       one: '$others долю',
     );
-    return 'Вы платите свою долю, остальные $_temp0 оплачивают другие игроки — всего $total. Если за 2 часа до начала доли не собраны, бронь отменяется, а деньги возвращаются в течение 1 рабочего дня.';
+    return 'Вы платите свою долю, остальные $_temp0 оплачивают другие игроки. Всего $total. Если за 2 часа до начала доли не собраны, бронь отменяется, а деньги возвращаются в течение 1 рабочего дня.';
   }
 
   @override
@@ -1020,7 +1020,7 @@ class LRu extends L {
 
   @override
   String get noOpenGamesHint =>
-      'Создайте свою — участники смогут вступить и оплатить долю.';
+      'Создайте свою, и участники смогут вступить и оплатить долю.';
 
   @override
   String gameWhen(String date, String time) {
@@ -1130,7 +1130,7 @@ class LRu extends L {
       'Что-то пошло не так на нашей стороне. Попробуйте ещё раз чуть позже.';
 
   @override
-  String get errorSessionExpired => 'Вход устарел — войдите снова.';
+  String get errorSessionExpired => 'Вход устарел. Войдите снова.';
 
   @override
   String get errorSlotTaken => 'Это время уже заняли. Выберите другое.';
@@ -1147,7 +1147,7 @@ class LRu extends L {
 
   @override
   String get errorChallengeExpired =>
-      'Время проверки истекло — получите новый номер для звонка';
+      'Время проверки истекло. Получите новый номер для звонка';
 
   @override
   String get errorTooManyAttempts => 'Подождите минуту перед новой попыткой';
@@ -1239,7 +1239,7 @@ class LRu extends L {
 
   @override
   String get payPendingBody =>
-      'Сверяем перевод с выпиской банка — обычно в течение нескольких часов, днём быстрее. Когда проверим, придёт уведомление; если не найдём перевод, скажем здесь же.';
+      'Сверяем перевод с выпиской банка. Обычно это занимает несколько часов, днём быстрее. Когда проверим, придёт уведомление. Если не найдём перевод, скажем здесь же.';
 
   @override
   String get payPaidTitle => 'Оплата получена';
@@ -1306,7 +1306,7 @@ class LRu extends L {
 
   @override
   String get errorSharePaid =>
-      'Место уже оплачено. Выйти можно, только если организатор отменит бронь — тогда деньги вернутся.';
+      'Место уже оплачено. Выйти можно, только если организатор отменит бронь. Тогда деньги вернутся.';
 
   @override
   String get errorDeadlinePassed => 'Срок оплаты уже прошёл.';
@@ -1478,7 +1478,7 @@ class LRu extends L {
 
   @override
   String get callInstructions =>
-      'Звонок бесплатный и автоматически сбросится. После звонка вернитесь в приложение — вход произойдёт автоматически.';
+      'Звонок бесплатный и автоматически сбросится. После звонка вернитесь в приложение, и вход произойдёт автоматически.';
 
   @override
   String get callPhone => 'Позвонить';
@@ -1501,7 +1501,7 @@ class LRu extends L {
   }
 
   @override
-  String get checkCall => 'Я уже позвонил — проверить';
+  String get checkCall => 'Я позвонил, проверить';
 
   @override
   String get restartCall => 'Получить новый номер';
@@ -1834,7 +1834,7 @@ class LRu extends L {
 
   @override
   String get clubVenuesBody =>
-      'Для каждого корта, зала или поля — своё расписание';
+      'У каждого корта, зала или поля своё расписание';
 
   @override
   String get editVenue => 'Редактировать площадку';
@@ -2012,7 +2012,7 @@ class LRu extends L {
 
   @override
   String get freeTimeNote =>
-      'Московское время (UTC+3). Шаг — 30 минут. Для нескольких дней добавьте отдельный промежуток на каждый день.';
+      'Московское время (UTC+3). Шаг 30 минут. Для нескольких дней добавьте отдельный промежуток на каждый день.';
 
   @override
   String get publish => 'Опубликовать';

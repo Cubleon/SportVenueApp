@@ -510,19 +510,19 @@ abstract class L {
   /// No description provided for @payReminderText.
   ///
   /// In ru, this message translates to:
-  /// **'Напоминание: оплатите свою долю {amount} — {venue}, {when}.'**
+  /// **'Напоминание: оплатите свою долю {amount}. {venue}, {when}.'**
   String payReminderText(String amount, String venue, String when);
 
   /// No description provided for @payReminderDeadline.
   ///
   /// In ru, this message translates to:
-  /// **'Срок — {deadline}, иначе бронь снимется.'**
+  /// **'Оплатить нужно до {deadline}, иначе бронь снимется.'**
   String payReminderDeadline(String deadline);
 
   /// No description provided for @payReminderCopied.
   ///
   /// In ru, this message translates to:
-  /// **'Напоминание скопировано — отправьте его в чат игроков'**
+  /// **'Напоминание скопировано. Отправьте его в чат игроков'**
   String get payReminderCopied;
 
   /// No description provided for @linkCopied.
@@ -552,7 +552,7 @@ abstract class L {
   /// No description provided for @skipSports.
   ///
   /// In ru, this message translates to:
-  /// **'Пропустить — показывать все виды'**
+  /// **'Пропустить и показывать все виды'**
   String get skipSports;
 
   /// No description provided for @sportQuestion.
@@ -828,7 +828,7 @@ abstract class L {
   /// No description provided for @logoutMessage.
   ///
   /// In ru, this message translates to:
-  /// **'Брони и игры останутся на месте — чтобы вернуться к ним, придётся снова подтвердить номер телефона.'**
+  /// **'Брони и игры останутся на месте. Чтобы вернуться к ним, придётся снова подтвердить номер телефона.'**
   String get logoutMessage;
 
   /// No description provided for @logoutConfirm.
@@ -1080,7 +1080,7 @@ abstract class L {
   /// No description provided for @callHint.
   ///
   /// In ru, this message translates to:
-  /// **'Подтвердим номер звонком — вводить код не нужно.'**
+  /// **'Подтвердим номер звонком, вводить код не нужно.'**
   String get callHint;
 
   /// No description provided for @requestPendingHint.
@@ -1320,7 +1320,7 @@ abstract class L {
   /// No description provided for @participantFilterHint.
   ///
   /// In ru, this message translates to:
-  /// **'Игру увидят все, а вступить смогут только выбранные. Это для женских или мужских составов — в остальных случаях оставьте «Любой».'**
+  /// **'Игру увидят все, а вступить смогут только выбранные. Это для женских или мужских составов. В остальных случаях оставьте «Любой».'**
   String get participantFilterHint;
 
   /// No description provided for @genderOnlyMen.
@@ -1488,7 +1488,7 @@ abstract class L {
   /// No description provided for @bookingCreatedFull.
   ///
   /// In ru, this message translates to:
-  /// **'Площадка ваша целиком — искать игроков не нужно.'**
+  /// **'Площадка ваша целиком, искать игроков не нужно.'**
   String get bookingCreatedFull;
 
   /// No description provided for @openBooking.
@@ -1512,7 +1512,7 @@ abstract class L {
   /// No description provided for @successFullBody.
   ///
   /// In ru, this message translates to:
-  /// **'Оплатите бронь до этого срока, и площадка ваша. Не успеете — бронь отменится.'**
+  /// **'Оплатите бронь до этого срока, и площадка ваша. Не успеете, и бронь отменится.'**
   String get successFullBody;
 
   /// No description provided for @bookingDetails.
@@ -1578,7 +1578,7 @@ abstract class L {
   /// No description provided for @payShareExplainer.
   ///
   /// In ru, this message translates to:
-  /// **'Вы платите свою долю, остальные {others, plural, one{{others} долю} few{{others} доли} other{{others} долей}} оплачивают другие игроки — всего {total}. Если за 2 часа до начала доли не собраны, бронь отменяется, а деньги возвращаются в течение 1 рабочего дня.'**
+  /// **'Вы платите свою долю, остальные {others, plural, one{{others} долю} few{{others} доли} other{{others} долей}} оплачивают другие игроки. Всего {total}. Если за 2 часа до начала доли не собраны, бронь отменяется, а деньги возвращаются в течение 1 рабочего дня.'**
   String payShareExplainer(int others, String total);
 
   /// No description provided for @payFullTitle.
@@ -1680,7 +1680,7 @@ abstract class L {
   /// No description provided for @noOpenGamesHint.
   ///
   /// In ru, this message translates to:
-  /// **'Создайте свою — участники смогут вступить и оплатить долю.'**
+  /// **'Создайте свою, и участники смогут вступить и оплатить долю.'**
   String get noOpenGamesHint;
 
   /// No description provided for @gameWhen.
@@ -1866,7 +1866,7 @@ abstract class L {
   /// No description provided for @errorSessionExpired.
   ///
   /// In ru, this message translates to:
-  /// **'Вход устарел — войдите снова.'**
+  /// **'Вход устарел. Войдите снова.'**
   String get errorSessionExpired;
 
   /// No description provided for @errorSlotTaken.
@@ -1896,7 +1896,7 @@ abstract class L {
   /// No description provided for @errorChallengeExpired.
   ///
   /// In ru, this message translates to:
-  /// **'Время проверки истекло — получите новый номер для звонка'**
+  /// **'Время проверки истекло. Получите новый номер для звонка'**
   String get errorChallengeExpired;
 
   /// No description provided for @errorTooManyAttempts.
@@ -2058,7 +2058,7 @@ abstract class L {
   /// No description provided for @payPendingBody.
   ///
   /// In ru, this message translates to:
-  /// **'Сверяем перевод с выпиской банка — обычно в течение нескольких часов, днём быстрее. Когда проверим, придёт уведомление; если не найдём перевод, скажем здесь же.'**
+  /// **'Сверяем перевод с выпиской банка. Обычно это занимает несколько часов, днём быстрее. Когда проверим, придёт уведомление. Если не найдём перевод, скажем здесь же.'**
   String get payPendingBody;
 
   /// No description provided for @payPaidTitle.
@@ -2172,7 +2172,7 @@ abstract class L {
   /// No description provided for @errorSharePaid.
   ///
   /// In ru, this message translates to:
-  /// **'Место уже оплачено. Выйти можно, только если организатор отменит бронь — тогда деньги вернутся.'**
+  /// **'Место уже оплачено. Выйти можно, только если организатор отменит бронь. Тогда деньги вернутся.'**
   String get errorSharePaid;
 
   /// No description provided for @errorDeadlinePassed.
@@ -2364,7 +2364,7 @@ abstract class L {
   /// No description provided for @callInstructions.
   ///
   /// In ru, this message translates to:
-  /// **'Звонок бесплатный и автоматически сбросится. После звонка вернитесь в приложение — вход произойдёт автоматически.'**
+  /// **'Звонок бесплатный и автоматически сбросится. После звонка вернитесь в приложение, и вход произойдёт автоматически.'**
   String get callInstructions;
 
   /// No description provided for @callPhone.
@@ -2406,7 +2406,7 @@ abstract class L {
   /// No description provided for @checkCall.
   ///
   /// In ru, this message translates to:
-  /// **'Я уже позвонил — проверить'**
+  /// **'Я позвонил, проверить'**
   String get checkCall;
 
   /// No description provided for @restartCall.
@@ -2982,7 +2982,7 @@ abstract class L {
   /// No description provided for @clubVenuesBody.
   ///
   /// In ru, this message translates to:
-  /// **'Для каждого корта, зала или поля — своё расписание'**
+  /// **'У каждого корта, зала или поля своё расписание'**
   String get clubVenuesBody;
 
   /// No description provided for @editVenue.
@@ -3300,7 +3300,7 @@ abstract class L {
   /// No description provided for @freeTimeNote.
   ///
   /// In ru, this message translates to:
-  /// **'Московское время (UTC+3). Шаг — 30 минут. Для нескольких дней добавьте отдельный промежуток на каждый день.'**
+  /// **'Московское время (UTC+3). Шаг 30 минут. Для нескольких дней добавьте отдельный промежуток на каждый день.'**
   String get freeTimeNote;
 
   /// No description provided for @publish.

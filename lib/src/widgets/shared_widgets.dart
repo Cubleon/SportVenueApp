@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 
 import 'package:add_2_calendar/add_2_calendar.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -19,20 +18,30 @@ import '../models/sport_venue_models.dart';
 import '../theme/app_theme.dart';
 import 'sport_surface.dart';
 
+/// The «Место» mark: three players and a free place, the place drawn as a
+/// ring with a ball's seam in it. The same drawing as the app icon (variant
+/// R4, `tool/branding/glyph-r4.svg`), so the first screen continues the
+/// icon that was tapped.
 class AppLogo extends StatelessWidget {
-  const AppLogo({super.key, this.size = 72, this.showWordmark = false});
+  const AppLogo({
+    super.key,
+    this.size = 72,
+    this.showWordmark = false,
+    this.color,
+  });
 
   final double size;
   final bool showWordmark;
 
+  /// The mark's colour. The accent unless the logo sits on the accent.
+  final Color? color;
+
   @override
   Widget build(BuildContext context) {
+    final ink = color ?? context.colors.accent;
     final mark = CustomPaint(
       size: Size.square(size),
-      painter: _LogoPainter(
-        fill: context.colors.surface,
-        line: context.colors.accent,
-      ),
+      painter: _LogoPainter(color: ink),
     );
 
     if (!showWordmark) {
@@ -43,18 +52,10 @@ class AppLogo extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         mark,
-        const SizedBox(height: 16),
-        RichText(
-          text: TextSpan(
-            style: context.text.headlineSmall?.copyWith(letterSpacing: -0.3),
-            children: [
-              const TextSpan(text: 'sport'),
-              TextSpan(
-                text: 'venue',
-                style: TextStyle(color: context.colors.accent),
-              ),
-            ],
-          ),
+        const SizedBox(height: 12),
+        Text(
+          context.l10n.appTitle,
+          style: context.text.headlineMedium?.copyWith(color: ink),
         ),
       ],
     );
@@ -62,74 +63,44 @@ class AppLogo extends StatelessWidget {
 }
 
 class _LogoPainter extends CustomPainter {
-  const _LogoPainter({required this.fill, required this.line});
+  const _LogoPainter({required this.color});
 
-  /// A painter sees no context, so the theme's colours are handed to it.
-  final Color fill;
-  final Color line;
+  /// A painter sees no context, so the colour is handed to it.
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    final radius = size.shortestSide / 2 - 2;
-    final points = List.generate(6, (index) {
-      final angle = -math.pi / 2 + index * math.pi / 3;
-      return Offset(
-        center.dx + math.cos(angle) * radius,
-        center.dy + math.sin(angle) * radius,
-      );
-    });
-    final path = Path()..addPolygon(points, true);
-    final inner = Path()
-      ..addPolygon(
-        List.generate(6, (index) {
-          final angle = -math.pi / 2 + index * math.pi / 3;
-          final innerRadius = radius * 0.68;
-          return Offset(
-            center.dx + math.cos(angle) * innerRadius,
-            center.dy + math.sin(angle) * innerRadius,
-          );
-        }),
-        true,
-      );
-
-    canvas.drawPath(path, Paint()..color = fill);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
-        ..color = line.withValues(alpha: 0.35),
-    );
-    canvas.drawPath(
-      inner,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = line.withValues(alpha: 0.16),
-    );
-    canvas.drawLine(
-      Offset(size.width * 0.22, center.dy),
-      Offset(size.width * 0.78, center.dy),
-      Paint()
-        ..strokeWidth = 1.8
-        ..strokeCap = StrokeCap.round
-        ..color = line,
-    );
+    // Drawn on the icon's 1024 grid, where the mark spans 208–816.
+    canvas.scale(size.width / 1024, size.height / 1024);
+    final fill = Paint()..color = color;
+    canvas.drawCircle(const Offset(350, 350), 142, fill);
+    canvas.drawCircle(const Offset(674, 350), 142, fill);
+    canvas.drawCircle(const Offset(350, 674), 142, fill);
     canvas.drawCircle(
-      center,
-      size.width * 0.15,
+      const Offset(674, 674),
+      120,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.8
-        ..color = line,
+        ..strokeWidth = 52
+        ..color = color,
     );
-    canvas.drawCircle(center, size.width * 0.04, Paint()..color = line);
+    final seam = Path()
+      ..moveTo(608, 608)
+      ..quadraticBezierTo(684, 674, 608, 740)
+      ..moveTo(740, 608)
+      ..quadraticBezierTo(664, 674, 740, 740);
+    canvas.drawPath(
+      seam,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 26
+        ..color = color,
+    );
   }
 
   @override
   bool shouldRepaint(covariant _LogoPainter oldDelegate) =>
-      oldDelegate.fill != fill || oldDelegate.line != line;
+      oldDelegate.color != color;
 }
 
 /// Wraps a tap that changes a choice so the hand hears it.

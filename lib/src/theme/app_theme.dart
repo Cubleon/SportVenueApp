@@ -140,19 +140,23 @@ class AppColors extends ThemeExtension<AppColors> {
   );
 
   /// The same palette read in the dark: ink 16.4:1 on the page and 14.4:1 on
-  /// a card, muted 7.6 / 6.7. The accent had to move — the
-  /// light theme's indigo cannot both carry white text and be legible as
-  /// text on a dark page, so the dark theme lightens the fill and writes on
-  /// it in near-black: 5.7:1 on the button, 5.9:1 as a link on the page.
+  /// a card, muted 7.6 / 6.7. The accent had to move. The light theme's blue
+  /// cannot both carry white text and be legible as text on a dark page, so
+  /// the dark theme lightens the fill and writes on it in near-black: 5.7:1
+  /// on the button, 5.9:1 as a link on the page, 5.2:1 on a card.
+  ///
+  /// It is lightened towards blue, not lilac. The earlier #7A86FF carried
+  /// enough red to read as violet on near-black, the look of a template
+  /// rather than of the brand blue it stands in for.
   static const dark = AppColors(
     brightness: Brightness.dark,
     bg: Color(0xFF0F131A),
     bgAlt: Color(0xFF151A23),
     surface: Color(0xFF1A202B),
     surfaceRaised: Color(0xFF232A37),
-    accent: Color(0xFF7A86FF),
-    accentPressed: Color(0xFF9AA3FF),
-    accentSoft: Color(0xFF1E2440),
+    accent: Color(0xFF6B8AFF),
+    accentPressed: Color(0xFF8DA3FF),
+    accentSoft: Color(0xFF1B2546),
     commit: Color(0xFFE9ECFF),
     onAccent: Color(0xFF121627),
     onCommit: Color(0xFF12141F),
@@ -228,6 +232,10 @@ class AppTheme {
   /// into the five weights the app uses; the licence sits beside it in
   /// `assets/fonts/Manrope-OFL.txt`.
   static const fontFamily = 'Manrope';
+
+  /// The brand blue of the icon and the system launch screen. Fixed, not
+  /// themed: the first screen has to match the icon in both themes.
+  static const brandBlue = Color(0xFF3D48F5);
 
   /// Cards and sheets. Generous, because a card here is a soft tile rather
   /// than a boxed panel.

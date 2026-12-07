@@ -80,11 +80,18 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
+    // The system launch screen is the brand blue with the white mark, 168 pt,
+    // in the middle of the whole screen. This one starts exactly there, in
+    // either theme, so the hand-over from the system is not seen; only the
+    // name arrives. The pulsing glow that stood behind the old logo is gone:
+    // a blurred blob is decoration with nothing to say.
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppTheme.brandBlue,
         // A splash nobody can dismiss is a wait, however short it is. A tap
         // anywhere takes the impatient straight through.
-        child: Semantics(
+        body: Semantics(
           button: true,
           label: context.l10n.skipSplash,
           child: GestureDetector(
@@ -92,45 +99,28 @@ class _SplashScreenState extends State<SplashScreen>
             onTap: _finish,
             child: Stack(
               children: [
-                Positioned.fill(
-                  child: AnimatedBuilder(
-                    animation: _controller,
-                    builder: (context, _) {
-                      final pulse =
-                          0.35 +
-                          math.sin(_controller.value * math.pi * 2) * 0.08;
-                      return Center(
-                        child: Container(
-                          width: 260,
-                          height: 260,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: RadialGradient(
-                              colors: [
-                                context.colors.accent.withValues(alpha: pulse),
-                                context.colors.accent.withValues(alpha: 0.08),
-                                Colors.transparent,
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
+                const Center(child: AppLogo(size: 168, color: Colors.white)),
                 Center(
-                  child: FadeTransition(
-                    opacity: CurvedAnimation(
-                      parent: _controller,
-                      curve: const Interval(0.05, 0.45),
+                  child: Transform.translate(
+                    offset: const Offset(0, 96),
+                    child: FadeTransition(
+                      opacity: CurvedAnimation(
+                        parent: _controller,
+                        curve: const Interval(0.05, 0.45),
+                      ),
+                      child: Text(
+                        context.l10n.appTitle,
+                        style: context.text.headlineMedium?.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
                     ),
-                    child: const AppLogo(size: 82, showWordmark: true),
                   ),
                 ),
                 Positioned(
                   left: 32,
                   right: 32,
-                  bottom: 46,
+                  bottom: 46 + MediaQuery.viewPaddingOf(context).bottom,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(99),
                     child: SizedBox(
@@ -143,11 +133,11 @@ class _SplashScreenState extends State<SplashScreen>
                           );
                           return LinearProgressIndicator(
                             value: value,
-                            backgroundColor: context.colors.ink.withValues(
-                              alpha: 0.08,
+                            backgroundColor: Colors.white.withValues(
+                              alpha: 0.2,
                             ),
-                            valueColor: AlwaysStoppedAnimation(
-                              context.colors.accent,
+                            valueColor: const AlwaysStoppedAnimation(
+                              Colors.white,
                             ),
                           );
                         },
