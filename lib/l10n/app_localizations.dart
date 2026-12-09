@@ -2010,12 +2010,6 @@ abstract class L {
   /// **'Скопировать'**
   String get payCopyCode;
 
-  /// No description provided for @payCodeCopied.
-  ///
-  /// In ru, this message translates to:
-  /// **'Код скопирован'**
-  String get payCodeCopied;
-
   /// No description provided for @payViaBank.
   ///
   /// In ru, this message translates to:

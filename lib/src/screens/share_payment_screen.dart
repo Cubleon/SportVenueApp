@@ -145,6 +145,10 @@ class _SharePaymentScreenState extends State<SharePaymentScreen> {
   ) {
     final amount = share.amount ?? booking.draft.sharePrice;
     final draft = booking.draft;
+    // Once the reader has paid (or said so), what they came back for is
+    // whether it went through: the status leads, and the sum steps down
+    // from a headline to a detail.
+    final statusFirst = booking.isActive && !needsPayment;
     return [
       if (widget.justCreated) ...[
         Text(context.l10n.bookingCreated, style: context.text.headlineSmall),
@@ -160,6 +164,7 @@ class _SharePaymentScreenState extends State<SharePaymentScreen> {
         ],
         const SizedBox(height: 16),
       ],
+      if (statusFirst) ..._status(context, share),
       AppCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -172,7 +177,11 @@ class _SharePaymentScreenState extends State<SharePaymentScreen> {
             Text(
               AppFormatters.money(amount),
               key: const ValueKey('pay-amount'),
-              style: AppTheme.numeric(context.text.headlineMedium).copyWith(),
+              style: AppTheme.numeric(
+                statusFirst
+                    ? context.text.titleLarge
+                    : context.text.headlineMedium,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
@@ -239,7 +248,7 @@ class _SharePaymentScreenState extends State<SharePaymentScreen> {
           label: context.l10n.bookAgain,
           onPressed: () => context.go(Routes.venue(draft.venue.id)),
         ),
-      ] else
+      ] else if (!statusFirst)
         ..._status(context, share),
       if (booking.isActive &&
           (needsPayment ||
@@ -376,14 +385,47 @@ class _SharePaymentScreenState extends State<SharePaymentScreen> {
 /// The share's code, set large enough to copy by eye, with a button that
 /// copies it for the reader: it goes into the transfer's comment, and a
 /// transfer without it is a transfer the admin cannot match.
-class _CodeCard extends StatelessWidget {
+///
+/// The copy is confirmed on the button itself: a check and «Скопировано»
+/// for a moment, where the thumb already is, rather than a toast over the
+/// pay buttons.
+class _CodeCard extends StatefulWidget {
   const _CodeCard({required this.code});
 
   final String? code;
 
   @override
+  State<_CodeCard> createState() => _CodeCardState();
+}
+
+class _CodeCardState extends State<_CodeCard> {
+  static const _copiedFor = Duration(milliseconds: 1600);
+
+  Timer? _reset;
+  bool _copied = false;
+
+  Future<void> _copy(String value) async {
+    await Clipboard.setData(ClipboardData(text: value));
+    unawaited(HapticFeedback.selectionClick());
+    if (!mounted) return;
+    setState(() => _copied = true);
+    _reset?.cancel();
+    _reset = Timer(_copiedFor, () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _reset?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final value = code;
+    final value = widget.code;
+    final colors = context.colors;
+    final tint = _copied ? colors.success : colors.accent;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -407,17 +449,39 @@ class _CodeCard extends StatelessWidget {
               if (value != null)
                 TextButton(
                   key: const ValueKey('copy-code'),
-                  onPressed: () async {
-                    await Clipboard.setData(ClipboardData(text: value));
-                    if (context.mounted) {
-                      showAppSnack(
-                        context,
-                        context.l10n.payCodeCopied,
-                        tone: SnackTone.done,
-                      );
-                    }
-                  },
-                  child: Text(context.l10n.payCopyCode),
+                  onPressed: () => _copy(value),
+                  style: TextButton.styleFrom(foregroundColor: tint),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // The check grows in beside the word, and the word
+                      // itself says what happened.
+                      AnimatedSize(
+                        duration: context.motion(
+                          const Duration(milliseconds: 180),
+                        ),
+                        curve: Curves.easeOutCubic,
+                        child: _copied
+                            ? Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: Icon(
+                                  AppIcons.check,
+                                  color: tint,
+                                  size: 18,
+                                ),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          _copied
+                              ? context.l10n.copied
+                              : context.l10n.payCopyCode,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
             ],
           ),
@@ -425,7 +489,7 @@ class _CodeCard extends StatelessWidget {
           Text(
             context.l10n.payCodeHint,
             style: context.text.bodySmall?.copyWith(
-              color: context.colors.muted,
+              color: colors.muted,
               height: 1.4,
             ),
           ),
