@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -28,6 +30,7 @@ import 'screens/share_payment_screen.dart';
 import 'screens/sport_selection_screen.dart';
 import 'screens/venue_screen.dart';
 import 'theme/app_icons.dart';
+import 'theme/app_theme.dart';
 import 'widgets/shared_widgets.dart';
 
 /// Every place in the app that has an address.
@@ -1017,6 +1020,112 @@ Future<void> copyLink(BuildContext context, String location) async {
     return;
   }
   showAppSnack(context, context.l10n.linkCopied, tone: SnackTone.done);
+}
+
+/// How long a copy button says «Скопировано» before going back.
+const _copiedFor = Duration(milliseconds: 1600);
+
+/// The round share button on a club's or a game's screen.
+///
+/// Copying a link is invisible: the snack at the foot of the screen said so,
+/// but the eye is on the button. For a moment the button itself turns into
+/// a tick, with one beat, and then back.
+class ShareLinkButton extends StatefulWidget {
+  const ShareLinkButton({
+    super.key,
+    required this.location,
+    required this.tooltip,
+  });
+
+  final String location;
+  final String tooltip;
+
+  @override
+  State<ShareLinkButton> createState() => _ShareLinkButtonState();
+}
+
+class _ShareLinkButtonState extends State<ShareLinkButton> {
+  Timer? _reset;
+  bool _copied = false;
+
+  Future<void> _copy() async {
+    await copyLink(context, widget.location);
+    if (!mounted) return;
+    setState(() => _copied = true);
+    _reset?.cancel();
+    _reset = Timer(_copiedFor, () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _reset?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return IconButton.filled(
+      tooltip: _copied ? context.l10n.copied : widget.tooltip,
+      onPressed: _copy,
+      icon: IconSwap(
+        icon: _copied ? AppIcons.check : AppIcons.share,
+        color: _copied ? colors.success : colors.ink,
+        pulse: true,
+      ),
+      style: IconButton.styleFrom(
+        backgroundColor: colors.surface,
+        foregroundColor: colors.ink,
+      ),
+    );
+  }
+}
+
+/// «Позвать игроков по ссылке» that answers on itself: for a moment the
+/// label reads «Скопировано» with a tick, then goes back.
+class CopyLinkButton extends StatefulWidget {
+  const CopyLinkButton({
+    super.key,
+    required this.location,
+    required this.label,
+  });
+
+  final String location;
+  final String label;
+
+  @override
+  State<CopyLinkButton> createState() => _CopyLinkButtonState();
+}
+
+class _CopyLinkButtonState extends State<CopyLinkButton> {
+  Timer? _reset;
+  bool _copied = false;
+
+  Future<void> _copy() async {
+    await copyLink(context, widget.location);
+    if (!mounted) return;
+    setState(() => _copied = true);
+    _reset?.cancel();
+    _reset = Timer(_copiedFor, () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _reset?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PrimaryButton(
+    label: _copied ? context.l10n.copied : widget.label,
+    tone: ButtonTone.neutral,
+    icon: _copied ? AppIcons.check : AppIcons.share,
+    onPressed: _copy,
+  );
 }
 
 /// Kept here so the screens that offer a game can build its address without

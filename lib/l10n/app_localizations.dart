@@ -1245,7 +1245,7 @@ abstract class L {
   /// No description provided for @venuesToChoose.
   ///
   /// In ru, this message translates to:
-  /// **'{count, plural, one{{count} площадка рядом} few{{count} площадки рядом} many{{count} площадок рядом} other{{count} площадки рядом}}'**
+  /// **'{count, plural, one{{count} площадка в Москве} few{{count} площадки в Москве} many{{count} площадок в Москве} other{{count} площадки в Москве}}'**
   String venuesToChoose(int count);
 
   /// No description provided for @moreVenues.
@@ -3293,6 +3293,30 @@ abstract class L {
   /// In ru, this message translates to:
   /// **'Выберите время'**
   String get venueBookAnHour;
+
+  /// No description provided for @todayHours.
+  ///
+  /// In ru, this message translates to:
+  /// **'сегодня {hours}'**
+  String todayHours(String hours);
+
+  /// No description provided for @clubLogoutMessage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Клуб и расписание останутся на месте. Чтобы вернуться, войдите снова по логину клуба.'**
+  String get clubLogoutMessage;
+
+  /// No description provided for @copied.
+  ///
+  /// In ru, this message translates to:
+  /// **'Скопировано'**
+  String get copied;
+
+  /// No description provided for @placesLeft.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{Осталось {count} место} few{Осталось {count} места} other{Осталось {count} мест}}'**
+  String placesLeft(int count);
 
   /// No description provided for @freeTimeBody.
   ///

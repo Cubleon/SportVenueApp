@@ -117,16 +117,10 @@ class _VenueScreenState extends State<VenueScreen> {
                       ),
                       const Spacer(),
                       if (canShareLinks)
-                        IconButton.filled(
+                        ShareLinkButton(
                           key: const ValueKey('share-venue'),
                           tooltip: context.l10n.shareVenue,
-                          onPressed: () =>
-                              copyLink(context, Routes.venue(venue.id)),
-                          icon: const Icon(AppIcons.share),
-                          style: IconButton.styleFrom(
-                            backgroundColor: colors.surface,
-                            foregroundColor: colors.ink,
-                          ),
+                          location: Routes.venue(venue.id),
                         ),
                     ],
                   ),

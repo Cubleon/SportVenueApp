@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:add_2_calendar/add_2_calendar.dart';
@@ -1199,6 +1200,137 @@ class StatusChip extends StatelessWidget {
   }
 }
 
+/// Shakes its child sideways once each time [trigger] changes.
+///
+/// For an answer that is missing when the reader presses on: the field
+/// turning red says what is wrong, the shake says where to look, which on
+/// a long form is the half that colour alone does not do. A third of a
+/// second and eight points, fading out. With «уменьшение движения» only the
+/// colour is left.
+class Shake extends StatefulWidget {
+  const Shake({super.key, required this.trigger, required this.child});
+
+  /// Bump it to shake. The first value shakes nothing.
+  final int trigger;
+  final Widget child;
+
+  @override
+  State<Shake> createState() => _ShakeState();
+}
+
+class _ShakeState extends State<Shake> with SingleTickerProviderStateMixin {
+  late final AnimationController _shake = AnimationController(vsync: this);
+
+  @override
+  void didUpdateWidget(Shake oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.trigger != widget.trigger) {
+      final duration = context.motion(const Duration(milliseconds: 360));
+      if (duration > Duration.zero) {
+        _shake
+          ..duration = duration
+          ..forward(from: 0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _shake.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _shake,
+    child: widget.child,
+    builder: (context, child) {
+      final t = _shake.value;
+      // Three swings, each smaller than the last; at rest, none.
+      final dx = t == 0 || t == 1
+          ? 0.0
+          : math.sin(t * math.pi * 6) * 8 * (1 - t);
+      return Transform.translate(offset: Offset(dx, 0), child: child);
+    },
+  );
+}
+
+/// Swells once and settles when asked, to show the eye where to land.
+///
+/// The form opened from a tapped hour scrolls to that hour and beats it
+/// once: the hour is already picked, and this is where it went.
+class PulseOnce extends StatefulWidget {
+  const PulseOnce({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<PulseOnce> createState() => PulseOnceState();
+}
+
+class PulseOnceState extends State<PulseOnce>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _beat = AnimationController(
+    vsync: this,
+    value: 1,
+  );
+
+  late final Animation<double> _scale = TweenSequence<double>([
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 1.0,
+        end: 1.08,
+      ).chain(CurveTween(curve: Curves.easeOutCubic)),
+      weight: 40,
+    ),
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 1.08,
+        end: 1.0,
+      ).chain(CurveTween(curve: Curves.easeInOutCubic)),
+      weight: 60,
+    ),
+  ]).animate(_beat);
+
+  void play() {
+    final duration = context.motion(const Duration(milliseconds: 420));
+    if (duration > Duration.zero) {
+      _beat
+        ..duration = duration
+        ..forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _beat.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ScaleTransition(scale: _scale, child: widget.child);
+}
+
+/// Free hours said the same way wherever a club is listed: the first two
+/// and how many more, «19:00 · 20:00 · ещё 2». With [today], led by
+/// «сегодня» for a list that has no day above it.
+String freeHoursLabel(
+  BuildContext context,
+  List<TimeSlot> free, {
+  bool today = false,
+}) {
+  const named = 2;
+  if (free.isEmpty) {
+    return context.l10n.freeHoursToday(0);
+  }
+  final hours = [
+    for (final slot in free.take(named)) slot.label,
+    if (free.length > named) context.l10n.moreVenues(free.length - named),
+  ].join(' · ');
+  return today ? context.l10n.todayHours(hours) : hours;
+}
+
 /// An icon that changes meaning — waiting to paid, say — without a jump.
 ///
 /// The old mark fades and blurs out while the new one fades in from a
@@ -1882,9 +2014,14 @@ class VenueRow extends StatelessWidget {
     required this.onTap,
     this.color,
     this.trailing,
+    this.freeHours,
   });
 
   final Venue venue;
+
+  /// Today's free hours, where the list knows them. The same tag the home
+  /// shows, so a club reads the same on the map's list as on the home.
+  final List<TimeSlot>? freeHours;
 
   /// Which of the club's sports to draw. Under a filter it is the filtered
   /// one — a club listed under hockey drawing a football pitch reads as the
@@ -1966,6 +2103,13 @@ class VenueRow extends StatelessWidget {
                       ),
                     ],
                   ),
+                  if (freeHours case final free? when !venue.isPublic) ...[
+                    const SizedBox(height: 6),
+                    InfoTag(
+                      label: freeHoursLabel(context, free, today: true),
+                      live: true,
+                    ),
+                  ],
                 ],
               ),
             ),

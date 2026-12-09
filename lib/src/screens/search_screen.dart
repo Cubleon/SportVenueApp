@@ -70,9 +70,54 @@ class _SearchScreenState extends State<SearchScreen> {
   /// identical rows; the map is the way to the rest.
   static const _nearbyLimit = 30;
 
+  /// Today's free hours per club, as the home shows them. Asked once, when
+  /// the tab is first opened; the tab is kept after that.
+  Map<String, List<TimeSlot>> _free = const {};
+
+  /// How many clubs there were when the hours were last asked for: the
+  /// catalogue may arrive after the tab has opened.
+  int _freeAskedFor = -1;
+
+  void _watchVenues() {
+    if (widget.controller.venues.length != _freeAskedFor) _loadFree();
+  }
+
+  Future<void> _loadFree() async {
+    final controller = widget.controller;
+    _freeAskedFor = controller.venues.length;
+    final day = DateUtils.dateOnly(controller.now);
+    final clubs = controller.venues.where((venue) => !venue.isPublic).toList();
+    final found = <String, List<TimeSlot>>{};
+    // In batches, as the home does: fifty clubs at once is fifty sockets.
+    for (var start = 0; start < clubs.length; start += 8) {
+      final batch = clubs.skip(start).take(8).toList();
+      final answers = await Future.wait([
+        for (final venue in batch)
+          controller
+              .loadSlots(venue: venue, day: day, durationMinutes: 60)
+              .then<List<TimeSlot>?>(
+                (slots) => slots
+                    .where(
+                      (slot) =>
+                          slot.isAvailable &&
+                          slot.startsAfter(day, controller.now),
+                    )
+                    .toList(),
+              )
+              .catchError((Object _) => null),
+      ]);
+      for (var i = 0; i < batch.length; i++) {
+        if (answers[i] case final free?) found[batch[i].id] = free;
+      }
+    }
+    if (mounted) setState(() => _free = found);
+  }
+
   @override
   void initState() {
     super.initState();
+    widget.controller.addListener(_watchVenues);
+    _loadFree();
     _watchMap();
     widget.controller.loadOpenPlaces().then((_) {
       if (mounted) setState(() {});
@@ -141,6 +186,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   void dispose() {
+    widget.controller.removeListener(_watchVenues);
     _mapWatch?.cancel();
     _searchController.dispose();
     _sheetController.dispose();
@@ -353,6 +399,7 @@ class _SearchScreenState extends State<SearchScreen> {
                         inView: inView,
                         sportOf: _sportForVenue,
                         selected: _selectedVenue,
+                        free: _free,
                         query: query,
                         onPick: _openVenue,
                         onReset: () => setState(() {
@@ -620,7 +667,11 @@ class _ResultsSheet extends StatelessWidget {
     required this.query,
     required this.onPick,
     required this.onReset,
+    this.free = const {},
   });
+
+  /// Today's free hours per club, for the rows.
+  final Map<String, List<TimeSlot>> free;
 
   final AppController controller;
   final DraggableScrollableController sheetController;
@@ -718,6 +769,7 @@ class _ResultsSheet extends StatelessWidget {
                       sport: sportOf(venue),
                       selected: selected?.id == venue.id,
                       color: context.colors.bgAlt,
+                      freeHours: free[venue.id],
                       onTap: () => onPick(venue),
                     ),
                   ),

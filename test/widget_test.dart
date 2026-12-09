@@ -276,6 +276,71 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a game says how many places are left, by the button', (
+    tester,
+  ) async {
+    _setPhoneSize(tester);
+    final controller = AppController.demo(now: fixedNow);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(SportVenueApp(controller: controller));
+    await tester.pump(const Duration(milliseconds: 2700));
+    await tester.pumpAndSettle();
+
+    final game = controller.games.firstWhere(
+      (game) => !game.readerPlays && !game.readerRequested && !game.isFull,
+    );
+    GoRouter.of(
+      tester.element(find.byKey(const ValueKey('home-screen'))),
+    ).go(Routes.game(game.id));
+    await tester.pumpAndSettle();
+
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('detail-places-left')))
+          .data,
+      startsWith('Осталось ${game.freePlaces}'),
+    );
+    // «Организатор» once, under the name, not again as a heading above it.
+    expect(find.text('Организатор'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a press with the number missing shakes the field', (
+    tester,
+  ) async {
+    _setPhoneSize(tester);
+    final auth = CallAuthFixture();
+    final controller = AppController(now: fixedNow, api: auth.client);
+    addTearDown(controller.dispose);
+    addTearDown(auth.client.close);
+    await tester.pumpWidget(SportVenueApp(controller: controller));
+    await tester.pump(const Duration(milliseconds: 2700));
+    await tester.pumpAndSettle();
+
+    double offset() => tester
+        .widget<Transform>(
+          find
+              .descendant(
+                of: find.byType(Shake).first,
+                matching: find.byType(Transform),
+              )
+              .first,
+        )
+        .transform
+        .getTranslation()
+        .x;
+
+    expect(offset(), 0);
+    await tester.tap(find.byKey(const ValueKey('registration-continue')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 40));
+    expect(offset(), isNot(0));
+    await tester.pumpAndSettle();
+    expect(offset(), 0);
+    expect(find.textContaining('Введите номер полностью'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the demo build opens on the app and lets anyone back in', (
     tester,
   ) async {
@@ -400,11 +465,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Nothing is played on the day the app opens on, and the page says so
-    // rather than showing games from another day. The games sit below the
-    // fold, so they have to be scrolled to before they exist at all.
+    // Nothing is played on the day the app opens on: no games from another
+    // day, and no lone «0 игр» either. The games sit below the fold, so
+    // they have to be scrolled to before they exist at all.
     expect(find.text('Свободно вс 24 мая'), findsOneWidget);
-    expect(find.text('0 игр'), findsOneWidget);
+    expect(find.text('0 игр'), findsNothing);
 
     await tester.tap(
       find.byKey(

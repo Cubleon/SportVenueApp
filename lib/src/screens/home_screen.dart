@@ -549,18 +549,24 @@ class _SkyHeaderState extends State<_SkyHeader> {
                   ),
                 ),
                 SizedBox(height: context.scaled(14, max: 1.3)),
-                Text(
-                  context.l10n.gamesCount(widget.gamesToday),
-                  // Left, like every other line on the screen; centred, it
-                  // was the one line that did not line up with anything.
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.text.bodyMedium?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
+                // Only when there is something to count. «0 игр» alone under
+                // the calendar read as an error and led nowhere; an empty
+                // day says nothing here, and the list below says the rest.
+                if (widget.gamesToday > 0) ...[
+                  Text(
+                    context.l10n.gamesCount(widget.gamesToday),
+                    // Left, like every other line on the screen; centred, it
+                    // was the one line that did not line up with anything.
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.bodyMedium?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-                SizedBox(height: context.scaled(16, max: 1.3)),
+                  SizedBox(height: context.scaled(16, max: 1.3)),
+                ] else
+                  SizedBox(height: context.scaled(4, max: 1.3)),
                 _SearchField(
                   controller: widget.search,
                   onChanged: widget.onQuery,
@@ -1274,10 +1280,6 @@ class _VenueRow extends StatelessWidget {
   /// is still on its way.
   final List<TimeSlot>? freeSlots;
 
-  /// How many free hours a row names. The rest are counted, not listed:
-  /// two times and «ещё N» fit on one line beside the price.
-  static const _hoursNamed = 2;
-
   /// Whether the free hours could not be had, so the row stops waiting for
   /// them; the list above says so once for every row.
   final bool freeSlotsFailed;
@@ -1424,23 +1426,10 @@ class _VenueRow extends StatelessWidget {
                         // The hours themselves, under «Свободно ср 9 дек»:
                         // «8 часов» said there was time without saying
                         // whether it was the evening the reader wanted.
-                        else if (free != null && free.isEmpty)
-                          _Tag(
-                            label: context.l10n.freeHoursToday(0),
-                            tone: _TagTone.live,
-                          )
-                        // One tag, so the row keeps one height: three
-                        // separate ones wrapped onto a second line.
+                        // One tag, so the row keeps one height.
                         else if (free != null)
                           _Tag(
-                            label: [
-                              for (final slot in free.take(_hoursNamed))
-                                slot.label,
-                              if (free.length > _hoursNamed)
-                                context.l10n.moreVenues(
-                                  free.length - _hoursNamed,
-                                ),
-                            ].join(' · '),
+                            label: freeHoursLabel(context, free),
                             tone: _TagTone.live,
                           )
                         else if (!freeSlotsFailed)
