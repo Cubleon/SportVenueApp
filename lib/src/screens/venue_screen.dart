@@ -37,8 +37,14 @@ class VenueScreen extends StatefulWidget {
 }
 
 class _VenueScreenState extends State<VenueScreen> {
-  /// Free hours on [_day], or null while they are being counted.
-  int? _freeHours;
+  /// Free hours on [_day], or null while they are being asked for.
+  List<TimeSlot>? _free;
+  int? get _freeHours => _free?.length;
+
+  /// How many free hours the club's screen offers to book straight away.
+  /// Two rows of the grid: enough to choose an evening from, and the full
+  /// day is one tap further, in the form.
+  static const _freeShown = 6;
 
   /// Set when the count could not be had. The row used to say «считаем…»
   /// for ever when the network dropped, which reads as an app still
@@ -67,7 +73,13 @@ class _VenueScreenState extends State<VenueScreen> {
         return;
       }
       setState(() {
-        _freeHours = slots.where((slot) => slot.isAvailable).length;
+        _free = slots
+            .where(
+              (slot) =>
+                  slot.isAvailable &&
+                  slot.startsAfter(_day, widget.controller.now),
+            )
+            .toList();
       });
     } catch (_) {
       if (!mounted) {
@@ -239,6 +251,27 @@ class _VenueScreenState extends State<VenueScreen> {
                         ]),
                       ),
                     ),
+                  // The hours themselves, not only how many. A tap opens
+                  // the form with the hour already picked, two steps sooner
+                  // than choosing the day and the hour again there.
+                  if (!venue.isPublic && (_free?.isNotEmpty ?? false)) ...[
+                    const SizedBox(height: 20),
+                    _Label(text: context.l10n.venueBookAnHour),
+                    const SizedBox(height: 10),
+                    TimeGrid(
+                      tiles: [
+                        for (final slot in _free!.take(_freeShown))
+                          TimeTile(
+                            key: ValueKey('venue-hour-${slot.label}'),
+                            label: slot.label,
+                            selected: false,
+                            onTap: () => context.go(
+                              Routes.book(venue.id, date: _day, time: slot),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
                   if (_freeHoursFailed) ...[
                     const SizedBox(height: 12),
                     RetryNotice(

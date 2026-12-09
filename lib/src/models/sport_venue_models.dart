@@ -343,6 +343,12 @@ class TimeSlot {
 
   String get label => _clockLabel(hour * 60 + minute);
 
+  /// Whether this hour on [day] has not started by [now]. A list of free
+  /// hours offered to book straight away leaves out the morning that has
+  /// already gone.
+  bool startsAfter(DateTime day, DateTime now) =>
+      DateTime(day.year, day.month, day.day, hour, minute).isAfter(now);
+
   factory TimeSlot.fromJson(
     Map<String, dynamic> json, {
     bool useMoscowTime = false,

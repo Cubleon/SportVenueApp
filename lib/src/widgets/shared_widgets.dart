@@ -1061,6 +1061,10 @@ class BookingRow extends StatelessWidget {
     // a grey date block, the name in muted ink, and the status said as a
     // status rather than as an aside.
     final over = !booking.isActive;
+    final collecting =
+        booking.isCollectingShares &&
+        booking.shares.isNotEmpty &&
+        booking.paidShares < booking.shares.length;
     return AppCard(
       key: ValueKey('booking-row-${booking.id}'),
       onTap: onTap,
@@ -1131,6 +1135,36 @@ class BookingRow extends StatelessWidget {
                     color: context.colors.muted,
                   ),
                 ),
+                // The one date that can undo the booking. It was said in a
+                // notification and on the booking's own screen, never in
+                // the list where the organiser looks first.
+                if (collecting) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    key: ValueKey('booking-row-deadline-${booking.id}'),
+                    children: [
+                      Icon(
+                        AppIcons.clock,
+                        size: 14,
+                        color: context.colors.warning,
+                      ),
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          context.l10n.collectSharesBy(
+                            AppFormatters.moment(booking.deadline),
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.labelSmall?.copyWith(
+                            color: context.colors.ink,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

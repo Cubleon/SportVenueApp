@@ -69,9 +69,18 @@ abstract final class Routes {
   static String venue(String id, {DateTime? date}) =>
       _withDate('/venue/$id', date);
 
-  /// Booking an hour at a club, which is a step past looking at it.
-  static String book(String id, {DateTime? date}) =>
-      _withDate('/venue/$id/book', date);
+  /// Booking an hour at a club, which is a step past looking at it. With
+  /// [time] — a free hour tapped on the club's screen — the form opens with
+  /// that hour already picked.
+  static String book(String id, {DateTime? date, TimeSlot? time}) {
+    final path = _withDate('/venue/$id/book', date);
+    if (time == null) {
+      return path;
+    }
+    final hh = time.hour.toString().padLeft(2, '0');
+    final mm = time.minute.toString().padLeft(2, '0');
+    return '$path${path.contains('?') ? '&' : '?'}time=$hh:$mm';
+  }
 
   static String _withDate(String path, DateTime? date) => date == null
       ? path
@@ -190,6 +199,11 @@ GoRouter buildRouter({
     // cancellation and refresh — work nobody asked for, and enough to pull
     // an open sheet out from under the reader mid-decision.
     refreshListenable: _AuthChanges(controller),
+    // A link to nowhere: an old address, a typo, a page that was renamed.
+    // go_router's own page for it is grey, in English, and prints the
+    // exception; this one is the app's, and leads home.
+    errorBuilder: (context, state) =>
+        _NotFound(what: context.l10n.pageNotFound),
     redirect: (context, state) {
       final here = state.uri.path;
       if (!boot.ready) {
@@ -675,10 +689,13 @@ List<RouteBase> shellRoutes(AppController controller) => [
           if (venue.isPublic) {
             return VenueScreen(controller: controller, venue: venue);
           }
+          final time = _timeOf(state);
           return BookingScreen(
             controller: controller,
             venue: venue,
             date: _dateOf(state),
+            hour: time?.$1,
+            minute: time?.$2 ?? 0,
           );
         },
       ),
@@ -776,6 +793,23 @@ Venue? _venueById(AppController controller, GoRouterState state) =>
 
 DateTime? _dateOf(GoRouterState state) =>
     DateTime.tryParse(state.uri.queryParameters['date'] ?? '');
+
+/// The hour and minute of `?time=18:30`, or null when there is none or it
+/// does not read as a time.
+(int, int)? _timeOf(GoRouterState state) {
+  final match = RegExp(
+    r'^(\d{1,2}):(\d{2})$',
+  ).firstMatch(state.uri.queryParameters['time'] ?? '');
+  if (match == null) {
+    return null;
+  }
+  final hour = int.parse(match.group(1)!);
+  final minute = int.parse(match.group(2)!);
+  if (hour > 23 || minute > 59) {
+    return null;
+  }
+  return (hour, minute);
+}
 
 /// Comes back to the shell with the games tab up.
 void openGamesTab(BuildContext context) {

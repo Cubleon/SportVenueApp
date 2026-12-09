@@ -300,6 +300,12 @@ abstract class L {
   /// **'Бронь не найдена'**
   String get bookingNotFound;
 
+  /// No description provided for @pageNotFound.
+  ///
+  /// In ru, this message translates to:
+  /// **'Страница не найдена'**
+  String get pageNotFound;
+
   /// No description provided for @notFoundHint.
   ///
   /// In ru, this message translates to:
@@ -1944,6 +1950,12 @@ abstract class L {
   /// **'оплатили {paid} из {total}'**
   String bookingStatusCollectingPaid(int paid, int total);
 
+  /// No description provided for @collectSharesBy.
+  ///
+  /// In ru, this message translates to:
+  /// **'Собрать доли до {deadline}, иначе бронь снимется'**
+  String collectSharesBy(String deadline);
+
   /// No description provided for @sharesTitle.
   ///
   /// In ru, this message translates to:
@@ -3275,6 +3287,12 @@ abstract class L {
   /// In ru, this message translates to:
   /// **'Свободное время'**
   String get freeTimeTitle;
+
+  /// No description provided for @venueBookAnHour.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите время'**
+  String get venueBookAnHour;
 
   /// No description provided for @freeTimeBody.
   ///
