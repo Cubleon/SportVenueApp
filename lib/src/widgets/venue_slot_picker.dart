@@ -75,6 +75,11 @@ class _VenueSlotPickerState extends State<VenueSlotPicker> {
     if (_revealed || !widget.reveal) return;
     _revealed = true;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
+      // The step around the hours grows to fit them first; until it has,
+      // the list is too short to scroll the hour into view.
+      await Future<void>.delayed(
+        context.motion(const Duration(milliseconds: 300)),
+      );
       final target = _picked.currentContext;
       if (!mounted || target == null) return;
       final duration = context.motion(const Duration(milliseconds: 420));
