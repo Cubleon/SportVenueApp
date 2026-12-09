@@ -694,9 +694,7 @@ class _RuPhoneFormatter extends TextInputFormatter {
     TextEditingValue newValue,
   ) {
     var digits = newValue.text.replaceAll(RegExp(r'\D'), '');
-    if (digits.startsWith('7')) {
-      digits = digits.substring(1);
-    }
+    digits = AppFormatters.localPhoneDigits(digits);
     if (digits.length > 10) {
       digits = digits.substring(0, 10);
     }

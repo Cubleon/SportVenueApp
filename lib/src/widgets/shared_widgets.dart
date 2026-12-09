@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:add_2_calendar/add_2_calendar.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:url_launcher/url_launcher.dart';
@@ -1163,6 +1165,121 @@ class StatusChip extends StatelessWidget {
   }
 }
 
+/// An icon that changes meaning — waiting to paid, say — without a jump.
+///
+/// The old mark fades and blurs out while the new one fades in from a
+/// little smaller and sharpens, so the eye reads one mark turning into
+/// another rather than two marks blinking. When [pulse] is on and the icon
+/// changes, the new one swells once and settles: a small «it went through»
+/// for a change the reader did not cause on this screen. All of it is
+/// skipped with «уменьшение движения».
+class IconSwap extends StatefulWidget {
+  const IconSwap({
+    super.key,
+    required this.icon,
+    required this.color,
+    this.size,
+    this.pulse = false,
+  });
+
+  final IconData icon;
+  final Color color;
+  final double? size;
+
+  /// Swell once when the icon changes to this one.
+  final bool pulse;
+
+  @override
+  State<IconSwap> createState() => _IconSwapState();
+}
+
+class _IconSwapState extends State<IconSwap>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _beat = AnimationController(
+    vsync: this,
+    value: 1,
+  );
+
+  /// Up by a sixth and back: enough to catch the eye at 18 pt, over before
+  /// the reader has moved on.
+  late final Animation<double> _scale = TweenSequence<double>([
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 1.0,
+        end: 1.16,
+      ).chain(CurveTween(curve: Curves.easeOutCubic)),
+      weight: 40,
+    ),
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 1.16,
+        end: 1.0,
+      ).chain(CurveTween(curve: Curves.easeInOutCubic)),
+      weight: 60,
+    ),
+  ]).animate(_beat);
+
+  @override
+  void didUpdateWidget(IconSwap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.pulse && oldWidget.icon != widget.icon) {
+      final duration = context.motion(const Duration(milliseconds: 320));
+      if (duration > Duration.zero) {
+        _beat
+          ..duration = duration
+          ..forward(from: 0);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _beat.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ScaleTransition(
+      scale: _scale,
+      child: AnimatedSwitcher(
+        duration: context.motion(const Duration(milliseconds: 180)),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) => AnimatedBuilder(
+          animation: animation,
+          child: child,
+          builder: (context, child) {
+            final t = animation.value;
+            final blur = (1 - t) * 3;
+            return Opacity(
+              opacity: t.clamp(0.0, 1.0),
+              child: Transform.scale(
+                scale: 0.8 + 0.2 * t,
+                child: blur < 0.01
+                    ? child
+                    : ImageFiltered(
+                        imageFilter: ImageFilter.blur(
+                          sigmaX: blur,
+                          sigmaY: blur,
+                        ),
+                        child: child,
+                      ),
+              ),
+            );
+          },
+        ),
+        child: Icon(
+          widget.icon,
+          key: ValueKey(widget.icon),
+          size: widget.size,
+          color: widget.color,
+        ),
+      ),
+    );
+  }
+}
+
 /// Swaps one view for another the way a new screen arrives: the new one
 /// fades in rising a little, the old one fades out. For changes that are
 /// not a new screen but read as one — a tab, or a link that finishes
@@ -1656,6 +1773,7 @@ class TimeTile extends StatelessWidget {
         enabled: available,
         child: AnimatedContainer(
           duration: context.motion(const Duration(milliseconds: 150)),
+          curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
             color: selected
                 ? context.colors.accent
@@ -1997,6 +2115,7 @@ class TwoWaySwitch extends StatelessWidget {
                 : withSelectionFeedback(() => change(value)),
             child: AnimatedContainer(
               duration: context.motion(const Duration(milliseconds: 160)),
+              curve: Curves.easeOutCubic,
               constraints: const BoxConstraints(minHeight: 44),
               alignment: Alignment.center,
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),

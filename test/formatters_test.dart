@@ -12,6 +12,13 @@ void main() {
     expect(AppFormatters.money(12500), '12 500 ₽');
   });
 
+  test('a phone number written with 8 or +7 comes out the same', () {
+    expect(AppFormatters.phone('89161234567'), '+7 (916) 123-45-67');
+    expect(AppFormatters.phone('+7 916 123-45-67'), '+7 (916) 123-45-67');
+    expect(AppFormatters.phone('9161234567'), '+7 (916) 123-45-67');
+    expect(AppFormatters.phone('8123456789'), '+7 (812) 345-67-89');
+  });
+
   test('a decimal takes a comma', () {
     expect(AppFormatters.decimal(4.8), '4,8');
     expect(AppFormatters.decimal(3.25), '3,3');

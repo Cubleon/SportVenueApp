@@ -392,8 +392,8 @@ class _SearchScreenState extends State<SearchScreen> {
       center: venue.mapPoint,
       // A court sits among others: close enough that it stands alone.
       zoom: venue.isPublic ? _ClusteredMarkers.ownPinZoom : 12.8,
-      nativeDuration: const Duration(milliseconds: 650),
-      webMaxDuration: const Duration(milliseconds: 650),
+      nativeDuration: context.motion(_cameraFlight),
+      webMaxDuration: context.motion(_cameraFlight),
       padding: const EdgeInsets.only(bottom: 160),
     );
   }
@@ -423,11 +423,16 @@ class _SearchScreenState extends State<SearchScreen> {
       zoom: _moscowZoom,
       pitch: 0,
       bearing: 0,
-      nativeDuration: const Duration(milliseconds: 650),
-      webMaxDuration: const Duration(milliseconds: 650),
+      nativeDuration: context.motion(_cameraFlight),
+      webMaxDuration: context.motion(_cameraFlight),
     );
   }
 }
+
+/// How long the map takes to fly to a pin or a cluster. It flies on every
+/// tap, so it is kept short: long enough to see where it went, not so long
+/// that the next tap waits for it. With «уменьшение движения» it jumps.
+const _cameraFlight = Duration(milliseconds: 400);
 
 /// The search field.
 ///
@@ -524,6 +529,7 @@ class _MapMarker extends StatelessWidget {
         radius: 16,
         child: AnimatedScale(
           duration: context.motion(const Duration(milliseconds: 180)),
+          curve: Curves.easeOutCubic,
           scale: isSelected ? 1.08 : 1,
           child: SizedBox(
             width: 58,
@@ -855,7 +861,8 @@ class _ClusteredMarkersState extends State<_ClusteredMarkers> {
     return maplibre.WidgetLayer(
       allowInteraction: true,
       markers: [
-        for (final group in groups) _markerFor(group, camera.zoom, map),
+        for (final group in groups)
+          _markerFor(group, camera.zoom, map, context.motion(_cameraFlight)),
       ],
     );
   }
@@ -864,6 +871,7 @@ class _ClusteredMarkersState extends State<_ClusteredMarkers> {
     MapCluster<Venue> group,
     double zoom,
     maplibre.MapController map,
+    Duration flight,
   ) {
     final point = maplibre.Geographic(
       lon: group.longitude,
@@ -886,8 +894,8 @@ class _ClusteredMarkersState extends State<_ClusteredMarkers> {
           onTap: () => map.animateCamera(
             center: point,
             zoom: math.min(zoom + 2, _ClusteredMarkers.ownPinZoom),
-            nativeDuration: const Duration(milliseconds: 450),
-            webMaxDuration: const Duration(milliseconds: 450),
+            nativeDuration: flight,
+            webMaxDuration: flight,
           ),
         ),
       );
@@ -1012,6 +1020,7 @@ class _PlaceDot extends StatelessWidget {
           child: Center(
             child: AnimatedContainer(
               duration: context.motion(const Duration(milliseconds: 180)),
+              curve: Curves.easeOutCubic,
               width: dot,
               height: dot,
               decoration: BoxDecoration(
