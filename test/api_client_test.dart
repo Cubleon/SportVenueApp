@@ -44,6 +44,15 @@ void main() {
         'https://api.example.test/v2',
       );
     });
+
+    test('a store build takes only an https address', () {
+      expect(isSecureApiBaseUrl('https://api.mestosport.ru/api/v1'), isTrue);
+      expect(isSecureApiBaseUrl(' https://api.example.test/v2 '), isTrue);
+      expect(isSecureApiBaseUrl('http://api.mestosport.ru/api/v1'), isFalse);
+      expect(isSecureApiBaseUrl('http://localhost:8000/api/v1'), isFalse);
+      expect(isSecureApiBaseUrl('https://'), isFalse);
+      expect(isSecureApiBaseUrl(''), isFalse);
+    });
   });
 
   group('authentication', () {

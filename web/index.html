@@ -31,8 +31,19 @@
 
   <title>Место</title>
   <link rel="manifest" href="manifest.json">
-  <script src="https://unpkg.com/maplibre-gl@^5.0/dist/maplibre-gl.js"></script>
-  <link href="https://unpkg.com/maplibre-gl@^5.0/dist/maplibre-gl.css" rel="stylesheet">
+  <!--
+    The map library comes from a CDN, so it is pinned to one exact version and
+    checked by its hash: a file changed on the CDN is refused by the browser
+    instead of running inside the app, next to the sign-in. To update, change
+    the version in both lines and put the new hashes in (sha384 of
+    dist/maplibre-gl.js and dist/maplibre-gl.css from the npm package).
+  -->
+  <script src="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.js"
+          integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL"
+          crossorigin="anonymous"></script>
+  <link href="https://unpkg.com/maplibre-gl@5.24.1/dist/maplibre-gl.css" rel="stylesheet"
+        integrity="sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK"
+        crossorigin="anonymous">
 </head>
 <body>
   <!--

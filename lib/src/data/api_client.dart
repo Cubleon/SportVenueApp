@@ -32,6 +32,13 @@ String resolveApiBaseUrl({
   return 'http://$host:8000/api/v1';
 }
 
+/// Whether [baseUrl] is fit for a store build: sign-ins, phone numbers and
+/// payments travel over it, so only https will do.
+bool isSecureApiBaseUrl(String baseUrl) {
+  final uri = Uri.tryParse(baseUrl.trim());
+  return uri != null && uri.scheme == 'https' && uri.host.isNotEmpty;
+}
+
 enum ApiExceptionKind { authentication, http, invalidResponse, network }
 
 /// A failure reported by the API transport layer.
