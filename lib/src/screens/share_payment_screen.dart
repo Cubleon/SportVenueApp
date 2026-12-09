@@ -336,7 +336,7 @@ class _SharePaymentScreenState extends State<SharePaymentScreen> {
     }
     final uri = Uri.tryParse(info.sbpLink);
     var opened = false;
-    if (isSbpPaymentLink(uri)) {
+    if (uri != null && isSbpPaymentLink(uri)) {
       try {
         opened =
             await (widget.openLink?.call(uri) ??
