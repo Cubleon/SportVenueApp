@@ -14,11 +14,16 @@ name: Demo preview
 on:
   push:
     branches: [master, payments-pilot]
+  # A pull request into either branch gets the checks too, but publishes
+  # nothing: the demo shows only what has been merged.
+  pull_request:
+    branches: [master, payments-pilot]
   workflow_dispatch:
 
 # A newer push makes an older build pointless; only the latest is published.
+# Each pull request has a group of its own, so it never cancels a publish.
 concurrency:
-  group: demo-preview
+  group: ${{ github.event_name == 'pull_request' && format('checks-{0}', github.ref) || 'demo-preview' }}
   cancel-in-progress: true
 
 jobs:
@@ -49,6 +54,12 @@ jobs:
             echo "Already formatted."
             exit 0
           fi
+          # A pull request's branch is formatted when it is merged and pushed;
+          # here the formatted copy is only checked.
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            echo "Formatted for the checks, not committed."
+            exit 0
+          fi
           git add lib test
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
@@ -63,6 +74,7 @@ jobs:
         run: flutter test --exclude-tags golden
 
   preview:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: write

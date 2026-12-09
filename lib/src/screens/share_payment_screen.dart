@@ -336,7 +336,7 @@ class _SharePaymentScreenState extends State<SharePaymentScreen> {
     }
     final uri = Uri.tryParse(info.sbpLink);
     var opened = false;
-    if (uri != null) {
+    if (uri != null && isSbpPaymentLink(uri)) {
       try {
         opened =
             await (widget.openLink?.call(uri) ??
@@ -584,3 +584,17 @@ class _Notice extends StatelessWidget {
     );
   }
 }
+
+/// Whether [uri] is a payment link of the Faster Payments System (СБП), the
+/// only kind «Оплатить через банк» opens.
+///
+/// The link comes from the server. Were the server or the way to it ever
+/// broken into, any other address handed over here would open in the bank's
+/// place, a lookalike page asking for a card or another app's link: so only
+/// https on the system's own host gets through.
+bool isSbpPaymentLink(Uri? uri) =>
+    uri != null &&
+    uri.scheme == 'https' &&
+    uri.host == 'qr.nspk.ru' &&
+    uri.userInfo.isEmpty &&
+    (!uri.hasPort || uri.port == 443);

@@ -164,6 +164,21 @@ void main() {
     expect(opened, [Uri.parse(MockData.paymentInfo.sbpLink)]);
   });
 
+  test('only a Faster Payments link is opened as the bank', () {
+    expect(isSbpPaymentLink(Uri.parse('https://qr.nspk.ru/AS1000')), isTrue);
+    expect(isSbpPaymentLink(Uri.parse(MockData.paymentInfo.sbpLink)), isTrue);
+    expect(isSbpPaymentLink(Uri.parse('http://qr.nspk.ru/AS1000')), isFalse);
+    expect(isSbpPaymentLink(Uri.parse('https://qr.nspk.ru.evil.ru/')), isFalse);
+    expect(isSbpPaymentLink(Uri.parse('https://evil.ru/qr.nspk.ru')), isFalse);
+    expect(
+      isSbpPaymentLink(Uri.parse('https://qr.nspk.ru@evil.ru/')),
+      isFalse,
+    );
+    expect(isSbpPaymentLink(Uri.parse('https://qr.nspk.ru:8443/')), isFalse);
+    expect(isSbpPaymentLink(Uri.parse('javascript:alert(1)')), isFalse);
+    expect(isSbpPaymentLink(null), isFalse);
+  });
+
   testWidgets('a bank that will not open says what to do instead', (
     tester,
   ) async {
