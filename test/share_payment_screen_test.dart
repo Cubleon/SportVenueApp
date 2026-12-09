@@ -170,10 +170,7 @@ void main() {
     expect(isSbpPaymentLink(Uri.parse('http://qr.nspk.ru/AS1000')), isFalse);
     expect(isSbpPaymentLink(Uri.parse('https://qr.nspk.ru.evil.ru/')), isFalse);
     expect(isSbpPaymentLink(Uri.parse('https://evil.ru/qr.nspk.ru')), isFalse);
-    expect(
-      isSbpPaymentLink(Uri.parse('https://qr.nspk.ru@evil.ru/')),
-      isFalse,
-    );
+    expect(isSbpPaymentLink(Uri.parse('https://qr.nspk.ru@evil.ru/')), isFalse);
     expect(isSbpPaymentLink(Uri.parse('https://qr.nspk.ru:8443/')), isFalse);
     expect(isSbpPaymentLink(Uri.parse('javascript:alert(1)')), isFalse);
     expect(isSbpPaymentLink(null), isFalse);
