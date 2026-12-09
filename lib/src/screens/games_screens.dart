@@ -163,6 +163,34 @@ class _GamesScreenState extends State<GamesScreen> {
 /// The band across the top is the sport's own ground rather than the brand's
 /// blue: a pitch is green and ice is blue, so a list of games is told apart
 /// at a glance instead of by reading every line.
+/// The tag a game's picture flies under, from its card to its screen.
+String gameHeroTag(Game game) => 'game-picture-${game.id}';
+
+/// A game's ground: the sport's colours with its markings over them. The
+/// same picture on the card and on the game's screen, so the card opens
+/// into the screen rather than being replaced by it.
+class GamePicture extends StatelessWidget {
+  const GamePicture({super.key, required this.game});
+
+  final Game game;
+
+  @override
+  Widget build(BuildContext context) => Hero(
+    tag: gameHeroTag(game),
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: AppTheme.sportGradient(game.sportId),
+          ),
+        ),
+        Opacity(opacity: 0.55, child: SportSurface(sportId: game.sportId)),
+      ],
+    ),
+  );
+}
+
 class MiniGameCard extends StatelessWidget {
   const MiniGameCard({
     super.key,
@@ -198,15 +226,7 @@ class MiniGameCard extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: AppTheme.sportGradient(game.sportId),
-                      ),
-                    ),
-                    Opacity(
-                      opacity: 0.55,
-                      child: SportSurface(sportId: game.sportId),
-                    ),
+                    GamePicture(game: game),
                     Padding(
                       padding: const EdgeInsets.all(10),
                       child: Row(
@@ -407,18 +427,27 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                         // Getting people into a pickup game means sending
                         // them to it.
                         trailing: canShareLinks
-                            ? IconButton.filled(
+                            ? ShareLinkButton(
                                 key: const ValueKey('share-game'),
                                 tooltip: context.l10n.shareGame,
-                                onPressed: () =>
-                                    copyLink(context, gameLocation(current)),
-                                icon: const Icon(AppIcons.share),
-                                style: IconButton.styleFrom(
-                                  backgroundColor: context.colors.surface,
-                                  foregroundColor: context.colors.ink,
-                                ),
+                                location: gameLocation(current),
                               )
                             : null,
+                      ),
+                    ),
+                    // The card's picture, grown: tapping a game in the
+                    // list opens it out into this, so the eye stays on the
+                    // same thing.
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(AppTheme.radius),
+                          child: SizedBox(
+                            height: context.scaled(104, max: 1.2),
+                            child: GamePicture(game: current),
+                          ),
+                        ),
                       ),
                     ),
                     if (booking != null)
@@ -535,9 +564,8 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                           ),
                         ),
                       ),
-                    SliverToBoxAdapter(
-                      child: _SectionLabel(text: context.l10n.organizer),
-                    ),
+                    // No «Организатор» heading over it: the card says so
+                    // under the name, and saying it twice was all it did.
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -686,7 +714,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     final paidGame = game.payment == GamePayment.shares && bookingId != null;
 
     if (!inGame) {
-      return PrimaryButton(
+      final join = PrimaryButton(
         key: const ValueKey('detail-join-game'),
         label: game.type == GameType.approval
             ? l10n.sendRequest
@@ -698,6 +726,30 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
             : ButtonTone.accent,
         isLoading: _joining,
         onPressed: game.isFull || _joining ? null : () => _join(game),
+      );
+      // The one number the decision turns on, beside the button that acts
+      // on it, rather than as a row in the table above.
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(
+              game.isFull
+                  ? l10n.gameFull.capitalized
+                  : l10n.placesLeft(game.freePlaces),
+              key: const ValueKey('detail-places-left'),
+              textAlign: TextAlign.center,
+              style: context.text.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: game.freePlaces <= 1 && !game.isFull
+                    ? context.colors.ink
+                    : context.colors.muted,
+              ),
+            ),
+          ),
+          join,
+        ],
       );
     }
 

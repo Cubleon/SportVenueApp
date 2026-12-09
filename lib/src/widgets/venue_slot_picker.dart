@@ -29,7 +29,13 @@ class VenueSlotPicker extends StatefulWidget {
     required this.onReadyChanged,
     this.selectedMinute = 0,
     this.onSlotChanged,
+    this.reveal = false,
   });
+
+  /// Scroll the picked hour into view once it has loaded, and beat it once.
+  /// For a form opened with the hour already chosen elsewhere: the hour is
+  /// in the grid, often below the fold, and the reader should see it.
+  final bool reveal;
 
   final AppController controller;
   final Venue venue;
@@ -60,6 +66,28 @@ class _VenueSlotPickerState extends State<VenueSlotPicker> {
   bool _loading = true;
   Object? _error;
   int _loadGeneration = 0;
+
+  /// The picked tile, to scroll to and to beat.
+  final _picked = GlobalKey<PulseOnceState>();
+  bool _revealed = false;
+
+  void _revealPicked() {
+    if (_revealed || !widget.reveal) return;
+    _revealed = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      final target = _picked.currentContext;
+      if (!mounted || target == null) return;
+      final duration = context.motion(const Duration(milliseconds: 420));
+      // A third of the way down, clear of the pay bar at the foot.
+      await Scrollable.ensureVisible(
+        target,
+        alignment: 0.35,
+        duration: duration,
+        curve: Curves.easeOutCubic,
+      );
+      _picked.currentState?.play();
+    });
+  }
 
   @override
   void initState() {
@@ -124,6 +152,7 @@ class _VenueSlotPickerState extends State<VenueSlotPicker> {
         widget.onSlotChanged?.call(slots.firstWhere(_isSelected));
       }
       _reportReady(stillFree);
+      if (stillFree) _revealPicked();
     } catch (error) {
       if (!mounted || generation != _loadGeneration) {
         return;
@@ -136,6 +165,13 @@ class _VenueSlotPickerState extends State<VenueSlotPicker> {
       _reportReady(false);
     }
   }
+
+  /// The picked tile carries the key to be found and beaten by; the
+  /// others are left as they are.
+  Widget _maybePulse(TimeSlot slot, Widget tile) =>
+      widget.reveal && _isSelected(slot)
+      ? PulseOnce(key: _picked, child: tile)
+      : tile;
 
   bool _isSelected(TimeSlot slot) =>
       slot.hour == widget.selectedHour && slot.minute == widget.selectedMinute;
@@ -189,19 +225,22 @@ class _VenueSlotPickerState extends State<VenueSlotPicker> {
     return TimeGrid(
       tiles: [
         for (final slot in _slots)
-          TimeTile(
-            key: ValueKey(
-              slot.minute == 0
-                  ? 'slot-${slot.hour}'
-                  : 'slot-${slot.hour}-${slot.minute}',
+          _maybePulse(
+            slot,
+            TimeTile(
+              key: ValueKey(
+                slot.minute == 0
+                    ? 'slot-${slot.hour}'
+                    : 'slot-${slot.hour}-${slot.minute}',
+              ),
+              label: slot.label,
+              selected: _isSelected(slot),
+              available: slot.isAvailable,
+              onTap: () {
+                _select(slot);
+                _reportReady(true);
+              },
             ),
-            label: slot.label,
-            selected: _isSelected(slot),
-            available: slot.isAvailable,
-            onTap: () {
-              _select(slot);
-              _reportReady(true);
-            },
           ),
       ],
     );

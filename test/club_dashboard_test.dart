@@ -209,10 +209,21 @@ void main() {
     var loggedOut = false;
     await _pump(tester, fixture, onLogout: () => loggedOut = true);
     expect(find.text('Не удалось загрузить кабинет клуба.'), findsOneWidget);
+    // The way out is there even when nothing else loaded.
+    expect(find.byKey(const ValueKey('club-logout')), findsOneWidget);
     fixture.loadFails = false;
     await _tap(tester, find.text('Повторить'));
     expect(find.text('Спортклуб «Арена»'), findsOneWidget);
+    // At the foot of the list, built once scrolled to.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('club-logout')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await _tap(tester, find.byKey(const ValueKey('club-logout')));
+    // It asks first: nothing happens until the answer.
+    expect(loggedOut, isFalse);
+    await _tap(tester, find.text('Выйти'));
     expect(loggedOut, isTrue);
   });
 

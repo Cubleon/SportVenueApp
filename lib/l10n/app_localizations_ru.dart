@@ -743,10 +743,10 @@ class LRu extends L {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count площадки рядом',
-      many: '$count площадок рядом',
-      few: '$count площадки рядом',
-      one: '$count площадка рядом',
+      other: '$count площадки в Москве',
+      many: '$count площадок в Москве',
+      few: '$count площадки в Москве',
+      one: '$count площадка в Москве',
     );
     return '$_temp0';
   }
@@ -2008,6 +2008,30 @@ class LRu extends L {
 
   @override
   String get venueBookAnHour => 'Выберите время';
+
+  @override
+  String todayHours(String hours) {
+    return 'сегодня $hours';
+  }
+
+  @override
+  String get clubLogoutMessage =>
+      'Клуб и расписание останутся на месте. Чтобы вернуться, войдите снова по логину клуба.';
+
+  @override
+  String get copied => 'Скопировано';
+
+  @override
+  String placesLeft(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Осталось $count мест',
+      few: 'Осталось $count места',
+      one: 'Осталось $count место',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get freeTimeBody =>

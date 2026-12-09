@@ -189,6 +189,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   /// "may I continue" and not the one being asked, which is "why not".
   bool _consentMissing = false;
 
+  /// Bumped on each press with something missing, to shake what is.
+  int _phoneShakes = 0;
+  int _consentShakes = 0;
+
   bool get _isValid => _digits.length == 10;
 
   @override
@@ -232,59 +236,65 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 style: context.text.headlineSmall?.copyWith(height: 1.12),
               ),
               const SizedBox(height: 28),
-              TextField(
-                key: const ValueKey('phone-field'),
-                controller: _controller,
-                keyboardType: TextInputType.phone,
-                // The number the keyboard already knows, offered rather than
-                // typed again.
-                autofillHints: const [AutofillHints.telephoneNumber],
-                autofocus: true,
-                inputFormatters: [_RuPhoneFormatter()],
-                style: context.text.titleMedium?.copyWith(letterSpacing: 0.2),
-                decoration: InputDecoration(
-                  hintText: '+7 (000) 000-00-00',
-                  errorText: _phoneMissing && !_isValid
-                      ? context.l10n.phoneIncomplete
-                      : null,
-                  prefixIcon: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 10, 0),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const _RussianFlag(),
-                        const SizedBox(width: 8),
-                        Container(
-                          width: 1,
-                          height: 24,
-                          color: context.colors.ink.withValues(alpha: 0.12),
-                        ),
-                      ],
+              Shake(
+                trigger: _phoneShakes,
+                child: TextField(
+                  key: const ValueKey('phone-field'),
+                  controller: _controller,
+                  keyboardType: TextInputType.phone,
+                  // The number the keyboard already knows, offered rather than
+                  // typed again.
+                  autofillHints: const [AutofillHints.telephoneNumber],
+                  autofocus: true,
+                  inputFormatters: [_RuPhoneFormatter()],
+                  style: context.text.titleMedium?.copyWith(letterSpacing: 0.2),
+                  decoration: InputDecoration(
+                    hintText: '+7 (000) 000-00-00',
+                    errorText: _phoneMissing && !_isValid
+                        ? context.l10n.phoneIncomplete
+                        : null,
+                    prefixIcon: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 10, 0),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const _RussianFlag(),
+                          const SizedBox(width: 8),
+                          Container(
+                            width: 1,
+                            height: 24,
+                            color: context.colors.ink.withValues(alpha: 0.12),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
+                  onChanged: (value) {
+                    final digits = value.replaceAll(RegExp(r'\D'), '');
+                    setState(() {
+                      _digits = digits.startsWith('7')
+                          ? digits.substring(1)
+                          : digits;
+                    });
+                  },
                 ),
-                onChanged: (value) {
-                  final digits = value.replaceAll(RegExp(r'\D'), '');
-                  setState(() {
-                    _digits = digits.startsWith('7')
-                        ? digits.substring(1)
-                        : digits;
-                  });
-                },
               ),
               const SizedBox(height: 10),
-              ConsentChecks(
-                termsAccepted: _termsAccepted,
-                consentAccepted: _accepted,
-                showMissing: _consentMissing,
-                onTermsChanged: (value) => setState(() {
-                  _termsAccepted = value;
-                  if (_termsAccepted && _accepted) _consentMissing = false;
-                }),
-                onConsentChanged: (value) => setState(() {
-                  _accepted = value;
-                  if (_termsAccepted && _accepted) _consentMissing = false;
-                }),
+              Shake(
+                trigger: _consentShakes,
+                child: ConsentChecks(
+                  termsAccepted: _termsAccepted,
+                  consentAccepted: _accepted,
+                  showMissing: _consentMissing,
+                  onTermsChanged: (value) => setState(() {
+                    _termsAccepted = value;
+                    if (_termsAccepted && _accepted) _consentMissing = false;
+                  }),
+                  onConsentChanged: (value) => setState(() {
+                    _accepted = value;
+                    if (_termsAccepted && _accepted) _consentMissing = false;
+                  }),
+                ),
               ),
               const SizedBox(height: 8),
               PrimaryButton(
@@ -371,7 +381,10 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
       setState(() {
         _phoneMissing = !_isValid;
         _consentMissing = !_termsAccepted || !_accepted;
+        if (_phoneMissing) _phoneShakes++;
+        if (_consentMissing) _consentShakes++;
       });
+      HapticFeedback.lightImpact();
       return;
     }
     setState(() {

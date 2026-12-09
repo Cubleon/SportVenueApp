@@ -211,294 +211,330 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
     final venues = _venues
         .where((item) => item['club_id'] == _selectedClubId)
         .toList();
+    // The way out, at the foot of the page and asking first. In the header
+    // it sat a thumb's width from «Обновить» and signed the club out on
+    // the first touch, where a player's «Выйти» always asks.
+    final logout = Padding(
+      padding: const EdgeInsets.only(top: 24),
+      child: Center(
+        child: TextButton(
+          key: const ValueKey('club-logout'),
+          onPressed: _managing ? null : _confirmLogout,
+          child: Text(context.l10n.logout),
+        ),
+      ),
+    );
     return Scaffold(
       key: const ValueKey('club-dashboard'),
-      appBar: AppBar(
-        title: Text(context.l10n.clubDashboardTitle),
-        actions: [
-          IconButton(
-            tooltip: context.l10n.refresh,
-            onPressed: _loading || _managing ? null : _load,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-          IconButton(
-            key: const ValueKey('club-logout'),
-            tooltip: context.l10n.logout,
-            onPressed: _managing ? null : widget.onLogout,
-            icon: const Icon(Icons.logout_rounded),
-          ),
-        ],
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-          ? _LoadError(message: _error!, retry: _load)
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-                children: [
-                  Text(
-                    context.l10n.clubOnMapTitle,
-                    style: context.text.headlineMedium,
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    context.l10n.clubOnMapBody,
-                    style: context.text.bodyMedium?.copyWith(
-                      color: context.colors.muted,
-                      height: 1.5,
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  if (_deletingTarget != null) ...[
-                    const LinearProgressIndicator(),
-                    const SizedBox(height: 16),
-                  ],
-                  if (_operationError != null) ...[
-                    AppCard(
-                      key: const ValueKey('club-management-error'),
-                      borderColor: context.colors.error,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              _operationError!,
-                              style: context.text.bodyMedium?.copyWith(
-                                color: context.colors.error,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          TextButton(
-                            key: const ValueKey('retry-managed-operation'),
-                            onPressed: _managing ? null : _retryOperation,
-                            child: Text(context.l10n.retry),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                  if (_clubs.isEmpty)
-                    AppCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.add_location_alt_outlined,
-                            size: 36,
-                            color: context.colors.accent,
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            context.l10n.clubStartTitle,
-                            style: context.text.titleLarge,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            context.l10n.clubStartBody,
-                            style: context.text.bodyMedium?.copyWith(
-                              color: context.colors.muted,
-                            ),
-                          ),
-                          const SizedBox(height: 20),
-                          PrimaryButton(
-                            key: const ValueKey('create-first-club'),
-                            label: context.l10n.addClub,
-                            icon: Icons.add_rounded,
-                            onPressed: _managing ? null : _editClub,
-                          ),
-                        ],
-                      ),
-                    ),
-                  if (_clubs.isNotEmpty) ...[
-                    if (_clubs.length > 1) ...[
-                      DropdownButtonFormField<String>(
-                        key: ValueKey('select-managed-club-$_selectedClubId'),
-                        initialValue: _selectedClubId,
-                        isExpanded: true,
-                        decoration: InputDecoration(
-                          labelText: context.l10n.clubPicker,
-                        ),
-                        items: _clubs
-                            .map(
-                              (item) => DropdownMenuItem(
-                                value: item['id'] as String,
-                                child: Text(item['name'] as String),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: _managing
-                            ? null
-                            : (id) => setState(() => _selectedClubId = id),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
-                    if (club != null) ...[
-                      AppCard(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _CardHeading(
-                              title: club['name'] as String,
-                              onEdit: _managing ? null : () => _editClub(club),
-                              tooltip: context.l10n.editClub,
-                              deleteKey: ValueKey(
-                                'delete-managed-club-${club['id']}',
-                              ),
-                              deleteTooltip: context.l10n.deleteClub,
-                              deleting: _deletingTarget == 'club:${club['id']}',
-                              onDelete: _managing
-                                  ? null
-                                  : () =>
-                                        _deleteManagedItem(club, isClub: true),
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  Icons.location_on_outlined,
-                                  size: 18,
-                                  color: context.colors.muted,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(club['address'] as String),
-                                ),
-                              ],
-                            ),
-                            if ((club['description'] as String? ?? '')
-                                .isNotEmpty)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 12),
-                                child: Text(
-                                  club['description'] as String,
-                                  style: context.text.bodyMedium?.copyWith(
-                                    color: context.colors.muted,
-                                  ),
-                                ),
-                              ),
-                            const SizedBox(height: 12),
-                            Text(
-                              venues.isEmpty
-                                  ? context.l10n.clubNeedsVenue
-                                  : context.l10n.clubVisible,
-                              style: context.text.bodySmall?.copyWith(
-                                color: context.colors.accent,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 28),
-                      Text(
-                        context.l10n.clubVenuesTitle,
-                        style: context.text.titleLarge,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        context.l10n.clubVenuesBody,
-                        style: context.text.bodyMedium?.copyWith(
-                          color: context.colors.muted,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      for (final venue in venues)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: AppCard(
-                            key: ValueKey('managed-venue-${venue['id']}'),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _CardHeading(
-                                  title: venue['name'] as String,
-                                  onEdit: _managing
-                                      ? null
-                                      : () => _editVenue(club, venue),
-                                  tooltip: context.l10n.editVenue,
-                                  deleteKey: ValueKey(
-                                    'delete-managed-venue-${venue['id']}',
-                                  ),
-                                  deleteTooltip: context.l10n.deleteVenue,
-                                  deleting:
-                                      _deletingTarget == 'venue:${venue['id']}',
-                                  onDelete: _managing
-                                      ? null
-                                      : () => _deleteManagedItem(
-                                          venue,
-                                          isClub: false,
-                                        ),
-                                ),
-                                const SizedBox(height: 8),
-                                Text(
-                                  _sports
-                                      .where(
-                                        (sport) => (venue['sport_ids'] as List)
-                                            .contains(sport['id']),
-                                      )
-                                      .map((sport) => sport['name'])
-                                      .join(' · '),
-                                  style: context.text.bodyMedium?.copyWith(
-                                    color: context.colors.muted,
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                // The same price as everywhere else in the
-                                // app: «2 500 ₽/час», not «2500 ₽ / час».
-                                Text(
-                                  context.l10n.venuePriceCapacity(
-                                    AppFormatters.money(
-                                      venue['base_price_per_hour'] as int,
-                                    ),
-                                    venue['capacity_max'] as int,
-                                  ),
-                                  style: AppTheme.numeric(
-                                    context.text.bodyMedium,
-                                  ),
-                                ),
-                                const SizedBox(height: 18),
-                                PrimaryButton(
-                                  label: context.l10n.venueSchedule,
-                                  icon: Icons.calendar_month_outlined,
-                                  tone: ButtonTone.neutral,
-                                  onPressed: _managing
-                                      ? null
-                                      : () => Navigator.of(context).push(
-                                          MaterialPageRoute<void>(
-                                            builder: (_) => _AvailabilityScreen(
-                                              api: widget.api,
-                                              venue: venue,
-                                            ),
-                                          ),
-                                        ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      PrimaryButton(
-                        key: const ValueKey('create-managed-venue'),
-                        label: context.l10n.addVenue,
-                        icon: Icons.add_rounded,
-                        onPressed: _managing ? null : () => _editVenue(club),
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                    TextButton.icon(
-                      onPressed: _managing ? null : _editClub,
-                      icon: const Icon(Icons.add_location_alt_outlined),
-                      label: Text(context.l10n.addAnotherClub),
-                    ),
-                  ],
-                ],
+      body: SafeArea(
+        child: Column(
+          children: [
+            // The same header as every other inner screen. It has no way
+            // back: the cabinet is where a club account starts.
+            ScreenTitleBar(
+              title: context.l10n.clubDashboardTitle,
+              trailing: IconButton(
+                tooltip: context.l10n.refresh,
+                onPressed: _loading || _managing ? null : _load,
+                icon: const Icon(Icons.refresh_rounded),
               ),
             ),
+            Expanded(child: _body(context, club, venues, logout)),
+          ],
+        ),
+      ),
     );
+  }
+
+  Future<void> _confirmLogout() async {
+    final confirmed = await confirmAction(
+      context,
+      title: context.l10n.logoutQuestion,
+      message: context.l10n.clubLogoutMessage,
+      confirmLabel: context.l10n.logoutConfirm,
+      cancelLabel: context.l10n.logoutCancel,
+    );
+    if (confirmed && mounted) widget.onLogout();
+  }
+
+  Widget _body(
+    BuildContext context,
+    ApiJsonObject? club,
+    List<ApiJsonObject> venues,
+    Widget logout,
+  ) {
+    return _loading
+        ? const Center(child: CircularProgressIndicator())
+        : _error != null
+        ? ListView(
+            padding: const EdgeInsets.fromLTRB(20, 40, 20, 32),
+            children: [
+              _LoadError(message: _error!, retry: _load),
+              logout,
+            ],
+          )
+        : RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              children: [
+                Text(
+                  context.l10n.clubOnMapTitle,
+                  style: context.text.headlineMedium,
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  context.l10n.clubOnMapBody,
+                  style: context.text.bodyMedium?.copyWith(
+                    color: context.colors.muted,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 24),
+                if (_deletingTarget != null) ...[
+                  const LinearProgressIndicator(),
+                  const SizedBox(height: 16),
+                ],
+                if (_operationError != null) ...[
+                  AppCard(
+                    key: const ValueKey('club-management-error'),
+                    borderColor: context.colors.error,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            _operationError!,
+                            style: context.text.bodyMedium?.copyWith(
+                              color: context.colors.error,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        TextButton(
+                          key: const ValueKey('retry-managed-operation'),
+                          onPressed: _managing ? null : _retryOperation,
+                          child: Text(context.l10n.retry),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                if (_clubs.isEmpty)
+                  AppCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.add_location_alt_outlined,
+                          size: 36,
+                          color: context.colors.accent,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          context.l10n.clubStartTitle,
+                          style: context.text.titleLarge,
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          context.l10n.clubStartBody,
+                          style: context.text.bodyMedium?.copyWith(
+                            color: context.colors.muted,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        PrimaryButton(
+                          key: const ValueKey('create-first-club'),
+                          label: context.l10n.addClub,
+                          icon: Icons.add_rounded,
+                          onPressed: _managing ? null : _editClub,
+                        ),
+                      ],
+                    ),
+                  ),
+                if (_clubs.isNotEmpty) ...[
+                  if (_clubs.length > 1) ...[
+                    DropdownButtonFormField<String>(
+                      key: ValueKey('select-managed-club-$_selectedClubId'),
+                      initialValue: _selectedClubId,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: context.l10n.clubPicker,
+                      ),
+                      items: _clubs
+                          .map(
+                            (item) => DropdownMenuItem(
+                              value: item['id'] as String,
+                              child: Text(item['name'] as String),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: _managing
+                          ? null
+                          : (id) => setState(() => _selectedClubId = id),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                  if (club != null) ...[
+                    AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _CardHeading(
+                            title: club['name'] as String,
+                            onEdit: _managing ? null : () => _editClub(club),
+                            tooltip: context.l10n.editClub,
+                            deleteKey: ValueKey(
+                              'delete-managed-club-${club['id']}',
+                            ),
+                            deleteTooltip: context.l10n.deleteClub,
+                            deleting: _deletingTarget == 'club:${club['id']}',
+                            onDelete: _managing
+                                ? null
+                                : () => _deleteManagedItem(club, isClub: true),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.location_on_outlined,
+                                size: 18,
+                                color: context.colors.muted,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(child: Text(club['address'] as String)),
+                            ],
+                          ),
+                          if ((club['description'] as String? ?? '').isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: Text(
+                                club['description'] as String,
+                                style: context.text.bodyMedium?.copyWith(
+                                  color: context.colors.muted,
+                                ),
+                              ),
+                            ),
+                          const SizedBox(height: 12),
+                          Text(
+                            venues.isEmpty
+                                ? context.l10n.clubNeedsVenue
+                                : context.l10n.clubVisible,
+                            style: context.text.bodySmall?.copyWith(
+                              color: context.colors.accent,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    Text(
+                      context.l10n.clubVenuesTitle,
+                      style: context.text.titleLarge,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      context.l10n.clubVenuesBody,
+                      style: context.text.bodyMedium?.copyWith(
+                        color: context.colors.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    for (final venue in venues)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: AppCard(
+                          key: ValueKey('managed-venue-${venue['id']}'),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _CardHeading(
+                                title: venue['name'] as String,
+                                onEdit: _managing
+                                    ? null
+                                    : () => _editVenue(club, venue),
+                                tooltip: context.l10n.editVenue,
+                                deleteKey: ValueKey(
+                                  'delete-managed-venue-${venue['id']}',
+                                ),
+                                deleteTooltip: context.l10n.deleteVenue,
+                                deleting:
+                                    _deletingTarget == 'venue:${venue['id']}',
+                                onDelete: _managing
+                                    ? null
+                                    : () => _deleteManagedItem(
+                                        venue,
+                                        isClub: false,
+                                      ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                _sports
+                                    .where(
+                                      (sport) => (venue['sport_ids'] as List)
+                                          .contains(sport['id']),
+                                    )
+                                    .map((sport) => sport['name'])
+                                    .join(' · '),
+                                style: context.text.bodyMedium?.copyWith(
+                                  color: context.colors.muted,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              // The same price as everywhere else in the
+                              // app: «2 500 ₽/час», not «2500 ₽ / час».
+                              Text(
+                                context.l10n.venuePriceCapacity(
+                                  AppFormatters.money(
+                                    venue['base_price_per_hour'] as int,
+                                  ),
+                                  venue['capacity_max'] as int,
+                                ),
+                                style: AppTheme.numeric(
+                                  context.text.bodyMedium,
+                                ),
+                              ),
+                              const SizedBox(height: 18),
+                              PrimaryButton(
+                                label: context.l10n.venueSchedule,
+                                icon: Icons.calendar_month_outlined,
+                                tone: ButtonTone.neutral,
+                                onPressed: _managing
+                                    ? null
+                                    : () => Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => _AvailabilityScreen(
+                                            api: widget.api,
+                                            venue: venue,
+                                          ),
+                                        ),
+                                      ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    PrimaryButton(
+                      key: const ValueKey('create-managed-venue'),
+                      label: context.l10n.addVenue,
+                      icon: Icons.add_rounded,
+                      onPressed: _managing ? null : () => _editVenue(club),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  TextButton.icon(
+                    onPressed: _managing ? null : _editClub,
+                    icon: const Icon(Icons.add_location_alt_outlined),
+                    label: Text(context.l10n.addAnotherClub),
+                  ),
+                ],
+                logout,
+              ],
+            ),
+          );
   }
 }
 

@@ -295,7 +295,7 @@
   "venueStep": "Площадка",
   "noVenuesForChosenSport": "Для выбранного спорта площадок пока нет",
   "chooseVenue": "Выберите площадку",
-  "venuesToChoose": "{count, plural, one{{count} площадка рядом} few{{count} площадки рядом} many{{count} площадок рядом} other{{count} площадки рядом}}",
+  "venuesToChoose": "{count, plural, one{{count} площадка в Москве} few{{count} площадки в Москве} many{{count} площадок в Москве} other{{count} площадки в Москве}}",
   "@venuesToChoose": {
     "placeholders": {
       "count": {
@@ -970,6 +970,12 @@
   "publishFailed": "Не удалось опубликовать время. Попробуйте ещё раз.",
   "freeTimeTitle": "Свободное время",
   "venueBookAnHour": "Выберите время",
+  "todayHours": "сегодня {hours}",
+  "@todayHours": {"placeholders": {"hours": {"type": "String"}}},
+  "clubLogoutMessage": "Клуб и расписание останутся на месте. Чтобы вернуться, войдите снова по логину клуба.",
+  "copied": "Скопировано",
+  "placesLeft": "{count, plural, one{Осталось {count} место} few{Осталось {count} места} other{Осталось {count} мест}}",
+  "@placesLeft": {"placeholders": {"count": {"type": "int"}}},
   "freeTimeBody": "Выберите дату и промежуток, доступный для бронирования",
   "windowStart": "Начало",
   "windowEnd": "Окончание",

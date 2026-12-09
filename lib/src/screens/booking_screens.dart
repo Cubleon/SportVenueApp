@@ -324,6 +324,7 @@ class _BookingScreenState extends State<BookingScreen> {
                               durationMinutes: _duration,
                               selectedHour: _hour,
                               selectedMinute: _minute,
+                              reveal: widget.hour != null,
                               onHourChanged: (hour) => setState(() {
                                 _hour = hour;
                                 if (hour == null) {
@@ -1259,12 +1260,10 @@ class _SharesCard extends StatelessWidget {
           // if they never do.
           if (unpaid > 0 && canShareLinks) ...[
             const SizedBox(height: 4),
-            PrimaryButton(
+            CopyLinkButton(
               key: const ValueKey('invite-to-booking'),
               label: context.l10n.invitePlayers,
-              tone: ButtonTone.neutral,
-              icon: AppIcons.share,
-              onPressed: () => copyLink(context, Routes.booking(booking.id)),
+              location: Routes.booking(booking.id),
             ),
           ],
           // Places taken and not paid for: someone said yes and has not

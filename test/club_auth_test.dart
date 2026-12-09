@@ -252,7 +252,17 @@ void main() {
     expect(controller.clubName, 'Арена Север');
     expect(find.byKey(const ValueKey('club-dashboard')), findsOneWidget);
     _expectNoPlayerOnboarding();
+    // At the foot of the cabinet, and it asks first.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('club-logout')),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('club-logout')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('club-dashboard')), findsOneWidget);
+    await tester.tap(find.text('Выйти'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('club-login-field')), findsOneWidget);
     expect(find.byKey(const ValueKey('home-screen')), findsNothing);
