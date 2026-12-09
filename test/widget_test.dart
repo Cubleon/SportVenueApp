@@ -188,6 +188,94 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a club offers its free hours, and one opens the form on it', (
+    tester,
+  ) async {
+    _setPhoneSize(tester);
+    final controller = AppController.demo(now: fixedNow);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(SportVenueApp(controller: controller));
+    await tester.pump(const Duration(milliseconds: 2700));
+    await tester.pumpAndSettle();
+
+    GoRouter.of(
+      tester.element(find.byKey(const ValueKey('home-screen'))),
+    ).go(Routes.venue(MockData.venues.first.id));
+    await tester.pumpAndSettle();
+
+    final hours = find.byWidgetPredicate(
+      (widget) =>
+          widget.key is ValueKey<String> &&
+          (widget.key! as ValueKey<String>).value.startsWith('venue-hour-'),
+    );
+    expect(hours, findsWidgets);
+    final first = tester.widget<TimeTile>(hours.first).label;
+
+    await tester.ensureVisible(hours.first);
+    await tester.pumpAndSettle();
+    await tester.tap(hours.first);
+    await tester.pumpAndSettle();
+
+    final form = tester.widget<BookingScreen>(find.byType(BookingScreen));
+    expect(form.hour, int.parse(first.split(':').first));
+    expect(form.date, isNotNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a link to nowhere says so in the app\'s own words', (
+    tester,
+  ) async {
+    _setPhoneSize(tester);
+    final controller = AppController.demo(now: fixedNow);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(SportVenueApp(controller: controller));
+    await tester.pump(const Duration(milliseconds: 2700));
+    await tester.pumpAndSettle();
+
+    GoRouter.of(
+      tester.element(find.byKey(const ValueKey('home-screen'))),
+    ).go('/no-such-page');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Страница не найдена'), findsOneWidget);
+    expect(find.textContaining('GoException'), findsNothing);
+    await tester.tap(find.text('На главную'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('home-screen')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a booking still collecting says by when, in the list', (
+    tester,
+  ) async {
+    _setPhoneSize(tester);
+    final controller = AppController.demo(now: fixedNow);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(SportVenueApp(controller: controller));
+    await tester.pump(const Duration(milliseconds: 2700));
+    await tester.pumpAndSettle();
+
+    final collecting = controller.bookings.firstWhere(
+      (booking) =>
+          booking.isCollectingShares &&
+          booking.paidShares < booking.shares.length,
+    );
+    GoRouter.of(
+      tester.element(find.byKey(const ValueKey('home-screen'))),
+    ).go(Routes.bookings);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(ValueKey('booking-row-deadline-${collecting.id}')),
+      findsOneWidget,
+    );
+    expect(
+      find.textContaining(AppFormatters.moment(collecting.deadline)),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the demo build opens on the app and lets anyone back in', (
     tester,
   ) async {

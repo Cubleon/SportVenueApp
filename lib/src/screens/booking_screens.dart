@@ -36,7 +36,14 @@ class BookingScreen extends StatefulWidget {
     this.venue,
     this.date,
     this.findPlayers = false,
+    this.hour,
+    this.minute = 0,
   });
+
+  /// An hour already picked on the club's screen. Only a start: the slot
+  /// picker still asks the club, and clears it if it has gone meanwhile.
+  final int? hour;
+  final int minute;
 
   final AppController controller;
 
@@ -82,8 +89,8 @@ class _BookingScreenState extends State<BookingScreen> {
   /// The hour, once it is picked. It used to start at eight in the evening
   /// with the pay button already live above it, so the screen could be paid
   /// for an hour nobody had chosen.
-  int? _hour;
-  int _minute = 0;
+  late int? _hour = widget.date == null ? null : widget.hour;
+  late int _minute = widget.minute;
   DateTime? _apiStartsAt;
   int? _quotedTotalPrice;
   late int _players = _venue == null
@@ -173,19 +180,9 @@ class _BookingScreenState extends State<BookingScreen> {
                     ),
                   ),
                 ),
-                if (venue != null)
-                  SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                      child: VenueHero(
-                        venue: venue,
-                        // The game's sport, so a padel game at a club that
-                        // also has tennis does not show a tennis court.
-                        sportId: _findPlayers ? _gameSportId(venue) : null,
-                        height: context.scaled(120, max: 1.2),
-                      ),
-                    ),
-                  ),
+                // No picture of the club here: the step below already shows
+                // it as a thumbnail, and a second, larger one pushed the
+                // day and the hour 140 points down the screen.
                 SliverToBoxAdapter(
                   child: _StepBlock(
                     step: ++step,
@@ -1133,6 +1130,32 @@ class _SharesCard extends StatelessWidget {
 
   final Booking booking;
 
+  /// Each state its own mark. «Проверяем оплату», «Ждём оплату» and
+  /// «Свободно» were three grey clocks, and the one that means «the money
+  /// is on its way» looked the same as the one that means «nobody has paid».
+  /// A free place carries no mark: the «+» in its circle already says it.
+  static (IconData, Color Function(AppColors))? _markOf(ShareStatus status) =>
+      switch (status) {
+        ShareStatus.paid => (AppIcons.checkCircle, (c) => c.success),
+        ShareStatus.pendingConfirmation => (AppIcons.clock, (c) => c.warning),
+        ShareStatus.unpaid => (AppIcons.clock, (c) => c.muted),
+        ShareStatus.notFound => (AppIcons.x, (c) => c.error),
+        ShareStatus.refundDue ||
+        ShareStatus.refunded => (AppIcons.history, (c) => c.muted),
+        ShareStatus.open => null,
+      };
+
+  /// The words take the mark's colour only where it reads as text: the
+  /// warning amber is too pale for small type, so «Проверяем оплату» stays
+  /// in ink and lets its mark carry the colour.
+  static Color _textOf(ShareStatus status, AppColors colors) =>
+      switch (status) {
+        ShareStatus.paid => colors.success,
+        ShareStatus.notFound => colors.error,
+        ShareStatus.pendingConfirmation => colors.ink,
+        _ => colors.muted,
+      };
+
   @override
   Widget build(BuildContext context) {
     final unpaid = booking.shares.length - booking.paidShares;
@@ -1148,17 +1171,16 @@ class _SharesCard extends StatelessWidget {
                   style: context.text.titleSmall,
                 ),
               ),
-              Text(
-                unpaid == 0
-                    ? context.l10n.sharesAllPaid
-                    : context.l10n.sharesLeft(unpaid),
-                style: context.text.bodySmall?.copyWith(
-                  color: unpaid == 0
-                      ? context.colors.success
-                      : context.colors.muted,
-                  fontWeight: FontWeight.w600,
+              // Only the good news. «Осталось 3 доли» repeated the card
+              // above, which already says «Оплатили 1 из 4» with a bar.
+              if (unpaid == 0)
+                Text(
+                  context.l10n.sharesAllPaid,
+                  style: context.text.bodySmall?.copyWith(
+                    color: context.colors.success,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -1212,21 +1234,19 @@ class _SharesCard extends StatelessWidget {
                   // Turns into the tick when the share is paid, with one
                   // beat, since the payment usually lands while the
                   // organiser is looking at something else.
-                  IconSwap(
-                    icon: share.isPaid ? AppIcons.checkCircle : AppIcons.clock,
-                    size: 18,
-                    color: share.isPaid
-                        ? context.colors.success
-                        : context.colors.muted,
-                    pulse: share.isPaid,
-                  ),
-                  const SizedBox(width: 6),
+                  if (_markOf(share.status) case final mark?) ...[
+                    IconSwap(
+                      icon: mark.$1,
+                      size: 18,
+                      color: mark.$2(context.colors),
+                      pulse: share.isPaid,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
                   Text(
                     shareStatusText(context, share.status),
                     style: context.text.bodySmall?.copyWith(
-                      color: share.isPaid
-                          ? context.colors.success
-                          : context.colors.muted,
+                      color: _textOf(share.status, context.colors),
                       fontWeight: FontWeight.w600,
                     ),
                   ),

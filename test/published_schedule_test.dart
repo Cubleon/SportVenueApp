@@ -293,6 +293,13 @@ Future<void> _pickSlot(WidgetTester tester, String label) async {
     250,
     scrollable: find.byType(Scrollable).first,
   );
+  // Into the middle of the screen, as a reader would scroll it: at the
+  // bottom edge of the list the hour sits under the pay bar.
+  await Scrollable.ensureVisible(
+    tester.element(find.text(label)),
+    alignment: 0.5,
+  );
+  await tester.pumpAndSettle();
   await tester.tap(find.text(label));
   await tester.pumpAndSettle();
 }

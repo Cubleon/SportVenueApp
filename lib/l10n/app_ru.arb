@@ -49,6 +49,7 @@
   "gameNotFound": "Игра не найдена",
   "venueNotFound": "Клуб не найден",
   "bookingNotFound": "Бронь не найдена",
+  "pageNotFound": "Страница не найдена",
   "notFoundHint": "Возможно, ссылка устарела или запись удалили.",
   "toHome": "На главную",
   "shareGame": "Поделиться игрой",
@@ -529,6 +530,8 @@
   "bookingStatusCancelled": "отменена",
   "bookingStatusExpired": "истекла",
   "bookingStatusCollectingPaid": "оплатили {paid} из {total}",
+  "collectSharesBy": "Собрать доли до {deadline}, иначе бронь снимется",
+  "@collectSharesBy": {"placeholders": {"deadline": {"type": "String"}}},
   "@bookingStatusCollectingPaid": {
     "placeholders": {
       "paid": {
@@ -966,6 +969,7 @@
   "windowOverlaps": "Это время пересекается с уже опубликованным промежутком. Выберите другое время.",
   "publishFailed": "Не удалось опубликовать время. Попробуйте ещё раз.",
   "freeTimeTitle": "Свободное время",
+  "venueBookAnHour": "Выберите время",
   "freeTimeBody": "Выберите дату и промежуток, доступный для бронирования",
   "windowStart": "Начало",
   "windowEnd": "Окончание",

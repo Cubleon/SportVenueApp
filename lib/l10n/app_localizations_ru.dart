@@ -120,6 +120,9 @@ class LRu extends L {
   String get bookingNotFound => 'Бронь не найдена';
 
   @override
+  String get pageNotFound => 'Страница не найдена';
+
+  @override
   String get notFoundHint => 'Возможно, ссылка устарела или запись удалили.';
 
   @override
@@ -1175,6 +1178,11 @@ class LRu extends L {
   }
 
   @override
+  String collectSharesBy(String deadline) {
+    return 'Собрать доли до $deadline, иначе бронь снимется';
+  }
+
+  @override
   String get sharesTitle => 'Оплата долей';
 
   @override
@@ -1997,6 +2005,9 @@ class LRu extends L {
 
   @override
   String get freeTimeTitle => 'Свободное время';
+
+  @override
+  String get venueBookAnHour => 'Выберите время';
 
   @override
   String get freeTimeBody =>

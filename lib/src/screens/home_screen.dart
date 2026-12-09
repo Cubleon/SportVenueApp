@@ -57,7 +57,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// How many hours each club still has free on [_date], by club id. Empty
   /// until the first answer arrives, and reloaded whenever the day changes.
-  Map<String, int> _freeSlots = const {};
+  /// Free hours per club on [_date], soonest first.
+  Map<String, List<TimeSlot>> _freeSlots = const {};
   int _slotsToken = 0;
 
   /// Clubs whose free hours could not be had on [_date]. Their rows drop the
@@ -119,7 +120,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final token = ++_slotsToken;
     final day = _date;
     final venues = widget.controller.venues;
-    final counts = <String, int>{};
+    final counts = <String, List<TimeSlot>>{};
     final failed = <String>{};
     if (_slotsFailed.isNotEmpty) {
       // Asking again: the rows go back to waiting, not to "no data".
@@ -151,14 +152,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// One club's free hours, or null when they could not be had. Each club
   /// answers for itself, so one that fails does not take the others with it.
-  Future<int?> _countFree(Venue venue, DateTime day) async {
+  Future<List<TimeSlot>?> _countFree(Venue venue, DateTime day) async {
     try {
       final slots = await widget.controller.loadSlots(
         venue: venue,
         day: day,
         durationMinutes: 60,
       );
-      return slots.where((slot) => slot.isAvailable).length;
+      final now = widget.controller.now;
+      return slots
+          .where((slot) => slot.isAvailable && slot.startsAfter(day, now))
+          .toList();
     } catch (_) {
       return null;
     }
@@ -1268,7 +1272,11 @@ class _VenueRow extends StatelessWidget {
 
   /// Free hours on the day the calendar is showing, or null while the answer
   /// is still on its way.
-  final int? freeSlots;
+  final List<TimeSlot>? freeSlots;
+
+  /// How many free hours a row names. The rest are counted, not listed:
+  /// two times and «ещё N» fit on one line beside the price.
+  static const _hoursNamed = 2;
 
   /// Whether the free hours could not be had, so the row stops waiting for
   /// them; the list above says so once for every row.
@@ -1413,9 +1421,26 @@ class _VenueRow extends StatelessWidget {
                         // jump when it does.
                         if (venue.isPublic)
                           _Tag(label: context.l10n.publicVenueTag)
+                        // The hours themselves, under «Свободно ср 9 дек»:
+                        // «8 часов» said there was time without saying
+                        // whether it was the evening the reader wanted.
+                        else if (free != null && free.isEmpty)
+                          _Tag(
+                            label: context.l10n.freeHoursToday(0),
+                            tone: _TagTone.live,
+                          )
+                        // One tag, so the row keeps one height: three
+                        // separate ones wrapped onto a second line.
                         else if (free != null)
                           _Tag(
-                            label: context.l10n.freeHoursToday(free),
+                            label: [
+                              for (final slot in free.take(_hoursNamed))
+                                slot.label,
+                              if (free.length > _hoursNamed)
+                                context.l10n.moreVenues(
+                                  free.length - _hoursNamed,
+                                ),
+                            ].join(' · '),
                             tone: _TagTone.live,
                           )
                         else if (!freeSlotsFailed)
