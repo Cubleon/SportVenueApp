@@ -36,8 +36,34 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell>
+    with SingleTickerProviderStateMixin {
   int _tab = 0;
+
+  /// Tabs opened so far. A tab is built the first time it is shown and then
+  /// kept: coming back finds the list where it was left and the map already
+  /// drawn, the way tabs behave in every other app on the phone. Tabs never
+  /// opened are not built, so the map does not load behind the home.
+  final Set<int> _opened = {0};
+
+  /// Fades the tab just opened in. One controller for the shell rather than
+  /// one per tab: a tab offstage has its tickers stopped, so a fade of its
+  /// own would never run.
+  late final AnimationController _fade = AnimationController(
+    vsync: this,
+    value: 1,
+  );
+  late final Animation<double> _fadeIn = CurvedAnimation(
+    parent: _fade,
+    curve: Curves.easeOut,
+  );
+
+  /// One scroll controller per tab, handed down as the primary one, so a
+  /// second tap on the open tab can take its list back to the top.
+  final List<ScrollController> _scrolls = List.generate(
+    4,
+    (_) => ScrollController(),
+  );
 
   /// The day the home's calendar is showing, so «Создать игру» from the tab
   /// bar opens on it.
@@ -52,13 +78,42 @@ class _MainShellState extends State<MainShell> {
   @override
   void dispose() {
     MainShell.requestedTab.removeListener(_takeRequestedTab);
+    for (final scroll in _scrolls) {
+      scroll.dispose();
+    }
+    _fade.dispose();
     super.dispose();
   }
 
   void _takeRequestedTab() {
     final wanted = MainShell.requestedTab.value;
     if (mounted && wanted != _tab) {
-      setState(() => _tab = wanted);
+      _show(wanted);
+    }
+  }
+
+  void _show(int index) {
+    setState(() {
+      _tab = index;
+      _opened.add(index);
+    });
+    _fade
+      ..duration = context.motion(const Duration(milliseconds: 120))
+      ..forward(from: 0);
+  }
+
+  /// A tap on the tab already open goes back to the top of it, as on iOS
+  /// and Android. A tab whose screen has no one list to scroll does nothing.
+  void _toTop(int index) {
+    final scroll = _scrolls[index];
+    if (!scroll.hasClients) {
+      return;
+    }
+    final duration = context.motion(const Duration(milliseconds: 300));
+    if (duration == Duration.zero) {
+      scroll.jumpTo(0);
+    } else {
+      scroll.animateTo(0, duration: duration, curve: Curves.easeOutCubic);
     }
   }
 
@@ -69,8 +124,8 @@ class _MainShellState extends State<MainShell> {
     final screens = [
       HomeScreen(
         controller: widget.controller,
-        onOpenSearch: () => setState(() => _tab = 1),
-        onOpenGames: () => setState(() => _tab = 2),
+        onOpenSearch: () => _show(1),
+        onOpenGames: () => _show(2),
         onDateChanged: (date) => _homeDate = date,
       ),
       SearchScreen(controller: widget.controller),
@@ -79,16 +134,47 @@ class _MainShellState extends State<MainShell> {
     ];
 
     return Scaffold(
-      // A tab arrives the way a screen does, not with a bare cross-fade.
-      body: RiseFadeSwitcher(
-        child: KeyedSubtree(key: ValueKey(_tab), child: screens[_tab]),
+      // Tabs are the most used control in the app, so they move the least:
+      // the new tab fades in over 120 ms with no rise, and the ones behind
+      // it are kept offstage rather than rebuilt.
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          for (final (index, screen) in screens.indexed)
+            Offstage(
+              offstage: index != _tab,
+              // A club's picture can sit on two tabs at once; only the
+              // open tab's may fly to the club's screen.
+              child: HeroMode(
+                enabled: index == _tab,
+                child: TickerMode(
+                  enabled: index == _tab,
+                  child: _opened.contains(index)
+                      ? PrimaryScrollController(
+                          controller: _scrolls[index],
+                          child: FadeTransition(
+                            opacity: index == _tab
+                                ? _fadeIn
+                                : kAlwaysCompleteAnimation,
+                            child: screen,
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
+            ),
+        ],
       ),
       extendBody: true,
       bottomNavigationBar: _BottomNav(
         selectedIndex: _tab,
         onTab: (index) {
+          if (index == _tab) {
+            _toTop(index);
+            return;
+          }
           MainShell.requestedTab.value = index;
-          setState(() => _tab = index);
+          _show(index);
         },
         // One screen for a booking and a game; it asks which at the top.
         onCreate: () => context.go(Routes.create(date: _homeDate)),
@@ -171,7 +257,7 @@ class _BottomNav extends StatelessWidget {
                       // one tab to the next.
                       AnimatedPositioned(
                         duration: context.motion(
-                          const Duration(milliseconds: 320),
+                          const Duration(milliseconds: 200),
                         ),
                         curve: Curves.easeOutCubic,
                         // Nearly the whole slot wide: at 12 short of it the
@@ -300,7 +386,7 @@ class _NavItem extends StatelessWidget {
           onTap: () => onTab(index),
           child: TweenAnimationBuilder(
             tween: Tween<double>(begin: 0, end: selected ? 1 : 0),
-            duration: context.motion(const Duration(milliseconds: 320)),
+            duration: context.motion(const Duration(milliseconds: 200)),
             curve: Curves.easeOutCubic,
             builder: (context, t, _) {
               final color = Color.lerp(

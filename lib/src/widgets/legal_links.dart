@@ -255,6 +255,7 @@ class _ConsentRowState extends State<_ConsentRow> {
               AnimatedContainer(
                 key: widget.boxKey,
                 duration: context.motion(const Duration(milliseconds: 160)),
+                curve: Curves.easeOutCubic,
                 width: 22,
                 height: 22,
                 decoration: BoxDecoration(

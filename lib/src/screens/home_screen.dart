@@ -995,6 +995,7 @@ class _CategoryTile extends StatelessWidget {
               // reads as the pitch.
               AnimatedContainer(
                 duration: context.motion(const Duration(milliseconds: 180)),
+                curve: Curves.easeOutCubic,
                 width: context.scaled(72, max: 1.3),
                 height: context.scaled(72, max: 1.3),
                 clipBehavior: Clip.antiAlias,

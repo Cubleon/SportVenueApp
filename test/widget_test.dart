@@ -110,6 +110,84 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a number typed or pasted with 8 in front keeps its digits', (
+    tester,
+  ) async {
+    _setPhoneSize(tester);
+    final auth = CallAuthFixture();
+    final controller = AppController(now: fixedNow, api: auth.client);
+    addTearDown(controller.dispose);
+    addTearDown(auth.client.close);
+    await tester.pumpWidget(SportVenueApp(controller: controller));
+    await tester.pump(const Duration(milliseconds: 2700));
+    await tester.pumpAndSettle();
+
+    final field = find.byKey(const ValueKey('phone-field'));
+    String shown() => tester.widget<TextField>(field).controller!.text;
+
+    await tester.enterText(field, '8 916 123-45-67');
+    expect(shown(), '+7 (916) 123-45-67');
+
+    await tester.enterText(field, '+7 916 123 45 67');
+    expect(shown(), '+7 (916) 123-45-67');
+
+    // Ten digits starting with 8 are a number of their own: Saint
+    // Petersburg, or a free line.
+    await tester.enterText(field, '8123456789');
+    expect(shown(), '+7 (812) 345-67-89');
+
+    // Typed one digit at a time, the 8 is dropped once the eleventh arrives.
+    await tester.enterText(field, '');
+    for (final digit in '89161234567'.split('')) {
+      await tester.enterText(field, shown() + digit);
+    }
+    expect(shown(), '+7 (916) 123-45-67');
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a tab keeps its place, and a second tap takes it to the top', (
+    tester,
+  ) async {
+    _setPhoneSize(tester);
+    final controller = AppController.demo(now: fixedNow);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(SportVenueApp(controller: controller));
+    await tester.pump(const Duration(milliseconds: 2700));
+    await tester.pumpAndSettle();
+
+    ScrollPosition home() => tester
+        .state<ScrollableState>(
+          find
+              .descendant(
+                of: find.byKey(const ValueKey('home-screen')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position;
+
+    await tester.drag(
+      find.byKey(const ValueKey('home-screen')),
+      const Offset(0, -300),
+    );
+    await tester.pumpAndSettle();
+    final scrolled = home().pixels;
+    expect(scrolled, greaterThan(0));
+
+    await tester.tap(find.byKey(const ValueKey('nav-Профиль')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('home-screen')), findsNothing);
+
+    await tester.tap(find.byKey(const ValueKey('nav-Главная')));
+    await tester.pumpAndSettle();
+    expect(home().pixels, scrolled);
+
+    await tester.tap(find.byKey(const ValueKey('nav-Главная')));
+    await tester.pumpAndSettle();
+    expect(home().pixels, 0);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('the demo build opens on the app and lets anyone back in', (
     tester,
   ) async {

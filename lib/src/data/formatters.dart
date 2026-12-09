@@ -129,11 +129,22 @@ class AppFormatters {
   static String decimal(double value) =>
       value.toStringAsFixed(1).replaceAll('.', ',');
 
+  /// The ten digits after the country code, however the number was typed.
+  ///
+  /// In Russia a number is as often written «8 916 …» as «+7 916 …», and a
+  /// pasted one may carry either. A leading 7 is the code. A leading 8 is
+  /// the code only once there are eleven digits: with ten it is part of the
+  /// number itself (812 for Saint Petersburg, 800 for free lines).
+  static String localPhoneDigits(String digits) {
+    var local = digits.startsWith('7') ? digits.substring(1) : digits;
+    if (local.length >= 11 && local.startsWith('8')) {
+      local = local.substring(1);
+    }
+    return local;
+  }
+
   static String phone(String digits) {
-    final onlyDigits = digits.replaceAll(RegExp(r'\D'), '');
-    final local = onlyDigits.startsWith('7')
-        ? onlyDigits.substring(1)
-        : onlyDigits;
+    final local = localPhoneDigits(digits.replaceAll(RegExp(r'\D'), ''));
     final padded = local.padRight(10, '0');
     return '+7 (${padded.substring(0, 3)}) ${padded.substring(3, 6)}-${padded.substring(6, 8)}-${padded.substring(8, 10)}';
   }

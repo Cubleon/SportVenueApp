@@ -1209,12 +1209,16 @@ class _SharesCard extends StatelessWidget {
                   const SizedBox(width: 10),
                   // The mark carries the state too: paid and not paid must
                   // not differ by colour alone.
-                  Icon(
-                    share.isPaid ? AppIcons.checkCircle : AppIcons.clock,
+                  // Turns into the tick when the share is paid, with one
+                  // beat, since the payment usually lands while the
+                  // organiser is looking at something else.
+                  IconSwap(
+                    icon: share.isPaid ? AppIcons.checkCircle : AppIcons.clock,
                     size: 18,
                     color: share.isPaid
                         ? context.colors.success
                         : context.colors.muted,
+                    pulse: share.isPaid,
                   ),
                   const SizedBox(width: 6),
                   Text(

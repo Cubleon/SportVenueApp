@@ -183,6 +183,7 @@ class _SportCard extends StatelessWidget {
       button: true,
       child: AnimatedScale(
         duration: context.motion(const Duration(milliseconds: 160)),
+        curve: Curves.easeOutCubic,
         scale: selected ? 0.985 : 1,
         child: Material(
           color: Colors.transparent,
@@ -191,6 +192,7 @@ class _SportCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             child: AnimatedContainer(
               duration: context.motion(const Duration(milliseconds: 180)),
+              curve: Curves.easeOutCubic,
               // The outline is drawn over the picture, so the picture runs
               // to the tile's rounded edge with no gap behind the line.
               foregroundDecoration: BoxDecoration(
