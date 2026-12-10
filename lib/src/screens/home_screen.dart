@@ -70,18 +70,29 @@ class _HomeScreenState extends State<HomeScreen> {
   /// it wherever the booking was made — the club list, the map, the tab bar.
   int _bookingsSeen = 0;
 
+  /// The clubs the free hours were last counted for. After a failed start
+  /// «Повторить» brings the clubs in, and their rows waited for ever: the
+  /// hours were only asked for again when a booking was added.
+  String _venuesSeen = '';
+
+  String _venueKey() =>
+      widget.controller.venues.map((venue) => venue.id).join(',');
+
   @override
   void initState() {
     super.initState();
     _bookingsSeen = widget.controller.bookings.length;
+    _venuesSeen = _venueKey();
     widget.controller.addListener(_watchBookings);
     _loadSlots();
   }
 
   void _watchBookings() {
     final now = widget.controller.bookings.length;
-    if (now != _bookingsSeen) {
+    final venues = _venueKey();
+    if (now != _bookingsSeen || venues != _venuesSeen) {
       _bookingsSeen = now;
+      _venuesSeen = venues;
       _loadSlots();
     }
   }
@@ -750,9 +761,11 @@ class _SkyDateCard extends StatelessWidget {
           width: context.scaled(64, max: 1.3),
           decoration: BoxDecoration(
             // White in both themes: a dark card on the blue read as a hole.
+            // 0.10, not 0.16: the white weekday on the lighter tile was
+            // 4.1:1, under the 4.5 small type needs.
             color: selected
                 ? Colors.white
-                : Colors.white.withValues(alpha: 0.16),
+                : Colors.white.withValues(alpha: 0.10),
             borderRadius: BorderRadius.circular(22),
             border: Border.all(
               color: selected
@@ -770,9 +783,8 @@ class _SkyDateCard extends StatelessWidget {
                     : AppFormatters.weekdayShort(date),
                 maxLines: 1,
                 style: context.text.labelSmall?.copyWith(
-                  color: selected
-                      ? colors.skyTop.withValues(alpha: 0.7)
-                      : Colors.white,
+                  // Full skyTop: at 0.7 «сегодня» was 3.9:1 on white.
+                  color: selected ? colors.skyTop : Colors.white,
                 ),
               ),
               const SizedBox(height: 2),
@@ -1033,11 +1045,12 @@ class _CategoryTile extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                // The chosen sport's name in ink: in its own colour it was
+                // 2.4 to 3.7:1 in the dark theme. The ring above keeps the
+                // sport's colour.
                 style: context.text.labelSmall?.copyWith(
                   color: selected
-                      ? (id == null
-                            ? colors.accent
-                            : AppTheme.sportGround(id).last)
+                      ? (id == null ? colors.accent : colors.ink)
                       : colors.muted,
                 ),
               ),

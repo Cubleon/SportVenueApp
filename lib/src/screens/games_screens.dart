@@ -99,7 +99,19 @@ class _GamesScreenState extends State<GamesScreen> {
                   onChanged: (id) => setState(() => _timeFilter = id),
                 ),
               ),
-              if (games.isEmpty)
+              if (games.isEmpty && widget.controller.loadFailed)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                    child: RetryNotice(
+                      key: const ValueKey('games-load-failed'),
+                      message: context.l10n.loadFailed,
+                      onRetry: () =>
+                          refreshAndReport(context, widget.controller),
+                    ),
+                  ),
+                )
+              else if (games.isEmpty)
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
@@ -263,7 +275,12 @@ class MiniGameCard extends StatelessWidget {
                               background: game.readerPlays
                                   ? context.colors.success
                                   : Colors.black.withValues(alpha: 0.5),
-                              foreground: Colors.white,
+                              // White on the dark theme's light green was
+                              // 2.1:1; onAccent is white in the light theme
+                              // and near-black in the dark one.
+                              foreground: game.readerPlays
+                                  ? context.colors.onAccent
+                                  : Colors.white,
                             ),
                           ),
                         ],
@@ -305,25 +322,29 @@ class MiniGameCard extends StatelessWidget {
                   const SizedBox(height: 14),
                   Row(
                     children: [
-                      Flexible(
-                        child: _AvatarStack(
-                          participants: game.players,
-                          capacity: game.capacity,
+                      // The avatars get all the room the price leaves. The
+                      // price used to sit in an Expanded that claimed half
+                      // the row, and six places' avatars were shrunk to
+                      // about 20 px to fit the other half.
+                      Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: _AvatarStack(
+                            participants: game.players,
+                            capacity: game.capacity,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          AppFormatters.money(game.pricePerPerson),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.end,
-                          // 20, not 24: at the larger size the price was the
-                          // first thing the eye landed on, before the time.
-                          style: AppTheme.numeric(
-                            context.text.titleLarge,
-                          ).copyWith(color: colors.ink),
-                        ),
+                      Text(
+                        AppFormatters.money(game.pricePerPerson),
+                        maxLines: 1,
+                        textAlign: TextAlign.end,
+                        // 20, not 24: at the larger size the price was the
+                        // first thing the eye landed on, before the time.
+                        style: AppTheme.numeric(
+                          context.text.titleLarge,
+                        ).copyWith(color: colors.ink),
                       ),
                     ],
                   ),
@@ -692,9 +713,9 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     }
     final inGame = game.readerPlays;
     if (game.readerRequested) {
-      // Waiting for the organiser: nothing to pay yet, only a way to
-      // take the request back — and, above it, what happens now, above the way out: the request is with the
-      // organiser, and nothing is owed until it is accepted.
+      // Waiting for the organiser: nothing to pay yet, only a way to take
+      // the request back, and above it what happens now: the request is
+      // with the organiser, and nothing is owed until it is accepted.
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -757,6 +778,24 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
               ),
             ),
           ),
+          // What a request costs, said before it is sent: it used to appear
+          // only once the button had been pressed.
+          if (game.type == GameType.approval && !game.isFull)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                paidGame
+                    ? l10n.requestBeforePaid(
+                        AppFormatters.money(game.pricePerPerson),
+                      )
+                    : l10n.requestBeforeFree,
+                key: const ValueKey('detail-request-terms'),
+                textAlign: TextAlign.center,
+                style: context.text.bodySmall?.copyWith(
+                  color: context.colors.muted,
+                ),
+              ),
+            ),
           join,
         ],
       );

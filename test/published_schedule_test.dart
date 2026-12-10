@@ -104,7 +104,7 @@ void main() {
           _ => <Map<String, dynamic>>[],
         };
       });
-      final controller = AppController(api: api);
+      final controller = AppController(api: api, now: DateTime(2026, 10, 17));
       addTearDown(controller.dispose);
       addTearDown(api.close);
       var duration = 60;
@@ -165,6 +165,38 @@ void main() {
     },
   );
 
+  testWidgets('hours that have already started today cannot be picked', (
+    tester,
+  ) async {
+    final api = _api((request) async => [_slot(15, 0), _slot(16, 0)]);
+    // 18:30 in Moscow: the 18:00 start (15:00 UTC) has gone, 19:00 has not.
+    final controller = AppController(
+      api: api,
+      now: DateTime(2026, 10, 18, 18, 30),
+    );
+    addTearDown(controller.dispose);
+    addTearDown(api.close);
+    await tester.pumpWidget(
+      _app(
+        VenueSlotPicker(
+          controller: controller,
+          venue: _venue,
+          date: DateTime(2026, 10, 18),
+          durationMinutes: 60,
+          selectedHour: null,
+          onHourChanged: (_) {},
+          onReadyChanged: (_) {},
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final tiles = {
+      for (final tile in tester.widgetList<TimeTile>(find.byType(TimeTile)))
+        tile.label: tile.available,
+    };
+    expect(tiles, {'18:00': false, '19:00': true});
+  });
+
   testWidgets('late availability cannot overwrite a newer duration request', (
     tester,
   ) async {
@@ -177,7 +209,7 @@ void main() {
       responses[duration] = response;
       return response.future;
     });
-    final controller = AppController(api: api);
+    final controller = AppController(api: api, now: DateTime(2026, 10, 17));
     addTearDown(controller.dispose);
     addTearDown(api.close);
     var duration = 60;
@@ -225,7 +257,7 @@ void main() {
         {..._slot(15, 30), 'price': 1700},
       ],
     );
-    final controller = AppController(api: api);
+    final controller = AppController(api: api, now: DateTime(2026, 10, 17));
     addTearDown(controller.dispose);
     addTearDown(api.close);
     await tester.pumpWidget(
@@ -263,7 +295,8 @@ void main() {
         {..._slot(15, 30), 'price': 1700},
       ],
     );
-    final controller = AppController(api: api)..venues = [_venue];
+    final controller = AppController(api: api, now: DateTime(2026, 10, 17))
+      ..venues = [_venue];
     addTearDown(controller.dispose);
     addTearDown(api.close);
     await tester.pumpWidget(
