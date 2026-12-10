@@ -278,9 +278,12 @@ void main() {
       expect(find.textContaining('Напоминание скопировано'), findsOneWidget);
     });
 
-    testWidgets('the search on the home clears in one tap', (tester) async {
+    Future<void> pumpHome(
+      WidgetTester tester,
+      AppController app, {
+      VoidCallback? onOpenSearch,
+    }) async {
       phone(tester);
-      final app = controller();
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light(),
@@ -289,22 +292,86 @@ void main() {
           home: Scaffold(
             body: HomeScreen(
               controller: app,
-              onOpenSearch: () {},
+              onOpenSearch: onOpenSearch ?? () {},
               onOpenGames: () {},
             ),
           ),
         ),
       );
       await tester.pumpAndSettle();
+    }
 
-      expect(find.byKey(const ValueKey('home-search-clear')), findsNothing);
-      await tester.enterText(find.byType(TextField).first, 'лужники');
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('home-search-clear')));
+    testWidgets('paying in full shows no share beside the total', (
+      tester,
+    ) async {
+      final app = controller();
+      final draft = BookingDraft(
+        venue: app.venues.first,
+        date: tomorrow,
+        durationMinutes: 60,
+        startHour: 19,
+        players: 4,
+        mode: PaymentMode.full,
+      );
+      Future<void> pumpSummary(BookingDraft draft) async {
+        phone(tester);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.light(),
+            localizationsDelegates: L.localizationsDelegates,
+            supportedLocales: L.supportedLocales,
+            home: Scaffold(body: BookingSummaryRows(draft: draft)),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      // The button charges the whole sum, so a quarter of it labelled
+      // «Ваша доля» read as a wrong price.
+      await pumpSummary(draft);
+      expect(find.text('Ваша доля'), findsNothing);
+      expect(find.text('Итого'), findsOneWidget);
+
+      await pumpSummary(draft.copyWith(mode: PaymentMode.split));
+      expect(find.text('Ваша доля'), findsOneWidget);
+    });
+
+    testWidgets('the search on the home opens the search tab', (tester) async {
+      var opened = 0;
+      await pumpHome(tester, controller(), onOpenSearch: () => opened++);
+
+      // One search in the app: the home field is the way into it, not a
+      // second one that filters the list below.
+      expect(find.byType(TextField), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('home-search')));
       await tester.pumpAndSettle();
 
-      expect(find.text('лужники'), findsNothing);
-      expect(find.byKey(const ValueKey('home-search-clear')), findsNothing);
+      expect(opened, 1);
+    });
+
+    testWidgets('the nearest booking sits at the top of the home', (
+      tester,
+    ) async {
+      final app = controller()..bookings = [];
+      await pumpHome(tester, app);
+      expect(find.byKey(const ValueKey('home-nearest-booking')), findsNothing);
+
+      final draft = BookingDraft(
+        venue: app.venues.first,
+        date: tomorrow,
+        durationMinutes: 60,
+        startHour: 19,
+        players: 4,
+        mode: PaymentMode.full,
+      );
+      await app.addBooking(draft);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('home-nearest-booking')),
+        findsOneWidget,
+      );
+      expect(find.text('Ближайшая бронь'), findsOneWidget);
     });
 
     testWidgets('no clubs at all is not blamed on a filter', (tester) async {

@@ -1,9 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../l10n/l10n.dart';
 import 'data/app_controller.dart';
@@ -1022,6 +1024,41 @@ Future<void> copyLink(BuildContext context, String location) async {
   showAppSnack(context, context.l10n.linkCopied, tone: SnackTone.done);
 }
 
+/// Hands a link to the phone's own «Поделиться» menu, so it goes straight
+/// into a chat instead of the clipboard and back out again. The web, and a
+/// phone where the menu will not open, copy the link as before.
+///
+/// Returns whether the link was copied, for the buttons that then show a
+/// tick: after the system menu there is nothing to confirm.
+Future<bool> shareOrCopyLink(BuildContext context, String location) async {
+  final phone =
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.android);
+  if (phone) {
+    // On an iPad the menu is a popover and has to point at something: the
+    // button that was pressed.
+    final box = context.findRenderObject();
+    final origin = box is RenderBox && box.hasSize
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          uri: Uri.parse(shareLink(location)),
+          sharePositionOrigin: origin,
+        ),
+      );
+      return false;
+    } catch (_) {
+      // No menu to open (tests, an unusual build): fall through and copy.
+    }
+  }
+  if (!context.mounted) return false;
+  await copyLink(context, location);
+  return true;
+}
+
 /// How long a copy button says «Скопировано» before going back.
 const _copiedFor = Duration(milliseconds: 1600);
 
@@ -1049,8 +1086,8 @@ class _ShareLinkButtonState extends State<ShareLinkButton> {
   bool _copied = false;
 
   Future<void> _copy() async {
-    await copyLink(context, widget.location);
-    if (!mounted) return;
+    final copied = await shareOrCopyLink(context, widget.location);
+    if (!mounted || !copied) return;
     setState(() => _copied = true);
     _reset?.cancel();
     _reset = Timer(_copiedFor, () {
@@ -1104,8 +1141,8 @@ class _CopyLinkButtonState extends State<CopyLinkButton> {
   bool _copied = false;
 
   Future<void> _copy() async {
-    await copyLink(context, widget.location);
-    if (!mounted) return;
+    final copied = await shareOrCopyLink(context, widget.location);
+    if (!mounted || !copied) return;
     setState(() => _copied = true);
     _reset?.cancel();
     _reset = Timer(_copiedFor, () {

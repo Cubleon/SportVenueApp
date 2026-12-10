@@ -49,6 +49,10 @@ class _SearchScreenState extends State<SearchScreen> {
   static const _sheetOpen = 0.55;
   static const _sheetFull = 0.92;
 
+  /// Where the middle rest really is: [_sheetOpen] moved up to the edge of
+  /// the last whole row, so the sheet never stops halfway through a club.
+  double _sheetRest = _sheetOpen;
+
   VenueFilters _filters = VenueFilters.none;
 
   /// The map draws from tiles on the network and says nothing when they do
@@ -394,6 +398,8 @@ class _SearchScreenState extends State<SearchScreen> {
                       _ResultsSheet(
                         controller: widget.controller,
                         sheetController: _sheetController,
+                        rest: _sheetRest,
+                        onRest: (rest) => setState(() => _sheetRest = rest),
                         venues: venues,
                         nearby: nearby,
                         inView: inView,
@@ -428,9 +434,9 @@ class _SearchScreenState extends State<SearchScreen> {
 
   void _selectVenue(Venue venue) {
     setState(() => _selectedVenue = venue);
-    if (_sheetController.isAttached && _sheetController.size < _sheetOpen) {
+    if (_sheetController.isAttached && _sheetController.size < _sheetRest) {
       _sheetController.animateTo(
-        _sheetOpen,
+        _sheetRest,
         duration: context.motion(const Duration(milliseconds: 260)),
         curve: Curves.easeOutCubic,
       );
@@ -655,10 +661,12 @@ extension _VenueMapPoint on Venue {
 ///
 /// It rests low enough to leave the map readable, and every club is one
 /// scroll away rather than one lucky tap on a pin.
-class _ResultsSheet extends StatelessWidget {
+class _ResultsSheet extends StatefulWidget {
   const _ResultsSheet({
     required this.controller,
     required this.sheetController,
+    required this.rest,
+    required this.onRest,
     required this.venues,
     required this.nearby,
     required this.inView,
@@ -675,6 +683,10 @@ class _ResultsSheet extends StatelessWidget {
 
   final AppController controller;
   final DraggableScrollableController sheetController;
+
+  /// The middle rest, as a share of the height, and how to move it.
+  final double rest;
+  final ValueChanged<double> onRest;
   final List<Venue> venues;
 
   /// Free courts in view, nearest first, and how many are in view in all.
@@ -687,20 +699,83 @@ class _ResultsSheet extends StatelessWidget {
   final VoidCallback onReset;
 
   @override
+  State<_ResultsSheet> createState() => _ResultsSheetState();
+}
+
+class _ResultsSheetState extends State<_ResultsSheet> {
+  final _sheetKey = GlobalKey();
+
+  /// One key per listed row, so the rest can be lined up with their edges.
+  final _rowKeys = <String, GlobalKey>{};
+  ScrollController? _scroll;
+
+  GlobalKey _rowKey(String id) => _rowKeys.putIfAbsent(id, GlobalKey.new);
+
+  /// A fixed share of the height stopped the sheet wherever it fell, and on
+  /// a phone that was through the middle of the second club, its free hours
+  /// under the edge. The rest is moved to the nearer edge of the row the
+  /// line crosses, and never above the bottom of the first row.
+  void _fitRest() {
+    if (!mounted || !widget.sheetController.isAttached) return;
+    final scroll = _scroll;
+    // Rows are measured from the top of the list, so only while it is there.
+    if (scroll == null || !scroll.hasClients || scroll.offset > 0) return;
+    final sheet = _sheetKey.currentContext?.findRenderObject();
+    if (sheet is! RenderBox || !sheet.hasSize) return;
+    final line = widget.sheetController.sizeToPixels(
+      _SearchScreenState._sheetOpen,
+    );
+    double? firstBottom;
+    double? edge;
+    for (final key in _rowKeys.values) {
+      final box = key.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.attached || !box.hasSize) continue;
+      final top = box.localToGlobal(Offset.zero, ancestor: sheet).dy;
+      final bottom = top + box.size.height;
+      if (firstBottom == null || bottom < firstBottom) firstBottom = bottom;
+      // Whichever edge of the crossed row is nearer: most of a club shown
+      // is better shown whole, a sliver of one better left for the scroll.
+      if (top < line && bottom > line) {
+        edge = line - top > bottom - line ? bottom : top;
+      }
+    }
+    if (edge == null || firstBottom == null) return;
+    final pixels = math.max(edge, firstBottom);
+    final rest = widget.sheetController
+        .pixelsToSize(pixels)
+        .clamp(
+          _SearchScreenState._sheetPeek + 0.05,
+          _SearchScreenState._sheetFull - 0.05,
+        );
+    if ((rest - widget.rest).abs() < 0.002) return;
+    final resting = (widget.sheetController.size - widget.rest).abs() < 0.01;
+    widget.onRest(rest);
+    if (resting) widget.sheetController.jumpTo(rest);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final controller = widget.controller;
+    final venues = widget.venues;
+    final nearby = widget.nearby;
+    final selected = widget.selected;
+    final query = widget.query;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _fitRest());
     return DraggableScrollableSheet(
-      controller: sheetController,
+      controller: widget.sheetController,
       initialChildSize: _SearchScreenState._sheetOpen,
       minChildSize: _SearchScreenState._sheetPeek,
       maxChildSize: _SearchScreenState._sheetFull,
       snap: true,
-      snapSizes: const [
+      snapSizes: [
         _SearchScreenState._sheetPeek,
-        _SearchScreenState._sheetOpen,
+        widget.rest,
         _SearchScreenState._sheetFull,
       ],
       builder: (context, scrollController) {
+        _scroll = scrollController;
         return DecoratedBox(
+          key: _sheetKey,
           decoration: BoxDecoration(
             color: context.colors.surface,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
@@ -757,20 +832,21 @@ class _ResultsSheet extends StatelessWidget {
                       ? context.l10n.noVenuesForSportHint
                       : context.l10n.nothingFoundFor(query),
                   actionLabel: context.l10n.resetSearch,
-                  onAction: onReset,
+                  onAction: widget.onReset,
                 )
               else
                 for (final venue in venues)
                   Padding(
+                    key: _rowKey('club-${venue.id}'),
                     padding: const EdgeInsets.only(bottom: 8),
                     child: VenueRow(
                       key: ValueKey('search-result-${venue.id}'),
                       venue: venue,
-                      sport: sportOf(venue),
+                      sport: widget.sportOf(venue),
                       selected: selected?.id == venue.id,
                       color: context.colors.bgAlt,
-                      freeHours: free[venue.id],
-                      onTap: () => onPick(venue),
+                      freeHours: widget.free[venue.id],
+                      onTap: () => widget.onPick(venue),
                     ),
                   ),
               if (nearby.isNotEmpty) ...[
@@ -778,7 +854,7 @@ class _ResultsSheet extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   child: Text(
-                    context.l10n.openPlacesInView(inView),
+                    context.l10n.openPlacesInView(widget.inView),
                     key: const ValueKey('search-open-places'),
                     style: context.text.titleSmall,
                   ),
@@ -786,17 +862,18 @@ class _ResultsSheet extends StatelessWidget {
                 const SizedBox(height: 10),
                 for (final place in nearby)
                   Padding(
+                    key: _rowKey('place-${place.id}'),
                     padding: const EdgeInsets.only(bottom: 8),
                     child: VenueRow(
                       key: ValueKey('search-place-${place.id}'),
                       venue: place,
-                      sport: sportOf(place),
+                      sport: widget.sportOf(place),
                       selected: selected?.id == place.id,
                       color: context.colors.bgAlt,
-                      onTap: () => onPick(place),
+                      onTap: () => widget.onPick(place),
                     ),
                   ),
-                if (inView > nearby.length)
+                if (widget.inView > nearby.length)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
                     child: Text(
