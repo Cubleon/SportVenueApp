@@ -434,8 +434,23 @@ class InfoBlock extends StatelessWidget {
       color: context.colors.surfaceRaised,
       borderRadius: BorderRadius.circular(AppTheme.radius - BlockCard.inset),
     ),
-    child: Padding(padding: padding, child: child),
+    child: Padding(
+      padding: padding,
+      child: _InsideBlock(child: child),
+    ),
   );
+
+  /// Whether [context] is inside a block: rows there set their labels in
+  /// the accent, so the column of names reads apart from the values.
+  static bool contains(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_InsideBlock>() != null;
+}
+
+class _InsideBlock extends InheritedWidget {
+  const _InsideBlock({required super.child});
+
+  @override
+  bool updateShouldNotify(_InsideBlock oldWidget) => false;
 }
 
 class AppCard extends StatefulWidget {
@@ -925,7 +940,9 @@ class SummaryRow extends StatelessWidget {
               child: Text(
                 label,
                 style: context.text.bodySmall?.copyWith(
-                  color: context.colors.muted,
+                  color: InfoBlock.contains(context)
+                      ? context.colors.accent
+                      : context.colors.muted,
                   fontWeight: FontWeight.w600,
                 ),
               ),

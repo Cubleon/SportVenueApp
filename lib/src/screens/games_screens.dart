@@ -490,15 +490,14 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                                       letterSpacing: -0.2,
                                     ),
                                   ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    current.venue.address,
+                                    style: context.text.bodyMedium?.copyWith(
+                                      color: context.colors.muted,
+                                    ),
+                                  ),
                                 ],
-                              ),
-                            ),
-                            InfoBlock(
-                              child: Text(
-                                current.venue.address,
-                                style: context.text.bodyMedium?.copyWith(
-                                  color: context.colors.ink,
-                                ),
                               ),
                             ),
                             InfoBlock(

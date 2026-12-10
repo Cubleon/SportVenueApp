@@ -132,7 +132,7 @@ class _VenueScreenState extends State<VenueScreen> {
                     height: context.scaled(120, max: 1.2),
                   ),
                   const SizedBox(height: 18),
-                  // One fact per block, as the owner asked: the name, the
+                  // One fact per block, as the owner asked: the name with its
                   // address, the sports, what the club has, the numbers.
                   BlockCard(
                     blocks: [
@@ -144,19 +144,18 @@ class _VenueScreenState extends State<VenueScreen> {
                               venue.name.capitalized,
                               style: context.text.headlineSmall,
                             ),
+                            const SizedBox(height: 6),
+                            Text(
+                              venue.address,
+                              style: context.text.bodyMedium?.copyWith(
+                                color: colors.muted,
+                              ),
+                            ),
                             if (kShowClubRatings && !venue.isPublic) ...[
                               const SizedBox(height: 10),
                               _RatingRow(venue: venue),
                             ],
                           ],
-                        ),
-                      ),
-                      InfoBlock(
-                        child: Text(
-                          venue.address,
-                          style: context.text.bodyMedium?.copyWith(
-                            color: colors.ink,
-                          ),
                         ),
                       ),
                       // No free-text description: the owner asked for the
