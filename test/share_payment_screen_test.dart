@@ -227,8 +227,12 @@ void main() {
     await tester.pump();
 
     expect(copied, booking.myShare!.code);
-    expect(find.text('Код скопирован'), findsOneWidget);
+    // Confirmed on the button itself, then the button is back as it was.
+    expect(find.text('Скопировано'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1700));
     await tester.pumpAndSettle();
+    expect(find.text('Скопировано'), findsNothing);
+    expect(find.text('Скопировать'), findsOneWidget);
   });
 
   testWidgets('a transfer not found asks again, with the admin\'s note', (
@@ -268,6 +272,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('pay-paid')), findsOneWidget);
+    // What the reader came back for leads: «paid» above the sum.
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('pay-paid'))).dy,
+      lessThan(tester.getTopLeft(find.byKey(const ValueKey('pay-amount'))).dy),
+    );
     expect(find.byKey(const ValueKey('pay-qr')), findsNothing);
     expect(find.byKey(const ValueKey('claim-paid')), findsNothing);
   });
