@@ -388,6 +388,56 @@ class _TapTargetState extends State<TapTarget> {
   }
 }
 
+/// A card made of separate blocks with a small gap between them: one fact
+/// per block, so the name, the address and the details each read on their
+/// own instead of running together on one white sheet.
+class BlockCard extends StatelessWidget {
+  const BlockCard({super.key, required this.blocks, this.onTap});
+
+  final List<Widget> blocks;
+  final VoidCallback? onTap;
+
+  static const gap = 4.0;
+  static const inset = 6.0;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    padding: const EdgeInsets.all(inset),
+    onTap: onTap,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (index, block) in blocks.indexed) ...[
+          if (index > 0) const SizedBox(height: gap),
+          block,
+        ],
+      ],
+    ),
+  );
+}
+
+/// One block of a [BlockCard]: a tinted panel whose corners follow the
+/// card's, less the card's inset.
+class InfoBlock extends StatelessWidget {
+  const InfoBlock({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: context.colors.surfaceRaised,
+      borderRadius: BorderRadius.circular(AppTheme.radius - BlockCard.inset),
+    ),
+    child: Padding(padding: padding, child: child),
+  );
+}
+
 class AppCard extends StatefulWidget {
   const AppCard({
     super.key,

@@ -372,28 +372,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(AppTheme.radius),
-                        child: ColoredBox(
-                          color: colors.surface,
-                          child: Column(
-                            children: [
-                              for (final (index, venue) in venues.indexed)
-                                _VenueRow(
-                                  venue: venue,
-                                  sportId: _sportOf(venue),
-                                  freeSlots: _freeSlots[venue.id],
-                                  freeSlotsFailed: _slotsFailed.contains(
-                                    venue.id,
-                                  ),
-                                  divided: index > 0,
-                                  onTap: () => context.go(
-                                    Routes.venue(venue.id, date: _date),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
+                      child: Column(
+                        children: [
+                          for (final (index, venue) in venues.indexed) ...[
+                            if (index > 0) const SizedBox(height: 10),
+                            _VenueRow(
+                              venue: venue,
+                              sportId: _sportOf(venue),
+                              freeSlots: _freeSlots[venue.id],
+                              freeSlotsFailed: _slotsFailed.contains(venue.id),
+                              onTap: () => context.go(
+                                Routes.venue(venue.id, date: _date),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ),
@@ -1252,7 +1245,6 @@ class _VenueRow extends StatelessWidget {
     required this.venue,
     required this.sportId,
     required this.onTap,
-    required this.divided,
     this.freeSlots,
     this.freeSlotsFailed = false,
   });
@@ -1260,10 +1252,6 @@ class _VenueRow extends StatelessWidget {
   final Venue venue;
   final String sportId;
   final VoidCallback onTap;
-
-  /// Every row but the first carries a hairline. A list held together by one
-  /// surface reads denser than the same rows as separate cards.
-  final bool divided;
 
   /// Free hours on the day the calendar is showing, or null while the answer
   /// is still on its way.
@@ -1352,101 +1340,82 @@ class _VenueRow extends StatelessWidget {
       ],
     );
 
+    // Tags for the third block: what is free on the chosen day. Until it
+    // lands it holds its own space, so the card does not jump when it does.
+    final Widget? tag = venue.isPublic
+        ? _Tag(label: context.l10n.publicVenueTag)
+        : free != null
+        ? _Tag(label: freeHoursLabel(context, free), tone: _TagTone.live)
+        : !freeSlotsFailed
+        ? const Skeleton.line(width: 96, height: 18, radius: 6)
+        : null;
+
+    // One fact per block, as the owner asked: the club, its address, what
+    // is free.
     return Semantics(
       button: true,
-      child: InkWell(
+      child: BlockCard(
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-          decoration: BoxDecoration(
-            border: divided
-                ? Border(top: BorderSide(color: colors.border))
-                : null,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Hero(
-                tag: venueHeroTag(venue),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: SizedBox(
-                    width: context.scaled(56, max: 1.2),
-                    height: context.scaled(56, max: 1.2),
-                    child: SportSurface(sportId: sportId),
+        blocks: [
+          InfoBlock(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              children: [
+                Hero(
+                  tag: venueHeroTag(venue),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: SizedBox(
+                      width: context.scaled(44, max: 1.2),
+                      height: context.scaled(44, max: 1.2),
+                      child: SportSurface(sportId: sportId),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      venue.name.capitalized,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.titleSmall,
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      // Always the distance, because the column exists to
-                      // be compared down: «8.4 км» against «29 мин пешком»
-                      // is not a comparison anyone can make in their head.
-                      // Walking time, where it is plausible, is a tag below.
-                      venue.address,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.labelSmall?.copyWith(
-                        color: colors.muted,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        venue.name.capitalized,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.titleSmall,
                       ),
-                    ),
-                    const SizedBox(height: 7),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        // What is free today comes first: it is the one fact
-                        // that changes with the calendar above. Until it
-                        // lands it holds its own space, so the row does not
-                        // jump when it does.
-                        if (venue.isPublic)
-                          _Tag(label: context.l10n.publicVenueTag)
-                        // The hours themselves, under «Свободно ср 9 дек»:
-                        // «8 часов» said there was time without saying
-                        // whether it was the evening the reader wanted.
-                        // One tag, so the row keeps one height.
-                        else if (free != null)
-                          _Tag(
-                            label: freeHoursLabel(context, free),
-                            tone: _TagTone.live,
-                          )
-                        else if (!freeSlotsFailed)
-                          const Skeleton.line(width: 96, height: 18, radius: 6),
-                        // The free hours only. A second tag wrapped under the
-                        // first on most rows, so cards came out of different
-                        // heights; what the club has is on its own screen.
-                      ],
-                    ),
-                    if (!roomy) ...[const SizedBox(height: 8), price],
-                  ],
-                ),
-              ),
-              if (roomy) ...[
-                const SizedBox(width: 10),
-                // Capped rather than flexible: a flexible column would split
-                // the row evenly with the name and clip it at the default
-                // text size, which is not where the pressure is.
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: context.scaled(98, max: 1.5),
+                      if (!roomy) ...[const SizedBox(height: 4), price],
+                    ],
                   ),
-                  child: price,
                 ),
+                if (roomy) ...[
+                  const SizedBox(width: 10),
+                  // Capped rather than flexible: a flexible column would
+                  // split the row evenly with the name and clip it.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: context.scaled(98, max: 1.5),
+                    ),
+                    child: price,
+                  ),
+                  const SizedBox(width: 6),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
+          InfoBlock(
+            child: Text(
+              venue.address,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.bodyMedium?.copyWith(color: colors.ink),
+            ),
+          ),
+          if (tag != null)
+            InfoBlock(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Align(alignment: Alignment.centerLeft, child: tag),
+            ),
+        ],
       ),
     );
   }

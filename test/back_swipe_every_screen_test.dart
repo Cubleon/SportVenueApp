@@ -114,6 +114,11 @@ void main() {
     );
     await tester.pumpAndSettle();
     final organiser = find.text('Максим Орлов');
+    // The game screen's bottom bar can cover the organiser's card (a
+    // request game says its terms above the button): scroll it into view
+    // first, as a person would.
+    await tester.ensureVisible(organiser.first);
+    await tester.pumpAndSettle();
     await tester.tap(organiser.first);
     await tester.pumpAndSettle();
     final player = ModalRoute.of(tester.element(organiser.last))!;
