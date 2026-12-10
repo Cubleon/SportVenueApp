@@ -704,7 +704,7 @@ class _HeaderPill extends StatelessWidget {
                           '${controller.unreadNotifications}',
                           style: context.text.labelSmall?.copyWith(
                             color: colors.onAccent,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w600,
                             height: 1,
                           ),
                         ),
@@ -784,7 +784,6 @@ class _SkyDateCard extends StatelessWidget {
                 '${date.day}',
                 style: context.text.titleLarge?.copyWith(
                   color: selected ? colors.skyTop : Colors.white,
-                  letterSpacing: -0.8,
                   height: 1.1,
                 ),
               ),

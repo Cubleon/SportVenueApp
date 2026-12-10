@@ -266,7 +266,7 @@ Future<String?> _askReason(BuildContext context) {
               Text(
                 l10n.adminRejectTitle,
                 style: sheetContext.text.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               const SizedBox(height: 8),
@@ -389,7 +389,7 @@ class _QueueCard extends StatelessWidget {
               l10n.adminDeadline(AppFormatters.moment(item.deadlineAt)),
               style: muted?.copyWith(
                 color: urgent ? colors.danger : colors.muted,
-                fontWeight: urgent ? FontWeight.w700 : null,
+                fontWeight: urgent ? FontWeight.w600 : null,
               ),
             ),
           if (claimed != null)
