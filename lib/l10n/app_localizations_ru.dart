@@ -1226,9 +1226,6 @@ class LRu extends L {
   String get payCopyCode => 'Скопировать';
 
   @override
-  String get payCodeCopied => 'Код скопирован';
-
-  @override
   String get payViaBank => 'Оплатить через банк';
 
   @override
