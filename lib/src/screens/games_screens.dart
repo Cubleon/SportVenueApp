@@ -362,7 +362,7 @@ class _Marker extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         style: context.text.labelSmall?.copyWith(
           color: foreground,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w800,
         ),
       ),
     );
@@ -483,7 +483,9 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                               const SizedBox(height: 12),
                               Text(
                                 current.venue.name.capitalized,
-                                style: context.text.titleLarge?.copyWith(),
+                                style: context.text.titleLarge?.copyWith(
+                                  letterSpacing: -0.2,
+                                ),
                               ),
                               const SizedBox(height: 6),
                               Text(
@@ -1181,7 +1183,7 @@ class _Avatar extends StatelessWidget {
             color: participant.isCurrentUser
                 ? context.colors.onAccent
                 : context.colors.accent,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w800,
             fontSize: size * 0.42,
           ),
         ),

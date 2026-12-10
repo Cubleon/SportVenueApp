@@ -227,9 +227,9 @@ class AppTheme {
   /// in the first second of a cold start — no font arrives over a network.
   ///
   /// Manrope is semi-condensed, which buys width back on a screen full of
-  /// club names. Nothing goes above SemiBold: at 800 with tight tracking the
-  /// titles read as a template rather than as this app. The copy here is cut
-  /// from the OFL variable font into the weights the app uses; the licence sits beside it in
+  /// club names, and its heavy weights are hard enough that a title set in
+  /// them reads as a poster. The copy here is cut from the OFL variable font
+  /// into the five weights the app uses; the licence sits beside it in
   /// `assets/fonts/Manrope-OFL.txt`.
   static const fontFamily = 'Manrope';
 
@@ -251,15 +251,15 @@ class AppTheme {
   /// it read this through [ScaledMetricsX.bottomBarInset].
   static const tabBarHeight = 64.0;
 
-  /// The largest name on a screen, at SemiBold with only a slight pull on
-  /// the tracking, so it leads by size, not by weight.
+  /// A name set in the register of a poster: upper case, heavy, and tracked
+  /// tight enough that the letters hold together as a shape.
   ///
   /// Used for what a screen is about — the club you are looking at, the tab
   /// you are on — and nowhere else. It is the top of a range that runs down to
   /// an 11pt label; a page where every line is 14 to 22 has no hierarchy at
   /// all, and reads as something a machine laid out.
   static TextStyle display(BuildContext context) =>
-      context.text.headlineMedium!.copyWith(letterSpacing: -0.3, height: 1.08);
+      context.text.headlineMedium!.copyWith(letterSpacing: -1.4, height: 0.98);
 
   /// Prices, times and counts: the display face, with tabular figures so a
   /// column of them lines up and a changing number does not shift the words
@@ -280,7 +280,7 @@ class AppTheme {
   static TextStyle eyebrow(BuildContext context, Color color) => context
       .text
       .labelSmall!
-      .copyWith(color: color, fontWeight: FontWeight.w600, letterSpacing: 0.2);
+      .copyWith(color: color, fontWeight: FontWeight.w800, letterSpacing: 0.2);
 
   /// The heading over a block of content: «Организатор», «Условия отмены».
   /// Three screens had written the same thing out by hand, each with the
@@ -294,9 +294,9 @@ class AppTheme {
       (style ?? const TextStyle()).copyWith(fontFamily: fontFamily);
 
   /// One family, and a wider gap between the sizes than the base theme ships
-  /// than the base theme ships with: the large end goes to 40, the small end
-  /// stays at 11. Hierarchy comes from size; no weight goes above 600. A page
-  /// where every line is 14 to 22 at one weight has no hierarchy at all, and one
+  /// than the base theme ships with: the large end goes to 40 at the heaviest
+  /// weight the family has, the small end stays at 11 and light. A page where
+  /// every line is 14 to 22 at one weight has no hierarchy at all, and one
   /// family can hold a range as long as the range is real.
   static TextTheme _typography(TextTheme base) {
     return base.copyWith(
@@ -306,34 +306,42 @@ class AppTheme {
       headlineLarge: _face(
         base.headlineLarge?.copyWith(
           fontSize: 40,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.4,
-          height: 1.05,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -1.6,
+          height: 1,
         ),
       ),
       headlineMedium: _face(
         base.headlineMedium?.copyWith(
           fontSize: 32,
-          fontWeight: FontWeight.w600,
-          letterSpacing: -0.3,
-          height: 1.08,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -1.1,
+          height: 1.02,
         ),
       ),
       headlineSmall: _face(
-        base.headlineSmall?.copyWith(fontSize: 24, fontWeight: FontWeight.w600),
+        base.headlineSmall?.copyWith(
+          fontSize: 24,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.5,
+        ),
       ),
       // Seven sizes, each with its own weight, so a screen picks a role and
       // not a size and a weight: 22 hand-made pairs had grown up across the
       // screens. Body text is 15, not 14 or 12 — the money and the deadlines
       // are read on the move — and 12 is the floor, for labels only.
       titleLarge: _face(
-        base.titleLarge?.copyWith(fontSize: 20, fontWeight: FontWeight.w600),
+        base.titleLarge?.copyWith(
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+          letterSpacing: -0.3,
+        ),
       ),
       titleMedium: _face(
-        base.titleMedium?.copyWith(fontSize: 17, fontWeight: FontWeight.w600),
+        base.titleMedium?.copyWith(fontSize: 17, fontWeight: FontWeight.w700),
       ),
       titleSmall: _face(
-        base.titleSmall?.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
+        base.titleSmall?.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
       ),
       bodyLarge: _face(
         base.bodyLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w400),
@@ -444,6 +452,7 @@ class AppTheme {
         foregroundColor: colors.ink,
         titleTextStyle: textTheme.titleMedium?.copyWith(
           fontWeight: FontWeight.w600,
+          letterSpacing: -0.1,
           color: colors.ink,
         ),
       ),
@@ -451,7 +460,7 @@ class AppTheme {
         style: TextButton.styleFrom(
           foregroundColor: colors.accent,
           textStyle: textTheme.labelLarge?.copyWith(
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),

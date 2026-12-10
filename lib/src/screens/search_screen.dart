@@ -1027,7 +1027,7 @@ class _ClusterBubble extends StatelessWidget {
             '$count',
             style: context.text.labelMedium?.copyWith(
               color: ink,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ),

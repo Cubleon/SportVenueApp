@@ -74,7 +74,7 @@ class ProfileScreen extends StatelessWidget {
                                       initial,
                                       style: context.text.headlineSmall
                                           ?.copyWith(
-                                            fontWeight: FontWeight.w600,
+                                            fontWeight: FontWeight.w700,
                                             color: context.colors.onAccent,
                                           ),
                                     ),
@@ -90,7 +90,7 @@ class ProfileScreen extends StatelessWidget {
                                       controller.greetingName.capitalized,
                                   key: const ValueKey('profile-full-name'),
                                   style: context.text.titleMedium?.copyWith(
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
@@ -528,7 +528,7 @@ class _Stat extends StatelessWidget {
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: context.text.headlineSmall,
+          style: context.text.headlineSmall?.copyWith(letterSpacing: -0.4),
         ),
         const SizedBox(height: 2),
         Text(

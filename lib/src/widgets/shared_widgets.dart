@@ -239,6 +239,7 @@ class PrimaryButton extends StatelessWidget {
                         // words around it.
                         style: context.text.titleSmall?.copyWith(
                           color: foreground,
+                          letterSpacing: -0.05,
                           height: 1.15,
                         ),
                       ),
@@ -479,7 +480,12 @@ class SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
       child: Row(
         children: [
-          Expanded(child: Text(title, style: context.text.titleMedium)),
+          Expanded(
+            child: Text(
+              title,
+              style: context.text.titleMedium?.copyWith(letterSpacing: -0.15),
+            ),
+          ),
           if (action != null)
             TextButton(onPressed: onAction, child: Text(action!)),
         ],
@@ -826,7 +832,9 @@ class SummaryRow extends StatelessWidget {
                   // Emphasis is weight, not colour: blue is kept for what
                   // can be tapped, and a price is not a link.
                   color: context.colors.ink,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: highlight || accent
+                      ? FontWeight.w700
+                      : FontWeight.w700,
                 ),
               ),
             ),
@@ -1638,7 +1646,7 @@ Future<bool> confirmAction(
               Text(
                 title,
                 style: sheetContext.text.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 8),
@@ -1793,7 +1801,8 @@ class _DayCard extends StatelessWidget {
                             : context.text.titleLarge)
                         ?.copyWith(
                           color: isSelected ? colors.onAccent : colors.ink,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -0.6,
                           height: 1.1,
                         ),
               ),
