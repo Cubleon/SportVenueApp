@@ -665,6 +665,9 @@ void main() {
     // The length of the game is asked after the day, because it decides
     // which hours are still whole.
     await tester.pumpAndSettle();
+    // A new game asks for the sport first, then the club.
+    await tester.tap(find.byKey(const ValueKey('create-sport-football')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('create-venue-empty')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('venue-option-luzhniki')));
@@ -1166,6 +1169,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // A new game asks for the sport first, then the club.
+    await tester.tap(find.byKey(const ValueKey('create-sport-football')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('create-venue-empty')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('venue-option-luzhniki')));
@@ -1307,6 +1313,10 @@ void main() {
 
     // Nothing is chosen for the reader: the step asks, and the catalogue
     // lives in the sheet it opens.
+    // The sport comes first; the club step opens after it.
+    expect(find.byKey(const ValueKey('create-venue-empty')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('create-sport-football')));
+    await tester.pumpAndSettle();
     final field = find.byKey(const ValueKey('create-venue-empty'));
     expect(field, findsOneWidget);
     expect(find.text('Арена север'), findsNothing);
@@ -1432,6 +1442,9 @@ Future<void> _answerCreateSteps(
   required DateTime day,
   String venueKey = 'venue-option-luzhniki',
 }) async {
+  await tester.pumpAndSettle();
+  // A new game asks for the sport first, then the club.
+  await tester.tap(find.byKey(const ValueKey('create-sport-football')));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const ValueKey('create-venue-empty')));
   await tester.pumpAndSettle();

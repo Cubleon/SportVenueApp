@@ -278,12 +278,10 @@ void main() {
     );
     await tester.pumpAndSettle();
     await _pickSlot(tester, '18:30');
-    final summary = tester.widget<BookingSummaryRows>(
-      find.byType(BookingSummaryRows),
-    );
-    expect(summary.draft.sharePrice, 425);
-    expect(summary.draft.apiStartsAt, DateTime.utc(2026, 10, 18, 15, 30));
+    // The summary moved off this screen; the button carries the share.
+    expect(find.byType(BookingSummaryRows), findsNothing);
     expect(find.byKey(const ValueKey('create-game-submit')), findsOneWidget);
+    expect(find.textContaining('425'), findsOneWidget);
   });
 }
 
