@@ -147,12 +147,7 @@ class ProfileScreen extends StatelessWidget {
                       spacing: 8,
                       runSpacing: 8,
                       children: controller.selectedSports
-                          .map(
-                            (sport) => InfoTag(
-                              label: sport.name.capitalized,
-                              dot: AppTheme.sportGround(sport.id).last,
-                            ),
-                          )
+                          .map((sport) => SportBadge(sport: sport))
                           .toList(),
                     ),
                     const SizedBox(height: 16),

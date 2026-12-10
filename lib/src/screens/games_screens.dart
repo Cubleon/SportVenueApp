@@ -466,7 +466,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                             children: [
                               Row(
                                 children: [
-                                  SportBadge(sport: sport),
+                                  SportBadge(sport: sport, compact: true),
                                   if (current.type != GameType.open) ...[
                                     const SizedBox(width: 8),
                                     Flexible(
