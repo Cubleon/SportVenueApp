@@ -513,7 +513,7 @@ abstract class L {
   /// No description provided for @remindToPay.
   ///
   /// In ru, this message translates to:
-  /// **'Напомнить об оплате'**
+  /// **'Отправить напоминание об оплате'**
   String get remindToPay;
 
   /// No description provided for @payReminderText.
@@ -4037,6 +4037,54 @@ abstract class L {
   /// In ru, this message translates to:
   /// **'Бесплатная отмена: не позднее чем за {hours, plural, one{{hours} час} few{{hours} часа} other{{hours} часов}} до начала. Позже вернём долю за вычетом расходов клуба.'**
   String freeCancelUntil(int hours);
+
+  /// No description provided for @shortCollectTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'У друзей мало времени'**
+  String get shortCollectTitle;
+
+  /// No description provided for @shortCollectBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплатить доли нужно до {deadline}, это всего {left}. Если не соберут, бронь отменится, а деньги вернутся.'**
+  String shortCollectBody(String deadline, String left);
+
+  /// No description provided for @payWholeInstead.
+  ///
+  /// In ru, this message translates to:
+  /// **'Оплатить целиком · {price}'**
+  String payWholeInstead(String price);
+
+  /// No description provided for @sharesClosedHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'До начала меньше 2 часов: доли уже не собрать, только оплата целиком'**
+  String get sharesClosedHint;
+
+  /// No description provided for @freeCancelBefore.
+  ///
+  /// In ru, this message translates to:
+  /// **'Бесплатная отмена до {moment}. Позже вернём долю за вычетом расходов клуба.'**
+  String freeCancelBefore(String moment);
+
+  /// No description provided for @freeCancelGone.
+  ///
+  /// In ru, this message translates to:
+  /// **'Бесплатная отмена уже недоступна: до начала меньше {hours, plural, one{{hours} часа} few{{hours} часов} other{{hours} часов}}. При отмене вернём долю за вычетом расходов клуба.'**
+  String freeCancelGone(int hours);
+
+  /// No description provided for @hoursMinutesLeft.
+  ///
+  /// In ru, this message translates to:
+  /// **'{hours} ч {minutes} мин'**
+  String hoursMinutesLeft(int hours, int minutes);
+
+  /// No description provided for @minutesLeft.
+  ///
+  /// In ru, this message translates to:
+  /// **'{minutes} мин'**
+  String minutesLeft(int minutes);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

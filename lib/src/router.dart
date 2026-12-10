@@ -1061,6 +1061,32 @@ Future<bool> shareOrCopyLink(BuildContext context, String location) async {
   return true;
 }
 
+/// Hands [text] to the system share menu on a phone, so a reminder goes
+/// straight into the players' chat; elsewhere it is copied. Returns whether
+/// it was copied, so the caller can say so.
+Future<bool> shareOrCopyText(BuildContext context, String text) async {
+  final phone =
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.android);
+  if (phone) {
+    final box = context.findRenderObject();
+    final origin = box is RenderBox && box.hasSize
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
+    try {
+      await SharePlus.instance.share(
+        ShareParams(text: text, sharePositionOrigin: origin),
+      );
+      return false;
+    } catch (_) {
+      // No menu to open: fall through and copy.
+    }
+  }
+  await Clipboard.setData(ClipboardData(text: text));
+  return true;
+}
+
 /// How long a copy button says «Скопировано» before going back.
 const _copiedFor = Duration(milliseconds: 1600);
 

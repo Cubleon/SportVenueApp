@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
@@ -1632,11 +1633,31 @@ class BackCircleButton extends StatelessWidget {
 ///
 /// Without it a failed request looked like one still in progress: a count
 /// that read «считаем…» and placeholders that shimmered for ever.
-class RetryNotice extends StatelessWidget {
+class RetryNotice extends StatefulWidget {
   const RetryNotice({super.key, required this.message, required this.onRetry});
 
   final String message;
-  final VoidCallback onRetry;
+  final FutureOr<void> Function() onRetry;
+
+  @override
+  State<RetryNotice> createState() => _RetryNoticeState();
+}
+
+class _RetryNoticeState extends State<RetryNotice> {
+  /// While the retry runs the button turns into a spinner and takes no more
+  /// presses: before, nothing showed it had been pressed, so it was pressed
+  /// again and again.
+  bool _retrying = false;
+
+  Future<void> _retry() async {
+    if (_retrying) return;
+    setState(() => _retrying = true);
+    try {
+      await widget.onRetry();
+    } finally {
+      if (mounted) setState(() => _retrying = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1645,14 +1666,28 @@ class RetryNotice extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              message,
+              widget.message,
               style: context.text.bodySmall?.copyWith(
                 color: context.colors.muted,
               ),
             ),
           ),
           const SizedBox(width: 8),
-          TextButton(onPressed: onRetry, child: Text(context.l10n.retry)),
+          if (_retrying)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: context.colors.accent,
+                  semanticsLabel: context.l10n.loading,
+                ),
+              ),
+            )
+          else
+            TextButton(onPressed: _retry, child: Text(context.l10n.retry)),
         ],
       ),
     );
@@ -2215,14 +2250,20 @@ class VenueRow extends StatelessWidget {
                         ),
                         const SizedBox(width: 10),
                       ],
-                      Text(
-                        venue.isPublic
-                            ? context.l10n.freeOfCharge
-                            : context.l10n.pricePerHour(
-                                AppFormatters.money(venue.pricePerHour),
-                              ),
-                        style: context.text.labelMedium?.copyWith(
-                          color: context.colors.ink,
+                      // Flexible: on a 320 pt screen with a large system
+                      // font «1 600 ₽/час» ran past the edge of the row.
+                      Flexible(
+                        child: Text(
+                          venue.isPublic
+                              ? context.l10n.freeOfCharge
+                              : context.l10n.pricePerHour(
+                                  AppFormatters.money(venue.pricePerHour),
+                                ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.labelMedium?.copyWith(
+                            color: context.colors.ink,
+                          ),
                         ),
                       ),
                     ],

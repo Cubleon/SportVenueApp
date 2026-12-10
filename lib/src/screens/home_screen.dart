@@ -129,9 +129,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final venues = widget.controller.venues;
     final counts = <String, List<TimeSlot>>{};
     final failed = <String>{};
-    if (_slotsFailed.isNotEmpty) {
-      // Asking again: the rows go back to waiting, not to "no data".
-      setState(() => _slotsFailed = const {});
+    // Asking again, or for another day: the rows go back to waiting, not to
+    // "no data" or to the hours of the day before.
+    if (_freeSlots.isNotEmpty || _slotsFailed.isNotEmpty) {
+      setState(() {
+        _freeSlots = const {};
+        _slotsFailed = const {};
+      });
     }
     for (var start = 0; start < venues.length; start += _slotBatch) {
       final batch = venues.skip(start).take(_slotBatch).toList();
@@ -149,6 +153,12 @@ class _HomeScreenState extends State<HomeScreen> {
           counts[batch[i].id] = count;
         }
       }
+      // Shown as each batch lands: the first clubs used to wait for the
+      // last one to answer before any of them showed its hours.
+      setState(() {
+        _freeSlots = Map.of(counts);
+        _slotsFailed = Set.of(failed);
+      });
     }
     if (!mounted || token != _slotsToken) return;
     setState(() {
