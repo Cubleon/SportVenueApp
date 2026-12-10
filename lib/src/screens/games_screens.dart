@@ -71,7 +71,7 @@ class _GamesScreenState extends State<GamesScreen> {
             .where((game) => _timeFilter == 'all' || game.startHour >= 18)
             .toList();
 
-        return PullToRefresh(
+        final list = PullToRefresh(
           controller: widget.controller,
           child: CustomScrollView(
             key: const ValueKey('games-screen'),
@@ -146,6 +146,7 @@ class _GamesScreenState extends State<GamesScreen> {
             ],
           ),
         );
+        return SkyWash(child: list);
       },
     );
   }
