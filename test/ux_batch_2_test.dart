@@ -89,7 +89,7 @@ void main() {
     tester,
   ) async {
     phone(tester);
-    final hours = MockData.venues.first.freeCancelHours ?? 24;
+    final hours = MockData.venues.first.freeCancelHours;
     final early = AppController(now: DateTime(2026, 10, 10, 12));
     addTearDown(early.dispose);
     await tester.pumpWidget(
