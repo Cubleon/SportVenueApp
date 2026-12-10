@@ -48,11 +48,8 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final TextEditingController _search = TextEditingController();
-
   late DateTime _date = DateUtils.dateOnly(widget.controller.now);
   String _sportId = 'all';
-  String _query = '';
   VenueFilters _filters = VenueFilters.none;
 
   /// How many hours each club still has free on [_date], by club id. Empty
@@ -92,7 +89,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     widget.controller.removeListener(_watchBookings);
-    _search.dispose();
     super.dispose();
   }
 
@@ -168,15 +164,11 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  bool _matches(String text) =>
-      _query.isEmpty || text.toLowerCase().contains(_query);
-
   List<Venue> get _venues => widget.controller.venues
       .where(
         (venue) =>
             (_sportId == 'all' || venue.sportIds.contains(_sportId)) &&
-            _filters.allows(venue) &&
-            (_matches(venue.name) || _matches(venue.address)),
+            _filters.allows(venue),
       )
       .toList();
 
@@ -185,8 +177,7 @@ class _HomeScreenState extends State<HomeScreen> {
         (game) =>
             widget.controller.gameIsListed(game) &&
             DateUtils.isSameDay(game.date, _date) &&
-            (_sportId == 'all' || game.sportId == _sportId) &&
-            (_matches(game.venue.name) || _matches(game.venue.address)),
+            (_sportId == 'all' || game.sportId == _sportId),
       )
       .toList();
 
@@ -213,8 +204,6 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _filters = VenueFilters.none;
       _sportId = 'all';
-      _query = '';
-      _search.clear();
     });
   }
 
@@ -249,14 +238,30 @@ class _HomeScreenState extends State<HomeScreen> {
                     controller: widget.controller,
                     date: _date,
                     onPickDate: _pickDate,
-                    search: _search,
-                    onQuery: (value) =>
-                        setState(() => _query = value.trim().toLowerCase()),
+                    onOpenSearch: widget.onOpenSearch,
                     onOpenFilters: _openFilters,
                     filterCount: _filters.count,
                     gamesToday: games.length,
                   ),
                 ),
+                // The booking the reader will most likely open the app for,
+                // first: it was two taps away behind «Мои брони».
+                if (widget.controller.upcomingBookings.firstOrNull
+                    case final next?) ...[
+                  SliverToBoxAdapter(
+                    child: SectionHeader(title: context.l10n.nearestBooking),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: BookingRow(
+                        key: const ValueKey('home-nearest-booking'),
+                        booking: next,
+                        onTap: () => context.go(Routes.booking(next.id)),
+                      ),
+                    ),
+                  ),
+                ],
                 SliverToBoxAdapter(
                   child: SectionHeader(title: context.l10n.sportsSection),
                 ),
@@ -338,7 +343,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 if (venues.isEmpty && !widget.controller.loadFailed)
                   SliverToBoxAdapter(
                     child: _NothingFound(
-                      query: _query,
                       onReset: _reset,
                       noClubs: widget.controller.venues.isEmpty,
                     ),
@@ -414,8 +418,7 @@ class _SkyHeader extends StatefulWidget {
     required this.controller,
     required this.date,
     required this.onPickDate,
-    required this.search,
-    required this.onQuery,
+    required this.onOpenSearch,
     required this.onOpenFilters,
     required this.filterCount,
     required this.gamesToday,
@@ -424,8 +427,9 @@ class _SkyHeader extends StatefulWidget {
   final AppController controller;
   final DateTime date;
   final ValueChanged<DateTime> onPickDate;
-  final TextEditingController search;
-  final ValueChanged<String> onQuery;
+
+  /// The field is the way into «Поиск»: one search in the app, not two.
+  final VoidCallback onOpenSearch;
   final VoidCallback onOpenFilters;
   final int filterCount;
   final int gamesToday;
@@ -568,8 +572,7 @@ class _SkyHeaderState extends State<_SkyHeader> {
                 ] else
                   SizedBox(height: context.scaled(4, max: 1.3)),
                 _SearchField(
-                  controller: widget.search,
-                  onChanged: widget.onQuery,
+                  onOpen: widget.onOpenSearch,
                   onOpenFilters: widget.onOpenFilters,
                   filterCount: widget.filterCount,
                 ),
@@ -800,14 +803,16 @@ class _SkyDateCard extends StatelessWidget {
 /// search has room to show where the answers are.
 class _SearchField extends StatelessWidget {
   const _SearchField({
-    required this.controller,
-    required this.onChanged,
+    required this.onOpen,
     required this.onOpenFilters,
     required this.filterCount,
   });
 
-  final TextEditingController controller;
-  final ValueChanged<String> onChanged;
+  /// Opens «Поиск». The home had a search of its own that filtered the list
+  /// under it, and the tab next door searched the same clubs on a map: two
+  /// answers to one question. The field stays where the eye looks for it
+  /// and leads to the one search.
+  final VoidCallback onOpen;
   final VoidCallback onOpenFilters;
 
   /// How many filters are on, for the dot on the button.
@@ -825,53 +830,37 @@ class _SearchField extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(AppIcons.search, size: 21, color: colors.muted),
-          const SizedBox(width: 10),
           Expanded(
-            child: TextField(
-              controller: controller,
-              onChanged: onChanged,
-              cursorColor: colors.accent,
-              style: context.text.bodyMedium,
-              textInputAction: TextInputAction.search,
-              // Spelled out rather than collapsed: a collapsed decoration
-              // still inherits the theme's focused outline, and this field
-              // already has a shape of its own — the pill it sits in.
-              decoration: InputDecoration(
-                isDense: true,
-                filled: false,
-                border: InputBorder.none,
-                enabledBorder: InputBorder.none,
-                focusedBorder: InputBorder.none,
-                errorBorder: InputBorder.none,
-                focusedErrorBorder: InputBorder.none,
-                contentPadding: EdgeInsets.zero,
-                hintText: context.l10n.searchFieldHint,
-                hintStyle: context.text.bodyMedium?.copyWith(
-                  color: colors.muted,
+            child: Semantics(
+              button: true,
+              label: context.l10n.searchFieldHint,
+              excludeSemantics: true,
+              child: GestureDetector(
+                key: const ValueKey('home-search'),
+                behavior: HitTestBehavior.opaque,
+                onTap: onOpen,
+                child: SizedBox(
+                  height: double.infinity,
+                  child: Row(
+                    children: [
+                      Icon(AppIcons.search, size: 21, color: colors.muted),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          context.l10n.searchFieldHint,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.bodyMedium?.copyWith(
+                            color: colors.muted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
-          // A typed name is cleared in one tap, not a character at a time.
-          if (controller.text.isNotEmpty)
-            Semantics(
-              button: true,
-              label: context.l10n.clearSearch,
-              child: InkWell(
-                key: const ValueKey('home-search-clear'),
-                onTap: () {
-                  controller.clear();
-                  onChanged('');
-                },
-                customBorder: const CircleBorder(),
-                child: SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: Icon(AppIcons.x, size: 20, color: colors.muted),
-                ),
-              ),
-            ),
           // Sliders again, now that there are filters behind them. The
           // icon meant filters and opened the map, which is the one thing
           // it could not be allowed to mean.
@@ -1479,16 +1468,8 @@ class _Tag extends StatelessWidget {
 }
 
 class _NothingFound extends StatelessWidget {
-  const _NothingFound({
-    required this.query,
-    required this.onReset,
-    this.noClubs = false,
-  });
+  const _NothingFound({required this.onReset, this.noClubs = false});
 
-  /// What was typed, if anything. The message used to name a covering the
-  /// reader had never filtered by — «В Москве пока нет клубов с этим
-  /// покрытием» in answer to a misspelled club name.
-  final String query;
   final VoidCallback onReset;
 
   /// No clubs at all, filter or not: the catalogue is still empty. Blaming
@@ -1514,9 +1495,7 @@ class _NothingFound extends StatelessWidget {
       child: EmptyState(
         icon: AppIcons.searchX,
         title: context.l10n.nothingFound,
-        description: query.isEmpty
-            ? context.l10n.noVenuesForSportHint
-            : context.l10n.noVenuesForQueryHint(query),
+        description: context.l10n.noVenuesForSportHint,
         actionLabel: context.l10n.reset,
         onAction: onReset,
       ),

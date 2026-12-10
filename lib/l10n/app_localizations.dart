@@ -258,6 +258,12 @@ abstract class L {
   /// **'Ваша доля'**
   String get summaryYourShare;
 
+  /// No description provided for @nearestBooking.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ближайшая бронь'**
+  String get nearestBooking;
+
   /// No description provided for @back.
   ///
   /// In ru, this message translates to:

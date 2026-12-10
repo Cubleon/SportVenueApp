@@ -766,11 +766,15 @@ class BookingSummaryRows extends StatelessWidget {
           value: AppFormatters.money(draft.totalPrice),
           highlight: true,
         ),
-        SummaryRow(
-          label: context.l10n.summaryYourShare,
-          value: AppFormatters.money(draft.sharePrice),
-          accent: true,
-        ),
+        // Paying in full, the reader pays the whole total, which the row
+        // above already says. A «Ваша доля» of a quarter beside a button
+        // for the whole sum read as a mistake in the price.
+        if (draft.mode == PaymentMode.split)
+          SummaryRow(
+            label: context.l10n.summaryYourShare,
+            value: AppFormatters.money(draft.sharePrice),
+            accent: true,
+          ),
       ]),
     );
   }

@@ -97,6 +97,9 @@ class LRu extends L {
   String get summaryYourShare => 'Ваша доля';
 
   @override
+  String get nearestBooking => 'Ближайшая бронь';
+
+  @override
   String get back => 'Назад';
 
   @override

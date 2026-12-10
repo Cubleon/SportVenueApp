@@ -32,6 +32,7 @@
   "@sharesTimesPrice": {"placeholders": {"count": {"type": "int"}, "price": {"type": "String"}}},
   "summaryTotal": "Итого",
   "summaryYourShare": "Ваша доля",
+  "nearestBooking": "Ближайшая бронь",
   "back": "Назад",
   "cancel": "Отмена",
   "venueAddressDistance": "{address} · {km} км",
