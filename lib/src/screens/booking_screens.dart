@@ -482,28 +482,8 @@ class _BookingScreenState extends State<BookingScreen> {
                     ),
                   ),
                 ],
-                SliverToBoxAdapter(
-                  child: RevealStep(
-                    visible: _timeChosen && !_findPlayers,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                      child: _timeChosen
-                          ? _PaymentExplainerCard(draft: _draft)
-                          : const SizedBox.shrink(),
-                    ),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: RevealStep(
-                    visible: _timeChosen,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                      child: _CancellationTermsCard(
-                        freeCancelHours: venue?.freeCancelHours,
-                      ),
-                    ),
-                  ),
-                ),
+                // How paying works and the cancellation terms are on the
+                // next screen, after the pay button, as the owner asked.
                 // Room for the pinned bar, which floats over the content.
                 SliverToBoxAdapter(
                   child: SizedBox(height: _timeChosen ? _barHeight : 24),
@@ -826,6 +806,8 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
                 ),
                 const SizedBox(height: 12),
                 _BookingDetailsCard(draft: widget.draft),
+                const SizedBox(height: 12),
+                _PaymentExplainerCard(draft: widget.draft),
                 const SizedBox(height: 12),
                 _CancellationTermsCard(
                   freeCancelHours: widget.draft.venue.freeCancelHours,
