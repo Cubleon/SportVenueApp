@@ -9,6 +9,7 @@ import '../router.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../widgets/shared_widgets.dart';
+import '../widgets/sport_surface.dart';
 import '../widgets/venue_submission_details.dart';
 
 /// What a club is, before deciding to pay for an hour of it.
@@ -147,13 +148,8 @@ class _VenueScreenState extends State<VenueScreen> {
                     const SizedBox(height: 14),
                     _RatingRow(venue: venue),
                   ],
-                  if (venue.description.isNotEmpty) ...[
-                    const SizedBox(height: 18),
-                    Text(
-                      venue.description.capitalized,
-                      style: context.text.bodyMedium?.copyWith(height: 1.45),
-                    ),
-                  ],
+                  // No free-text description here: the owner asked for the
+                  // sports and the amenities to carry the page instead.
                   const SizedBox(height: 20),
                   // What the club plays, as the same coloured chips the rest
                   // of the app uses for a sport.
@@ -165,9 +161,9 @@ class _VenueScreenState extends State<VenueScreen> {
                       runSpacing: 8,
                       children: [
                         for (final id in venue.sportIds)
-                          InfoTag(
+                          _SportPill(
+                            sportId: id,
                             label: _sportOf(id)?.name.capitalized ?? id,
-                            dot: AppTheme.sportGround(id).last,
                           ),
                       ],
                     ),
@@ -345,11 +341,87 @@ class _Label extends StatelessWidget {
   }
 }
 
+/// A sport the club plays, with a piece of its own court beside the name.
+/// A grey tag with a 7 px dot was easy to read past; this is the first
+/// thing a player checks.
+class _SportPill extends StatelessWidget {
+  const _SportPill({required this.sportId, required this.label});
+
+  final String sportId;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final picture = context.scaled(36, max: 1.3);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(4, 4, 14, 4),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              width: picture,
+              height: picture,
+              child: SportSurface(sportId: sportId),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.titleSmall?.copyWith(color: colors.ink),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What the club has: a tick and the word in body size on a card, so the
+/// list reads as facts rather than as small grey labels.
 class _Amenity extends StatelessWidget {
   const _Amenity({required this.label});
 
   final String label;
 
   @override
-  Widget build(BuildContext context) => InfoTag(label: label);
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: colors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(AppIcons.check, size: context.scaled(16), color: colors.success),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.bodyMedium?.copyWith(
+                color: colors.ink,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
