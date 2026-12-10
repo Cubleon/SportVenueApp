@@ -147,7 +147,7 @@ class _VenueSlotPickerState extends State<VenueSlotPicker> {
       final picked = widget.selectedHour;
       final stillFree =
           picked != null &&
-          slots.any((slot) => _isSelected(slot) && slot.isAvailable);
+          slots.any((slot) => _isSelected(slot) && _isOpen(slot));
       // An hour that has gone is cleared, not quietly swapped for another
       // one: the reader came back to a different booking than they left.
       if (picked != null && !stillFree) {
@@ -177,6 +177,12 @@ class _VenueSlotPickerState extends State<VenueSlotPicker> {
       widget.reveal && _isSelected(slot)
       ? PulseOnce(key: _picked, child: tile)
       : tile;
+
+  /// Free and still ahead. The server marks an hour free whatever the time
+  /// of day, so on today's grid 08:00 stayed tappable at five in the
+  /// evening; the club page already hid such hours.
+  bool _isOpen(TimeSlot slot) =>
+      slot.isAvailable && slot.startsAfter(widget.date, widget.controller.now);
 
   bool _isSelected(TimeSlot slot) =>
       slot.hour == widget.selectedHour && slot.minute == widget.selectedMinute;
@@ -240,7 +246,7 @@ class _VenueSlotPickerState extends State<VenueSlotPicker> {
               ),
               label: slot.label,
               selected: _isSelected(slot),
-              available: slot.isAvailable,
+              available: _isOpen(slot),
               onTap: () {
                 _select(slot);
                 _reportReady(true);

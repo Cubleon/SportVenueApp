@@ -650,6 +650,15 @@ class LRu extends L {
   String get callHint => 'Подтвердим номер звонком, вводить код не нужно.';
 
   @override
+  String requestBeforePaid(String price) {
+    return 'Организатор решает, кого взять. Платить $price нужно только после одобрения';
+  }
+
+  @override
+  String get requestBeforeFree =>
+      'Организатор решает, кого взять. Ответ придёт в уведомления';
+
+  @override
   String get requestPendingHint =>
       'Организатор ответит здесь и в уведомлениях. Платить не нужно, пока заявку не одобрят.';
 
@@ -870,11 +879,11 @@ class LRu extends L {
 
   @override
   String get payConsent =>
-      'Нажимая «Перейти к оплате», вы соглашаетесь с условиями сервиса и политикой конфиденциальности';
+      'Нажимая «Забронировать», вы соглашаетесь с условиями сервиса и политикой конфиденциальности';
 
   @override
   String goToPayment(String price) {
-    return 'Перейти к оплате · $price';
+    return 'Забронировать · $price';
   }
 
   @override

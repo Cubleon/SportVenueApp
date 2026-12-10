@@ -1244,11 +1244,17 @@ class _SharesCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                   ],
-                  Text(
-                    shareStatusText(context, share.status),
-                    style: context.text.bodySmall?.copyWith(
-                      color: _textOf(share.status, context.colors),
-                      fontWeight: FontWeight.w600,
+                  // Flexible: «Проверяем оплату» ran off the right edge on a
+                  // 320 or 360 wide phone instead of ending in an ellipsis.
+                  Flexible(
+                    child: Text(
+                      shareStatusText(context, share.status),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodySmall?.copyWith(
+                        color: _textOf(share.status, context.colors),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],

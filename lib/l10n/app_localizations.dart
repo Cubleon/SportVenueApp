@@ -1092,6 +1092,18 @@ abstract class L {
   /// **'Подтвердим номер звонком, вводить код не нужно.'**
   String get callHint;
 
+  /// No description provided for @requestBeforePaid.
+  ///
+  /// In ru, this message translates to:
+  /// **'Организатор решает, кого взять. Платить {price} нужно только после одобрения'**
+  String requestBeforePaid(String price);
+
+  /// No description provided for @requestBeforeFree.
+  ///
+  /// In ru, this message translates to:
+  /// **'Организатор решает, кого взять. Ответ придёт в уведомления'**
+  String get requestBeforeFree;
+
   /// No description provided for @requestPendingHint.
   ///
   /// In ru, this message translates to:
@@ -1467,13 +1479,13 @@ abstract class L {
   /// No description provided for @payConsent.
   ///
   /// In ru, this message translates to:
-  /// **'Нажимая «Перейти к оплате», вы соглашаетесь с условиями сервиса и политикой конфиденциальности'**
+  /// **'Нажимая «Забронировать», вы соглашаетесь с условиями сервиса и политикой конфиденциальности'**
   String get payConsent;
 
   /// No description provided for @goToPayment.
   ///
   /// In ru, this message translates to:
-  /// **'Перейти к оплате · {price}'**
+  /// **'Забронировать · {price}'**
   String goToPayment(String price);
 
   /// No description provided for @goBack.

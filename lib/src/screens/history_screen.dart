@@ -99,7 +99,22 @@ class HistoryScreen extends StatelessWidget {
                       onBack: () => Navigator.of(context).pop(),
                     ),
                   ),
-                  if ((!showBookings || bookings.isEmpty) &&
+                  // Nothing arrived is not the same as nothing booked: a
+                  // person who has paid must not read «броней пока нет».
+                  if (controller.loadFailed &&
+                      (!showBookings || bookings.isEmpty) &&
+                      (!showGames || games.isEmpty))
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: RetryNotice(
+                          key: const ValueKey('history-load-failed'),
+                          message: context.l10n.loadFailed,
+                          onRetry: () => refreshAndReport(context, controller),
+                        ),
+                      ),
+                    )
+                  else if ((!showBookings || bookings.isEmpty) &&
                       (!showGames || games.isEmpty))
                     SliverToBoxAdapter(
                       child: Padding(
