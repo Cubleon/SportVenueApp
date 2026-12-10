@@ -25,6 +25,7 @@ void main() {
     'notifications': Routes.notifications,
     'new booking': Routes.create(),
     'new game': Routes.create(game: true),
+    'my venue submissions': Routes.venueSubmissions,
   };
 
   // Heights to start the swipe at: high, middle and low on the screen, so
@@ -80,6 +81,52 @@ void main() {
         );
       });
     }
+  }
+
+  // The swipe is not the only way back: every one of these screens has a
+  // back button too, and it works.
+  for (final entry in screens.entries) {
+    testWidgets('${entry.key}: the back button goes back', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final controller = AppController(now: now);
+      addTearDown(controller.dispose);
+      final router = GoRouter(
+        initialLocation: entry.value,
+        routes: [
+          GoRoute(
+            path: '/',
+            builder: (context, state) =>
+                const Scaffold(body: Center(child: Text('home'))),
+            routes: shellRoutes(controller),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp.router(
+          routerConfig: router,
+          theme: AppTheme.light(),
+          localizationsDelegates: L.localizationsDelegates,
+          supportedLocales: L.supportedLocales,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final before = router.state.uri.toString();
+
+      final back = find.byTooltip('Назад');
+      expect(back, findsWidgets, reason: 'no back button on ${entry.key}');
+      await tester.tap(back.first);
+      await tester.pumpAndSettle();
+
+      expect(
+        router.state.uri.toString(),
+        isNot(before),
+        reason: 'the back button did nothing on ${entry.key}',
+      );
+    });
   }
 
   // Screens opened by a push rather than by an address take the same way
