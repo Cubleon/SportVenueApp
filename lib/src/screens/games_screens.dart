@@ -494,7 +494,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                                   Text(
                                     current.venue.address,
                                     style: context.text.bodyMedium?.copyWith(
-                                      color: context.colors.muted,
+                                      color: context.colors.accent,
                                     ),
                                   ),
                                 ],

@@ -148,7 +148,7 @@ class _VenueScreenState extends State<VenueScreen> {
                             Text(
                               venue.address,
                               style: context.text.bodyMedium?.copyWith(
-                                color: colors.muted,
+                                color: colors.accent,
                               ),
                             ),
                             if (kShowClubRatings && !venue.isPublic) ...[
@@ -358,7 +358,13 @@ class _Label extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(text, style: AppTheme.sectionLabel(context));
+    // In the accent, as the owner asked: grey labels read as disabled.
+    return Text(
+      text,
+      style: AppTheme.sectionLabel(
+        context,
+      ).copyWith(color: context.colors.accent),
+    );
   }
 }
 
