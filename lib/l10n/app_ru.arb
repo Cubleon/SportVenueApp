@@ -987,6 +987,11 @@
     "description": "Последняя плитка в часах на странице клуба: открывает бронь со всеми часами дня",
     "placeholders": { "count": { "type": "int" } }
   },
+  "venueFreeCancel": "Бесплатная отмена не позднее чем за {hours, plural, one{{hours} час} few{{hours} часа} other{{hours} часов}} до начала",
+  "@venueFreeCancel": {
+    "description": "Условие отмены на странице клуба, под свободными часами",
+    "placeholders": { "hours": { "type": "int" } }
+  },
   "todayHours": "сегодня {hours}",
   "@todayHours": {"placeholders": {"hours": {"type": "String"}}},
   "clubLogoutMessage": "Клуб и расписание останутся на месте. Чтобы вернуться, войдите снова по логину клуба.",

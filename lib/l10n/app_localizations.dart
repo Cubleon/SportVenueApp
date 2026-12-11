@@ -3348,6 +3348,12 @@ abstract class L {
   /// **'Ещё {count, plural, one{{count} час} few{{count} часа} other{{count} часов}}'**
   String venueMoreHours(int count);
 
+  /// Условие отмены на странице клуба, под свободными часами
+  ///
+  /// In ru, this message translates to:
+  /// **'Бесплатная отмена не позднее чем за {hours, plural, one{{hours} час} few{{hours} часа} other{{hours} часов}} до начала'**
+  String venueFreeCancel(int hours);
+
   /// No description provided for @todayHours.
   ///
   /// In ru, this message translates to:

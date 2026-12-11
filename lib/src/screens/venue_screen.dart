@@ -51,7 +51,25 @@ class _VenueScreenState extends State<VenueScreen> {
   /// thinking rather than one that has given up and can be asked again.
   bool _freeHoursFailed = false;
 
-  DateTime get _day => widget.date ?? DateUtils.dateOnly(widget.controller.now);
+  /// The day chosen on the club's own date strip. Until then, the day the
+  /// reader came with, or today: the hours of one day only were a dead end
+  /// for someone who plays on Saturday.
+  DateTime? _picked;
+
+  DateTime get _day =>
+      _picked ?? widget.date ?? DateUtils.dateOnly(widget.controller.now);
+
+  void _pickDay(DateTime day) {
+    if (DateUtils.isSameDay(day, _day)) {
+      return;
+    }
+    setState(() {
+      _picked = DateUtils.dateOnly(day);
+      _free = null;
+      _freeHoursFailed = false;
+    });
+    _loadFreeHours();
+  }
 
   @override
   void initState() {
@@ -63,13 +81,15 @@ class _VenueScreenState extends State<VenueScreen> {
     if (_freeHoursFailed) {
       setState(() => _freeHoursFailed = false);
     }
+    final day = _day;
     try {
       final slots = await widget.controller.loadSlots(
         venue: widget.venue,
-        day: _day,
+        day: day,
         durationMinutes: 60,
       );
-      if (!mounted) {
+      // A later day may have been chosen while this one was on its way.
+      if (!mounted || !DateUtils.isSameDay(day, _day)) {
         return;
       }
       setState(() {
@@ -77,12 +97,12 @@ class _VenueScreenState extends State<VenueScreen> {
             .where(
               (slot) =>
                   slot.isAvailable &&
-                  slot.startsAfter(_day, widget.controller.now),
+                  slot.startsAfter(day, widget.controller.now),
             )
             .toList();
       });
     } catch (_) {
-      if (!mounted) {
+      if (!mounted || !DateUtils.isSameDay(day, _day)) {
         return;
       }
       setState(() => _freeHoursFailed = true);
@@ -265,10 +285,28 @@ class _VenueScreenState extends State<VenueScreen> {
                   // The hours themselves, not only how many. A tap opens
                   // the form with the hour already picked, two steps sooner
                   // than choosing the day and the hour again there.
-                  if (!venue.isPublic && (_free?.isNotEmpty ?? false)) ...[
+                  if (!venue.isPublic) ...[
                     const SizedBox(height: 20),
                     _Label(text: context.l10n.venueBookAnHour),
                     const SizedBox(height: 10),
+                    DateStrip(
+                      key: const ValueKey('venue-days'),
+                      now: widget.controller.now,
+                      selected: _day,
+                      days: 7,
+                      onSelect: _pickDay,
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+                  if (!venue.isPublic && _free != null && _free!.isEmpty)
+                    Text(
+                      context.l10n.noFreeSlots,
+                      key: const ValueKey('venue-no-hours'),
+                      style: context.text.bodyMedium?.copyWith(
+                        color: colors.muted,
+                      ),
+                    ),
+                  if (!venue.isPublic && (_free?.isNotEmpty ?? false)) ...[
                     TimeGrid(
                       height: 60,
                       tiles: [
@@ -300,6 +338,28 @@ class _VenueScreenState extends State<VenueScreen> {
                       ],
                     ),
                   ],
+                  // The cancellation term before the form, not on its last
+                  // step: whether the hour can be given back is part of
+                  // choosing it.
+                  if (!venue.isPublic) ...[
+                    const SizedBox(height: 12),
+                    Row(
+                      key: const ValueKey('venue-cancel-terms'),
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(AppIcons.history, size: 16, color: colors.muted),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            context.l10n.venueFreeCancel(venue.freeCancelHours),
+                            style: context.text.bodySmall?.copyWith(
+                              color: colors.muted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                   if (_freeHoursFailed) ...[
                     const SizedBox(height: 12),
                     RetryNotice(
@@ -317,8 +377,9 @@ class _VenueScreenState extends State<VenueScreen> {
                 child: PrimaryButton(
                   key: const ValueKey('venue-book'),
                   label: context.l10n.bookVenueAction,
-                  onPressed: () =>
-                      context.go(Routes.book(venue.id, date: widget.date)),
+                  onPressed: () => context.go(
+                    Routes.book(venue.id, date: _picked ?? widget.date),
+                  ),
                 ),
               ),
           ],

@@ -2049,6 +2049,18 @@ class LRu extends L {
   }
 
   @override
+  String venueFreeCancel(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours часов',
+      few: '$hours часа',
+      one: '$hours час',
+    );
+    return 'Бесплатная отмена не позднее чем за $_temp0 до начала';
+  }
+
+  @override
   String todayHours(String hours) {
     return 'сегодня $hours';
   }
