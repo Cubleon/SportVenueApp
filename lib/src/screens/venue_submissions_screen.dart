@@ -78,79 +78,88 @@ class _VenueSubmissionsScreenState extends State<VenueSubmissionsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     key: const ValueKey('venue-submissions-screen'),
-    appBar: AppBar(
-      title: Text(context.l10n.mySubmissionsTitle),
-      actions: [
-        IconButton(
-          tooltip: context.l10n.refresh,
-          onPressed: _loading ? null : _load,
-          icon: const Icon(Icons.refresh),
-        ),
-      ],
-    ),
-    body: RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(20),
+    body: SafeArea(
+      bottom: false,
+      child: Column(
         children: [
-          PrimaryButton(
-            key: const ValueKey('add-public-venue'),
-            label: context.l10n.addPublicVenueLong,
-            icon: Icons.add_location_alt_outlined,
-            onPressed: _add,
-          ),
-          const SizedBox(height: 16),
-          Text(
-            context.l10n.publicVenueIntro,
-            style: context.text.bodyMedium?.copyWith(
-              color: context.colors.muted,
-              height: 1.45,
+          ScreenTitleBar(
+            title: context.l10n.mySubmissionsTitle,
+            onBack: () => Navigator.of(context).maybePop(),
+            trailing: IconButton(
+              tooltip: context.l10n.refresh,
+              onPressed: _loading ? null : _load,
+              icon: const Icon(Icons.refresh),
             ),
           ),
-          const SizedBox(height: 20),
-          if (_loading) const Center(child: CircularProgressIndicator()),
-          if (_error != null)
-            RetryNotice(
-              key: const ValueKey('submissions-load-failed'),
-              message: _error!,
-              onRetry: _load,
-            ),
-          if (!_loading && _error == null && _submissions.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 32),
-              child: Text(
-                context.l10n.noSubmissionsYet,
-                textAlign: TextAlign.center,
-                style: context.text.bodyMedium?.copyWith(
-                  color: context.colors.muted,
-                ),
-              ),
-            ),
-          if (!_loading && _error == null)
-            for (final row in _submissions)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 16),
-                child: AppCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // The same plaque a booking's status uses.
-                      InfoTag(
-                        label: submissionStatusLabel(
-                          context.l10n,
-                          row['status'] as String,
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(20),
+                children: [
+                  PrimaryButton(
+                    key: const ValueKey('add-public-venue'),
+                    label: context.l10n.addPublicVenueLong,
+                    icon: Icons.add_location_alt_outlined,
+                    onPressed: _add,
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    context.l10n.publicVenueIntro,
+                    style: context.text.bodyMedium?.copyWith(
+                      color: context.colors.muted,
+                      height: 1.45,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  if (_loading)
+                    const Center(child: CircularProgressIndicator()),
+                  if (_error != null)
+                    RetryNotice(
+                      key: const ValueKey('submissions-load-failed'),
+                      message: _error!,
+                      onRetry: _load,
+                    ),
+                  if (!_loading && _error == null && _submissions.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 32),
+                      child: Text(
+                        context.l10n.noSubmissionsYet,
+                        textAlign: TextAlign.center,
+                        style: context.text.bodyMedium?.copyWith(
+                          color: context.colors.muted,
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      VenueSubmissionDetails(
-                        submission: row,
-                        sports: widget.controller.sports,
+                    ),
+                  if (!_loading && _error == null)
+                    for (final row in _submissions)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: AppCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // The same plaque a booking's status uses.
+                              InfoTag(
+                                label: submissionStatusLabel(
+                                  context.l10n,
+                                  row['status'] as String,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              VenueSubmissionDetails(
+                                submission: row,
+                                sports: widget.controller.sports,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ],
-                  ),
-                ),
+                ],
               ),
+            ),
+          ),
         ],
       ),
     ),

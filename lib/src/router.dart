@@ -584,11 +584,6 @@ GoRouter buildRouter({
         ),
       ),
       appRoute(
-        path: Routes.venueSubmissions,
-        builder: (context, state) =>
-            VenueSubmissionsScreen(controller: controller),
-      ),
-      appRoute(
         path: Routes.home,
         builder: (context, state) => MainShell(
           controller: controller,
@@ -635,6 +630,13 @@ GoRoute appRoute({
 /// Shared with the widget tests, which push these same locations: one route
 /// table means a test cannot pass against a path the app does not have.
 List<RouteBase> shellRoutes(AppController controller) => [
+  // Over the shell, like every inner screen, so it has a screen to go back
+  // to: as a route of its own it opened with neither a back button nor a
+  // swipe.
+  appRoute(
+    path: 'venue-submissions',
+    builder: (context, state) => VenueSubmissionsScreen(controller: controller),
+  ),
   appRoute(
     path: 'game/:id',
     builder: (context, state) {
