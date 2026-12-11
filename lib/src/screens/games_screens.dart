@@ -19,13 +19,13 @@ import '../widgets/sport_surface.dart';
 import 'player_screen.dart';
 
 /// Stands in for a sport the server sent that this build does not know.
-/// Its colour is fixed rather than themed: it is a marker on a map, and a
-/// painter draws it where no theme is in reach.
+/// Its colour is the fixed brand blue rather than a themed one: it is a
+/// marker on a map, and a painter draws it where no theme is in reach.
 const _fallbackSport = Sport(
   id: 'unknown',
   name: 'Спорт',
   icon: '🏅',
-  color: Color(0xFF3D48F5),
+  color: AppTheme.brandBlue,
 );
 
 Sport _sportById(List<Sport> sports, String id) {
