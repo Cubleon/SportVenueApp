@@ -41,6 +41,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.warning,
     required this.skyTop,
     required this.skyLow,
+    required this.onSky,
   });
 
   final Brightness brightness;
@@ -109,6 +110,11 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color skyTop;
   final Color skyLow;
 
+  /// Text, icons and outlines on the blue header ([skyTop] to [skyLow]).
+  /// White in both themes, since the header stays blue in both; it is one
+  /// name so the header's ink can change in one place.
+  final Color onSky;
+
   /// Contrast, measured against both grounds this palette uses — cards and
   /// the tinted page: ink 17.9:1 / 15.9:1, muted 5.3:1 / 4.7:1, both clear
   /// AA for body text. One grey for everything secondary: a second, «dim»,
@@ -138,6 +144,7 @@ class AppColors extends ThemeExtension<AppColors> {
     warning: Color(0xFFB7791F),
     skyTop: Color(0xFF2A3CE0),
     skyLow: Color(0xFF4462F5),
+    onSky: Color(0xFFFFFFFF),
   );
 
   /// The same palette read in the dark: ink 16.4:1 on the page and 14.4:1 on
@@ -175,6 +182,7 @@ class AppColors extends ThemeExtension<AppColors> {
     warning: Color(0xFFF0B429),
     skyTop: Color(0xFF1E2A7A),
     skyLow: Color(0xFF16205A),
+    onSky: Color(0xFFFFFFFF),
   );
 
   bool get isDark => brightness == Brightness.dark;

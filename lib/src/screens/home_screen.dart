@@ -523,7 +523,7 @@ class _SkyHeaderState extends State<_SkyHeader> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.text.labelLarge?.copyWith(
-                          color: Colors.white,
+                          color: context.colors.onSky,
                         ),
                       ),
                     ),
@@ -537,7 +537,7 @@ class _SkyHeaderState extends State<_SkyHeader> {
                       ),
                       maxLines: 1,
                       style: context.text.labelLarge?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.82),
+                        color: context.colors.onSky.withValues(alpha: 0.82),
                       ),
                     ),
                   ],
@@ -578,7 +578,7 @@ class _SkyHeaderState extends State<_SkyHeader> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: context.text.labelLarge?.copyWith(
-                      color: Colors.white,
+                      color: context.colors.onSky,
                     ),
                   ),
                   SizedBox(height: context.scaled(16, max: 1.3)),
@@ -763,7 +763,7 @@ class _SkyDateCard extends StatelessWidget {
       child: TapTarget(
         onTap: onTap,
         radius: 22,
-        ringColor: Colors.white,
+        ringColor: context.colors.onSky,
         child: AnimatedContainer(
           duration: context.motion(const Duration(milliseconds: 180)),
           curve: Curves.easeOut,
@@ -775,13 +775,13 @@ class _SkyDateCard extends StatelessWidget {
             // 0.10, not 0.16: the white weekday on the lighter tile was
             // 4.1:1, under the 4.5 small type needs.
             color: selected
-                ? Colors.white
-                : Colors.white.withValues(alpha: 0.10),
+                ? context.colors.onSky
+                : context.colors.onSky.withValues(alpha: 0.10),
             borderRadius: BorderRadius.circular(AppTheme.radius),
             border: Border.all(
               color: selected
-                  ? Colors.white
-                  : Colors.white.withValues(alpha: 0.4),
+                  ? context.colors.onSky
+                  : context.colors.onSky.withValues(alpha: 0.4),
             ),
           ),
           child: Column(
@@ -795,14 +795,14 @@ class _SkyDateCard extends StatelessWidget {
                 maxLines: 1,
                 style: context.text.labelSmall?.copyWith(
                   // Full skyTop: at 0.7 «сегодня» was 3.9:1 on white.
-                  color: selected ? colors.skyTop : Colors.white,
+                  color: selected ? colors.skyTop : context.colors.onSky,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 '${date.day}',
                 style: context.text.titleLarge?.copyWith(
-                  color: selected ? colors.skyTop : Colors.white,
+                  color: selected ? colors.skyTop : context.colors.onSky,
                   letterSpacing: -0.8,
                   height: 1.1,
                 ),
@@ -1047,7 +1047,10 @@ class _CategoryTile extends StatelessWidget {
                             colors: [colors.skyTop, colors.skyLow],
                           ),
                         ),
-                        child: Icon(AppIcons.layoutGrid, color: Colors.white),
+                        child: Icon(
+                          AppIcons.layoutGrid,
+                          color: context.colors.onSky,
+                        ),
                       )
                     : SportSurface(sportId: id),
               ),
