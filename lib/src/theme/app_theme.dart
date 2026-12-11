@@ -238,12 +238,28 @@ class AppTheme {
   /// themed: the first screen has to match the icon in both themes.
   static const brandBlue = Color(0xFF3D48F5);
 
-  /// Cards and sheets. Generous, because a card here is a soft tile rather
-  /// than a boxed panel.
+  // The radius scale. Every rounded corner in the app takes one of these;
+  // there were twelve different numbers, several a point apart.
+
+  /// Stamps, markers and checkboxes: small things with a soft corner.
+  static const radiusSmall = 8.0;
+
+  /// Tiles, fields and controls inside a card, the 44 × 44 icon tile among
+  /// them.
+  static const radiusInner = 12.0;
+
+  /// A card or panel set inside another card or on the map.
+  static const radiusNested = 16.0;
+
+  /// Cards. Generous, because a card here is a soft tile rather than a boxed
+  /// panel.
   static const radius = 22.0;
 
-  /// Controls inside a card: a little tighter than the card holding them.
-  static const radiusInner = 14.0;
+  /// Bottom sheets, whose top corners are the largest on the screen.
+  static const radiusSheet = 24.0;
+
+  /// Fully round ends: chips, handles, progress tracks.
+  static const radiusPill = 99.0;
 
   /// Buttons and chips are pills, so their radius follows their height.
   static const pill = StadiumBorder();

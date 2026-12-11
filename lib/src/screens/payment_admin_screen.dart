@@ -236,7 +236,9 @@ Future<String?> _askReason(BuildContext context) {
     context: context,
     backgroundColor: context.colors.surface,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(AppTheme.radiusSheet),
+      ),
     ),
     builder: (sheetContext) {
       final l10n = sheetContext.l10n;
@@ -258,7 +260,7 @@ Future<String?> _askReason(BuildContext context) {
                   height: 4,
                   decoration: BoxDecoration(
                     color: sheetContext.colors.ink.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(99),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusPill),
                   ),
                 ),
               ),

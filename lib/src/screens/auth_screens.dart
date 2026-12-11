@@ -122,7 +122,7 @@ class _SplashScreenState extends State<SplashScreen>
                   right: 32,
                   bottom: 46 + MediaQuery.viewPaddingOf(context).bottom,
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(99),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusPill),
                     child: SizedBox(
                       height: 2,
                       child: AnimatedBuilder(
@@ -782,10 +782,10 @@ class _IconBox extends StatelessWidget {
         excludeSemantics: true,
         child: Material(
           color: context.colors.surface,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppTheme.radiusInner),
           child: InkWell(
             onTap: onTap,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppTheme.radiusInner),
             // 44, the smallest target the platform guidelines allow; it
             // was 40.
             child: SizedBox(

@@ -771,7 +771,7 @@ class _ChooseVenueRow extends StatelessWidget {
               height: context.scaled(44),
               decoration: BoxDecoration(
                 color: colors.accentSoft,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppTheme.radiusInner),
               ),
               child: Icon(AppIcons.search, color: colors.accent),
             ),

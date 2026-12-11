@@ -270,7 +270,7 @@ class _ConsentRowState extends State<_ConsentRow> {
       label: widget.label,
       child: InkWell(
         onTap: widget.enabled ? () => widget.onChanged(!widget.checked) : null,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.radiusInner),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(
@@ -286,7 +286,7 @@ class _ConsentRowState extends State<_ConsentRow> {
                   color: widget.checked
                       ? context.colors.accent
                       : context.colors.surface,
-                  borderRadius: BorderRadius.circular(7),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
                   border: Border.all(
                     color: widget.checked
                         ? context.colors.accent

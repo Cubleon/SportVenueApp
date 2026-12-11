@@ -78,7 +78,7 @@ class BookingStatusCard extends StatelessWidget {
               height: context.scaled(44),
               decoration: BoxDecoration(
                 color: tone.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppTheme.radiusInner),
               ),
               child: Icon(icon, color: tone),
             ),

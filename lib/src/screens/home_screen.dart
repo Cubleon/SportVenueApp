@@ -611,7 +611,7 @@ class _HeaderPill extends StatelessWidget {
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(99),
+        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
       ),
       child: Row(
         children: [
@@ -623,7 +623,7 @@ class _HeaderPill extends StatelessWidget {
               label: context.l10n.profileOpen,
               child: InkWell(
                 key: const ValueKey('home-profile'),
-                borderRadius: BorderRadius.circular(99),
+                borderRadius: BorderRadius.circular(AppTheme.radiusPill),
                 onTap: () => MainShell.requestedTab.value = 3,
                 child: Row(
                   children: [
@@ -711,7 +711,9 @@ class _HeaderPill extends StatelessWidget {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: colors.accent,
-                          borderRadius: BorderRadius.circular(9),
+                          borderRadius: BorderRadius.circular(
+                            AppTheme.radiusSmall,
+                          ),
                           border: Border.all(
                             color: colors.surfaceRaised,
                             width: 2,
@@ -776,7 +778,7 @@ class _SkyDateCard extends StatelessWidget {
             color: selected
                 ? Colors.white
                 : Colors.white.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(AppTheme.radius),
             border: Border.all(
               color: selected
                   ? Colors.white
@@ -841,7 +843,7 @@ class _SearchField extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 0, 10, 0),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(99),
+        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
       ),
       child: Row(
         children: [
@@ -1015,14 +1017,14 @@ class _CategoryTile extends StatelessWidget {
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: colors.surface,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(AppTheme.radius),
                 ),
                 // The ring is painted over the picture, not around it. As a
                 // border it inset the picture by its width even when it was
                 // transparent, and the page showed through in a thin frame
                 // with corners that did not meet the tile's.
                 foregroundDecoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(AppTheme.radius),
                   border: Border.all(
                     // The ring is the sport's own colour, so choosing hockey
                     // and choosing tennis do not look like the same act.
@@ -1215,7 +1217,7 @@ class _GameRow extends StatelessWidget {
           child: Row(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppTheme.radiusInner),
                 child: SizedBox(
                   width: context.scaled(56, max: 1.2),
                   height: context.scaled(56, max: 1.2),
@@ -1387,7 +1389,7 @@ class _VenueRow extends StatelessWidget {
                 Hero(
                   tag: venueHeroTag(venue),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
                     child: SizedBox(
                       width: context.scaled(44, max: 1.2),
                       height: context.scaled(44, max: 1.2),

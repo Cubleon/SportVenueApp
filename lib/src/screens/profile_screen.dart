@@ -563,7 +563,7 @@ class _MenuItem extends StatelessWidget {
               height: context.scaled(44),
               decoration: BoxDecoration(
                 color: context.colors.accentSoft,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppTheme.radiusInner),
               ),
               child: Icon(icon, color: context.colors.accent),
             ),

@@ -399,7 +399,7 @@ class _Amenity extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.radiusInner),
         border: Border.all(color: colors.border),
       ),
       child: Row(
@@ -436,7 +436,7 @@ class _MoreHoursTile extends StatelessWidget {
     final label = context.l10n.venueMoreHours(count);
     return TapTarget(
       onTap: onTap,
-      radius: 12,
+      radius: AppTheme.radiusInner,
       child: Semantics(
         button: true,
         label: label,
@@ -444,7 +444,7 @@ class _MoreHoursTile extends StatelessWidget {
           child: Container(
             decoration: BoxDecoration(
               color: context.colors.accentSoft,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppTheme.radiusInner),
             ),
             padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Center(

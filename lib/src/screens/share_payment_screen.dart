@@ -292,7 +292,7 @@ class _SharePaymentScreenState extends State<SharePaymentScreen> {
                 key: ValueKey('payment-info-loading'),
                 width: double.infinity,
                 height: 48,
-                radius: 12,
+                radius: AppTheme.radiusInner,
               );
             }
             return _QrCard(payload: info.qrPayload);

@@ -88,7 +88,9 @@ Future<VenueFilters?> showVenueFilters(
     isScrollControlled: true,
     backgroundColor: context.colors.bg,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(AppTheme.radiusSheet),
+      ),
     ),
     builder: (sheetContext) => _FilterSheet(initial: current, venues: venues),
   );
@@ -145,7 +147,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                 height: 4,
                 decoration: BoxDecoration(
                   color: context.colors.ink.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(99),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusPill),
                 ),
               ),
             ),
