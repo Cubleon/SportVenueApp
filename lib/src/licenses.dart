@@ -7,8 +7,8 @@ import 'package:flutter/services.dart';
 void registerAppLicenses() {
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks(const [
-      'Manrope',
-    ], await rootBundle.loadString('assets/fonts/Manrope-OFL.txt'));
+      'Geologica',
+    ], await rootBundle.loadString('assets/fonts/Geologica-OFL.txt'));
     yield const LicenseEntryWithLineBreaks(['Lucide'], _lucide);
     yield const LicenseEntryWithLineBreaks([
       'OpenStreetMap',

@@ -235,12 +235,13 @@ class AppTheme {
   /// Bundled with the app, so text renders identically offline, on web and
   /// in the first second of a cold start — no font arrives over a network.
   ///
-  /// Manrope is semi-condensed, which buys width back on a screen full of
-  /// club names, and its heavy weights are hard enough that a title set in
-  /// them reads as a poster. The copy here is cut from the OFL variable font
-  /// into the five weights the app uses; the licence sits beside it in
-  /// `assets/fonts/Manrope-OFL.txt`.
-  static const fontFamily = 'Manrope';
+  /// Geologica, the brand typeface since 11 December 2026: the word «Место»
+  /// is set in it, so the screens speak in the same letters as the logo. A
+  /// grotesque drawn with Cyrillic in mind, with even figures for prices and
+  /// times. The copy here is cut from the OFL variable font into the five
+  /// weights the app uses, at sharpness, slant and cursive 0; the licence
+  /// sits beside it in `assets/fonts/Geologica-OFL.txt`.
+  static const fontFamily = 'Geologica';
 
   /// The brand blue of the icon and the system launch screen. Fixed, not
   /// themed: the first screen has to match the icon in both themes.
