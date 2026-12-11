@@ -268,7 +268,9 @@ class _ConsentRowState extends State<_ConsentRow> {
                         ? context.colors.accent
                         : widget.missing
                         ? context.colors.error
-                        : context.colors.border,
+                        // borderStrong: the light border was 1.2:1 against
+                        // the card, and a control's edge needs 3:1.
+                        : context.colors.borderStrong,
                     width: widget.missing ? 2 : 1.5,
                   ),
                 ),

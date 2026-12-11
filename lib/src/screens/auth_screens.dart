@@ -578,6 +578,7 @@ class _CallVerificationScreenState extends State<CallVerificationScreen>
                 alignment: Alignment.centerLeft,
                 child: _IconBox(
                   icon: AppIcons.chevronLeft,
+                  label: l10n.back,
                   onTap: widget.onBack,
                 ),
               ),
@@ -759,23 +760,40 @@ class _RussianFlag extends StatelessWidget {
 }
 
 class _IconBox extends StatelessWidget {
-  const _IconBox({required this.icon, required this.onTap});
+  const _IconBox({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   final IconData icon;
+
+  /// What a screen reader says: the bare icon was announced as «кнопка».
+  final String label;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: context.colors.surface,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: SizedBox(
-          width: 40,
-          height: 40,
-          child: Icon(icon, color: context.colors.ink),
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: Material(
+          color: context.colors.surface,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(12),
+            // 44, the smallest target the platform guidelines allow; it
+            // was 40.
+            child: SizedBox(
+              width: context.scaled(44),
+              height: context.scaled(44),
+              child: Icon(icon, color: context.colors.ink),
+            ),
+          ),
         ),
       ),
     );
