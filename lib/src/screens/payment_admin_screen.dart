@@ -352,7 +352,7 @@ class _QueueCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          Text(item.userName, style: context.text.labelLarge?.copyWith()),
+          Text(item.userName, style: context.text.labelLarge),
           if (payer != null) Text(l10n.adminPayer(payer), style: muted),
           if (phone != null)
             InkWell(

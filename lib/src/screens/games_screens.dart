@@ -1292,7 +1292,7 @@ class _RequestCard extends StatelessWidget {
                   player.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: context.text.labelLarge?.copyWith(),
+                  style: context.text.labelLarge,
                 ),
               ),
             ],

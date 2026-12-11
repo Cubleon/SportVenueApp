@@ -284,7 +284,7 @@ class _SliderBlock extends StatelessWidget {
         Row(
           children: [
             Expanded(child: Text(title, style: AppTheme.sectionLabel(context))),
-            Text(value, style: context.text.labelLarge?.copyWith()),
+            Text(value, style: context.text.labelLarge),
           ],
         ),
         slider,
