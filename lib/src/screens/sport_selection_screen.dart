@@ -202,14 +202,14 @@ class _SportCard extends StatelessWidget {
           color: Colors.transparent,
           child: InkWell(
             onTap: withSelectionFeedback(onTap),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppTheme.radius),
             child: AnimatedContainer(
               duration: context.motion(const Duration(milliseconds: 180)),
               curve: Curves.easeOutCubic,
               // The outline is drawn over the picture, so the picture runs
               // to the tile's rounded edge with no gap behind the line.
               foregroundDecoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppTheme.radius),
                 border: Border.all(
                   color: selected
                       ? context.colors.accent
@@ -218,7 +218,7 @@ class _SportCard extends StatelessWidget {
                 ),
               ),
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppTheme.radius),
                 boxShadow: selected
                     ? [
                         BoxShadow(

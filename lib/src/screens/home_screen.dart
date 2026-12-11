@@ -523,7 +523,7 @@ class _SkyHeaderState extends State<_SkyHeader> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: context.text.labelLarge?.copyWith(
-                          color: Colors.white,
+                          color: context.colors.onSky,
                         ),
                       ),
                     ),
@@ -537,7 +537,7 @@ class _SkyHeaderState extends State<_SkyHeader> {
                       ),
                       maxLines: 1,
                       style: context.text.labelLarge?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.82),
+                        color: context.colors.onSky.withValues(alpha: 0.82),
                       ),
                     ),
                   ],
@@ -577,9 +577,8 @@ class _SkyHeaderState extends State<_SkyHeader> {
                     // was the one line that did not line up with anything.
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: context.text.bodyMedium?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
+                    style: context.text.labelLarge?.copyWith(
+                      color: context.colors.onSky,
                     ),
                   ),
                   SizedBox(height: context.scaled(16, max: 1.3)),
@@ -611,7 +610,7 @@ class _HeaderPill extends StatelessWidget {
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(99),
+        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
       ),
       child: Row(
         children: [
@@ -623,7 +622,7 @@ class _HeaderPill extends StatelessWidget {
               label: context.l10n.profileOpen,
               child: InkWell(
                 key: const ValueKey('home-profile'),
-                borderRadius: BorderRadius.circular(99),
+                borderRadius: BorderRadius.circular(AppTheme.radiusPill),
                 onTap: () => MainShell.requestedTab.value = 3,
                 child: Row(
                   children: [
@@ -707,11 +706,13 @@ class _HeaderPill extends StatelessWidget {
                         key: const ValueKey('home-bell-badge'),
                         constraints: const BoxConstraints(minWidth: 18),
                         height: 18,
-                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: colors.accent,
-                          borderRadius: BorderRadius.circular(9),
+                          borderRadius: BorderRadius.circular(
+                            AppTheme.radiusSmall,
+                          ),
                           border: Border.all(
                             color: colors.surfaceRaised,
                             width: 2,
@@ -762,7 +763,7 @@ class _SkyDateCard extends StatelessWidget {
       child: TapTarget(
         onTap: onTap,
         radius: 22,
-        ringColor: Colors.white,
+        ringColor: context.colors.onSky,
         child: AnimatedContainer(
           duration: context.motion(const Duration(milliseconds: 180)),
           curve: Curves.easeOut,
@@ -774,13 +775,13 @@ class _SkyDateCard extends StatelessWidget {
             // 0.10, not 0.16: the white weekday on the lighter tile was
             // 4.1:1, under the 4.5 small type needs.
             color: selected
-                ? Colors.white
-                : Colors.white.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(22),
+                ? context.colors.onSky
+                : context.colors.onSky.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(AppTheme.radius),
             border: Border.all(
               color: selected
-                  ? Colors.white
-                  : Colors.white.withValues(alpha: 0.4),
+                  ? context.colors.onSky
+                  : context.colors.onSky.withValues(alpha: 0.4),
             ),
           ),
           child: Column(
@@ -794,14 +795,14 @@ class _SkyDateCard extends StatelessWidget {
                 maxLines: 1,
                 style: context.text.labelSmall?.copyWith(
                   // Full skyTop: at 0.7 «сегодня» was 3.9:1 on white.
-                  color: selected ? colors.skyTop : Colors.white,
+                  color: selected ? colors.skyTop : context.colors.onSky,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 '${date.day}',
                 style: context.text.titleLarge?.copyWith(
-                  color: selected ? colors.skyTop : Colors.white,
+                  color: selected ? colors.skyTop : context.colors.onSky,
                   letterSpacing: -0.8,
                   height: 1.1,
                 ),
@@ -841,7 +842,7 @@ class _SearchField extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 0, 10, 0),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(99),
+        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
       ),
       child: Row(
         children: [
@@ -1015,14 +1016,14 @@ class _CategoryTile extends StatelessWidget {
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: colors.surface,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(AppTheme.radius),
                 ),
                 // The ring is painted over the picture, not around it. As a
                 // border it inset the picture by its width even when it was
                 // transparent, and the page showed through in a thin frame
                 // with corners that did not meet the tile's.
                 foregroundDecoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(AppTheme.radius),
                   border: Border.all(
                     // The ring is the sport's own colour, so choosing hockey
                     // and choosing tennis do not look like the same act.
@@ -1046,11 +1047,14 @@ class _CategoryTile extends StatelessWidget {
                             colors: [colors.skyTop, colors.skyLow],
                           ),
                         ),
-                        child: Icon(AppIcons.layoutGrid, color: Colors.white),
+                        child: Icon(
+                          AppIcons.layoutGrid,
+                          color: context.colors.onSky,
+                        ),
                       )
                     : SportSurface(sportId: id),
               ),
-              const SizedBox(height: 7),
+              const SizedBox(height: 8),
               Text(
                 label,
                 maxLines: 1,
@@ -1215,14 +1219,14 @@ class _GameRow extends StatelessWidget {
           child: Row(
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppTheme.radiusInner),
                 child: SizedBox(
                   width: context.scaled(56, max: 1.2),
                   height: context.scaled(56, max: 1.2),
                   child: SportSurface(sportId: game.sportId),
                 ),
               ),
-              const SizedBox(width: 13),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1233,7 +1237,7 @@ class _GameRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: context.text.titleSmall,
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 4),
                     Text(
                       game.venue.name.capitalized,
                       maxLines: 1,
@@ -1242,7 +1246,7 @@ class _GameRow extends StatelessWidget {
                         color: colors.muted,
                       ),
                     ),
-                    const SizedBox(height: 7),
+                    const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,
                       runSpacing: 6,
@@ -1315,10 +1319,7 @@ class _VenueRow extends StatelessWidget {
               ),
               TextSpan(
                 text: venue.isPublic ? '' : context.l10n.perHourSuffix,
-                style: context.text.bodySmall?.copyWith(
-                  color: colors.muted,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: context.text.labelMedium?.copyWith(color: colors.muted),
               ),
             ],
           ),
@@ -1327,12 +1328,12 @@ class _VenueRow extends StatelessWidget {
           textAlign: TextAlign.end,
         ),
         if (kShowClubRatings && !venue.isPublic) ...[
-          const SizedBox(height: 3),
+          const SizedBox(height: 4),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(AppIcons.star, size: 13, color: colors.ink),
-              const SizedBox(width: 3),
+              const SizedBox(width: 4),
               Flexible(
                 // Written short, read long: a reader hears
                 // "4.8 · 128 отзывов", the row shows what fits.
@@ -1387,7 +1388,7 @@ class _VenueRow extends StatelessWidget {
                 Hero(
                   tag: venueHeroTag(venue),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
                     child: SizedBox(
                       width: context.scaled(44, max: 1.2),
                       height: context.scaled(44, max: 1.2),

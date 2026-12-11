@@ -66,7 +66,7 @@ class SkyHeader extends StatelessWidget {
                                 eyebrow!,
                                 style: AppTheme.eyebrow(
                                   context,
-                                  Colors.white.withValues(alpha: 0.75),
+                                  context.colors.onSky.withValues(alpha: 0.75),
                                 ),
                               ),
                               const SizedBox(height: 8),
@@ -77,7 +77,7 @@ class SkyHeader extends StatelessWidget {
                             Text(
                               title,
                               style: context.text.headlineMedium?.copyWith(
-                                color: Colors.white,
+                                color: context.colors.onSky,
                               ),
                             ),
                             if (subtitle != null) ...[
@@ -85,7 +85,9 @@ class SkyHeader extends StatelessWidget {
                               Text(
                                 subtitle!,
                                 style: context.text.bodyMedium?.copyWith(
-                                  color: Colors.white.withValues(alpha: 0.88),
+                                  color: context.colors.onSky.withValues(
+                                    alpha: 0.88,
+                                  ),
                                 ),
                               ),
                             ],
@@ -223,9 +225,11 @@ class SkyIconButton extends StatelessWidget {
       child: Tooltip(
         message: label,
         child: Material(
-          color: Colors.white.withValues(alpha: 0.18),
+          color: context.colors.onSky.withValues(alpha: 0.18),
           shape: CircleBorder(
-            side: BorderSide(color: Colors.white.withValues(alpha: 0.4)),
+            side: BorderSide(
+              color: context.colors.onSky.withValues(alpha: 0.4),
+            ),
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -233,7 +237,7 @@ class SkyIconButton extends StatelessWidget {
             child: SizedBox(
               width: context.scaled(44, max: 1.25),
               height: context.scaled(44, max: 1.25),
-              child: Icon(icon, color: Colors.white, size: 20),
+              child: Icon(icon, color: context.colors.onSky, size: 20),
             ),
           ),
         ),

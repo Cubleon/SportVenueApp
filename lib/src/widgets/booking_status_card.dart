@@ -78,7 +78,7 @@ class BookingStatusCard extends StatelessWidget {
               height: context.scaled(44),
               decoration: BoxDecoration(
                 color: tone.withValues(alpha: 0.14),
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppTheme.radiusInner),
               ),
               child: Icon(icon, color: tone),
             ),
@@ -100,9 +100,8 @@ class BookingStatusCard extends StatelessWidget {
                       // Ink, not the tone: in blue it read as a link, and
                       // nothing happens when it is tapped. The bar below
                       // carries the colour.
-                      style: context.text.bodyMedium?.copyWith(
+                      style: context.text.labelLarge?.copyWith(
                         color: colors.ink,
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
                     const SizedBox(height: 8),

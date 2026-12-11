@@ -41,6 +41,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.warning,
     required this.skyTop,
     required this.skyLow,
+    required this.onSky,
   });
 
   final Brightness brightness;
@@ -109,6 +110,11 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color skyTop;
   final Color skyLow;
 
+  /// Text, icons and outlines on the blue header ([skyTop] to [skyLow]).
+  /// White in both themes, since the header stays blue in both; it is one
+  /// name so the header's ink can change in one place.
+  final Color onSky;
+
   /// Contrast, measured against both grounds this palette uses — cards and
   /// the tinted page: ink 17.9:1 / 15.9:1, muted 5.3:1 / 4.7:1, both clear
   /// AA for body text. One grey for everything secondary: a second, «dim»,
@@ -138,6 +144,7 @@ class AppColors extends ThemeExtension<AppColors> {
     warning: Color(0xFFB7791F),
     skyTop: Color(0xFF2A3CE0),
     skyLow: Color(0xFF4462F5),
+    onSky: Color(0xFFFFFFFF),
   );
 
   /// The same palette read in the dark: ink 16.4:1 on the page and 14.4:1 on
@@ -175,6 +182,7 @@ class AppColors extends ThemeExtension<AppColors> {
     warning: Color(0xFFF0B429),
     skyTop: Color(0xFF1E2A7A),
     skyLow: Color(0xFF16205A),
+    onSky: Color(0xFFFFFFFF),
   );
 
   bool get isDark => brightness == Brightness.dark;
@@ -238,12 +246,28 @@ class AppTheme {
   /// themed: the first screen has to match the icon in both themes.
   static const brandBlue = Color(0xFF3D48F5);
 
-  /// Cards and sheets. Generous, because a card here is a soft tile rather
-  /// than a boxed panel.
+  // The radius scale. Every rounded corner in the app takes one of these;
+  // there were twelve different numbers, several a point apart.
+
+  /// Stamps, markers and checkboxes: small things with a soft corner.
+  static const radiusSmall = 8.0;
+
+  /// Tiles, fields and controls inside a card, the 44 × 44 icon tile among
+  /// them.
+  static const radiusInner = 12.0;
+
+  /// A card or panel set inside another card or on the map.
+  static const radiusNested = 16.0;
+
+  /// Cards. Generous, because a card here is a soft tile rather than a boxed
+  /// panel.
   static const radius = 22.0;
 
-  /// Controls inside a card: a little tighter than the card holding them.
-  static const radiusInner = 14.0;
+  /// Bottom sheets, whose top corners are the largest on the screen.
+  static const radiusSheet = 24.0;
+
+  /// Fully round ends: chips, handles, progress tracks.
+  static const radiusPill = 99.0;
 
   /// Buttons and chips are pills, so their radius follows their height.
   static const pill = StadiumBorder();
@@ -356,8 +380,11 @@ class AppTheme {
       labelLarge: _face(
         base.labelLarge?.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
       ),
+      // A caption with weight: deadlines, links in small print, the note
+      // under a price. Was a 12 pt copy of labelSmall, while ten places
+      // wrote bodySmall in semibold by hand.
       labelMedium: _face(
-        base.labelMedium?.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
+        base.labelMedium?.copyWith(fontSize: 13, fontWeight: FontWeight.w600),
       ),
       labelSmall: _face(
         base.labelSmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w600),

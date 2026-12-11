@@ -179,9 +179,8 @@ class ConsentChecks extends StatelessWidget {
             child: Text(
               context.l10n.consentRequired,
               key: const ValueKey('consent-required'),
-              style: context.text.bodySmall?.copyWith(
+              style: context.text.labelMedium?.copyWith(
                 color: context.colors.error,
-                fontWeight: FontWeight.w600,
               ),
             ),
           ),
@@ -207,8 +206,7 @@ ButtonStyle _linkStyle(BuildContext context) => TextButton.styleFrom(
   minimumSize: const Size(0, 44),
   tapTargetSize: MaterialTapTargetSize.padded,
   foregroundColor: context.colors.muted,
-  textStyle: context.text.bodySmall?.copyWith(
-    fontWeight: FontWeight.w600,
+  textStyle: context.text.labelMedium?.copyWith(
     decoration: TextDecoration.underline,
     decorationColor: context.colors.muted,
   ),
@@ -260,9 +258,8 @@ class _ConsentRowState extends State<_ConsentRow> {
   @override
   Widget build(BuildContext context) {
     final color = widget.missing ? context.colors.error : context.colors.accent;
-    final style = context.text.bodySmall?.copyWith(
+    final style = context.text.labelMedium?.copyWith(
       color: color,
-      fontWeight: FontWeight.w600,
       height: 1.35,
     );
     return Semantics(
@@ -270,7 +267,7 @@ class _ConsentRowState extends State<_ConsentRow> {
       label: widget.label,
       child: InkWell(
         onTap: widget.enabled ? () => widget.onChanged(!widget.checked) : null,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppTheme.radiusInner),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Row(
@@ -286,7 +283,7 @@ class _ConsentRowState extends State<_ConsentRow> {
                   color: widget.checked
                       ? context.colors.accent
                       : context.colors.surface,
-                  borderRadius: BorderRadius.circular(7),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
                   border: Border.all(
                     color: widget.checked
                         ? context.colors.accent

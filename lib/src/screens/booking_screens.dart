@@ -533,9 +533,8 @@ class _BookingScreenState extends State<BookingScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
-                          style: context.text.bodySmall?.copyWith(
+                          style: context.text.labelMedium?.copyWith(
                             color: context.colors.muted,
-                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -771,7 +770,7 @@ class _ChooseVenueRow extends StatelessWidget {
               height: context.scaled(44),
               decoration: BoxDecoration(
                 color: colors.accentSoft,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppTheme.radiusInner),
               ),
               child: Icon(AppIcons.search, color: colors.accent),
             ),
@@ -1301,9 +1300,8 @@ class _SharesCard extends StatelessWidget {
               if (unpaid == 0)
                 Text(
                   context.l10n.sharesAllPaid,
-                  style: context.text.bodySmall?.copyWith(
+                  style: context.text.labelMedium?.copyWith(
                     color: context.colors.success,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
             ],
@@ -1375,9 +1373,8 @@ class _SharesCard extends StatelessWidget {
                       shareStatusText(context, share.status),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: context.text.bodySmall?.copyWith(
+                      style: context.text.labelMedium?.copyWith(
                         color: _textOf(share.status, context.colors),
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -1785,7 +1782,7 @@ class _Bullet extends StatelessWidget {
           Container(
             width: 6,
             height: 6,
-            margin: const EdgeInsets.only(top: 7),
+            margin: const EdgeInsets.only(top: 8),
             decoration: BoxDecoration(
               color: context.colors.accent,
               shape: BoxShape.circle,

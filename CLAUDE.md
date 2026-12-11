@@ -47,6 +47,10 @@ Flutter-приложение: бронирование площадок и иг�
 - Стиль: шрифт Manrope, размеры и цвета только из темы (`context.text`,
   `context.colors`), боковой отступ экранов 20, плитка с иконкой 44×44 со
   скруглением 12, внутренние экраны на `ScreenTitleBar`.
+- Скругления только из шкалы `AppTheme`: `radiusSmall` 8, `radiusInner` 12,
+  `radiusNested` 16, `radius` 22, `radiusSheet` 24, `radiusPill`.
+- Отступы чётные, по сетке 2 pt: 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 24, 28,
+  32, 40, 48. Нечётных (3, 5, 7, 13…) не ставить.
 - Зона свайпа назад — `_edge` в `_BackSwipeState`
   (`lib/src/theme/app_theme.dart`), 20 pt.
 

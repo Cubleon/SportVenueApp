@@ -1552,7 +1552,9 @@ Future<T?> _showEditor<T>(BuildContext context, Widget child) =>
       // the card colour, and on a card-coloured sheet they disappeared.
       backgroundColor: context.colors.bg,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(AppTheme.radiusSheet),
+        ),
       ),
       builder: (_) => child,
     );

@@ -24,7 +24,9 @@ Future<Venue?> pickVenue(
     isScrollControlled: true,
     backgroundColor: context.colors.surface,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(AppTheme.radiusSheet),
+      ),
     ),
     builder: (sheetContext) =>
         _VenuePickerSheet(venues: venues, selected: selected, sportOf: sportOf),
@@ -89,7 +91,7 @@ class _VenuePickerSheetState extends State<_VenuePickerSheet> {
                   height: 4,
                   decoration: BoxDecoration(
                     color: context.colors.ink.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(99),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusPill),
                   ),
                 ),
               ),

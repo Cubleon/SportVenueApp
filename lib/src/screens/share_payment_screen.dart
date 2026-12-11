@@ -215,9 +215,8 @@ class _SharePaymentScreenState extends State<SharePaymentScreen> {
                   context.l10n.payDeadline(
                     AppFormatters.moment(booking.deadline),
                   ),
-                  style: context.text.bodySmall?.copyWith(
+                  style: context.text.labelMedium?.copyWith(
                     color: context.colors.muted,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -292,7 +291,7 @@ class _SharePaymentScreenState extends State<SharePaymentScreen> {
                 key: ValueKey('payment-info-loading'),
                 width: double.infinity,
                 height: 48,
-                radius: 12,
+                radius: AppTheme.radiusInner,
               );
             }
             return _QrCard(payload: info.qrPayload);
@@ -626,9 +625,8 @@ class _TestBanner extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: context.text.bodySmall?.copyWith(
+        style: context.text.labelMedium?.copyWith(
           color: context.colors.ink,
-          fontWeight: FontWeight.w600,
           height: 1.35,
         ),
       ),

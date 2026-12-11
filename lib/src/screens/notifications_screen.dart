@@ -167,7 +167,7 @@ class _NoteCard extends StatelessWidget {
                 color: note.kind == NotificationKind.payReminder
                     ? tone.withValues(alpha: 0.14)
                     : colors.accentSoft,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppTheme.radiusInner),
               ),
               child: Icon(_icon, size: 20, color: tone),
             ),

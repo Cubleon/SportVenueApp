@@ -342,7 +342,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     context.bottomBarInset,
                   ),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusSheet),
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
@@ -592,15 +592,19 @@ class _MapMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isSelected
-        ? sport?.color ?? context.colors.accent
+    // A chosen pin takes its sport's colour from the theme, the same one
+    // the sport's chip and picture use. The colour the sport carried from
+    // the catalogue was a second palette: basketball was orange on the map
+    // and purple everywhere else.
+    final color = isSelected && sport != null
+        ? AppTheme.sportGround(sport!.id).last
         : context.colors.accent;
     return Semantics(
       button: true,
       label: venue.name.capitalized,
       child: TapTarget(
         onTap: onTap,
-        radius: 16,
+        radius: AppTheme.radiusNested,
         child: AnimatedScale(
           duration: context.motion(const Duration(milliseconds: 180)),
           curve: Curves.easeOutCubic,
@@ -616,7 +620,7 @@ class _MapMarker extends StatelessWidget {
                   height: 50,
                   decoration: BoxDecoration(
                     color: color,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusNested),
                     border: Border.all(
                       color: context.colors.ink.withValues(alpha: 0.32),
                       width: 2,
@@ -799,7 +803,9 @@ class _ResultsSheetState extends State<_ResultsSheet> {
           key: _sheetKey,
           decoration: BoxDecoration(
             color: context.colors.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(AppTheme.radiusSheet),
+            ),
             boxShadow: [
               BoxShadow(
                 color: context.colors.ink.withValues(alpha: 0.16),
@@ -818,7 +824,7 @@ class _ResultsSheetState extends State<_ResultsSheet> {
                   height: 4,
                   decoration: BoxDecoration(
                     color: context.colors.ink.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(99),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusPill),
                   ),
                 ),
               ),
@@ -1139,7 +1145,7 @@ class _ClusterBubble extends StatelessWidget {
           ),
           child: Text(
             '$count',
-            style: context.text.labelMedium?.copyWith(
+            style: context.text.labelSmall?.copyWith(
               color: ink,
               fontWeight: FontWeight.w700,
             ),

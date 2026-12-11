@@ -652,7 +652,7 @@ class InfoTag extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: live ? colors.accentSoft : colors.surfaceRaised,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -727,7 +727,7 @@ class SelectableChip extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: withSelectionFeedback(onTap),
-          borderRadius: BorderRadius.circular(99),
+          borderRadius: BorderRadius.circular(AppTheme.radiusPill),
           // A chip with no handler takes no touches, so it cannot ripple or
           // look pressable.
           excludeFromSemantics: onTap == null,
@@ -738,7 +738,7 @@ class SelectableChip extends StatelessWidget {
               color: selected
                   ? (color ?? context.colors.accent)
                   : context.colors.surface,
-              borderRadius: BorderRadius.circular(99),
+              borderRadius: BorderRadius.circular(AppTheme.radiusPill),
               // A hairline, not the strong outline of a secondary button:
               // «Вечер» and «Отменить бронь» were drawn the same way, so a
               // filter could not be told from an action.
@@ -941,7 +941,7 @@ class SummaryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 9),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: LayoutBuilder(
         builder: (context, constraints) => Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -955,11 +955,10 @@ class SummaryRow extends StatelessWidget {
               constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.5),
               child: Text(
                 label,
-                style: context.text.bodySmall?.copyWith(
+                style: context.text.labelMedium?.copyWith(
                   color: InfoBlock.contains(context)
                       ? context.colors.accent
                       : context.colors.muted,
-                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -1219,7 +1218,7 @@ class BookingRow extends StatelessWidget {
               color: over
                   ? context.colors.surfaceRaised
                   : context.colors.accentSoft,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppTheme.radiusNested),
             ),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -1289,7 +1288,7 @@ class BookingRow extends StatelessWidget {
                         size: 14,
                         color: context.colors.warning,
                       ),
-                      const SizedBox(width: 5),
+                      const SizedBox(width: 4),
                       Flexible(
                         child: Text(
                           context.l10n.collectSharesBy(
@@ -1327,10 +1326,10 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: context.colors.error.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(99),
+        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
       ),
       child: Text(
         label,
@@ -1792,7 +1791,9 @@ Future<bool> confirmAction(
     context: context,
     backgroundColor: context.colors.surface,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(AppTheme.radiusSheet),
+      ),
     ),
     // Everything inside reads [sheetContext], not the caller's. A sheet
     // outlives the tap that opened it: cancel a booking and the screen
@@ -1812,7 +1813,7 @@ Future<bool> confirmAction(
                   height: 4,
                   decoration: BoxDecoration(
                     color: sheetContext.colors.ink.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(99),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusPill),
                   ),
                 ),
               ),
@@ -1950,7 +1951,7 @@ class _DayCard extends StatelessWidget {
           width: context.scaled(isSelected ? 74 : 60, max: 1.3),
           decoration: BoxDecoration(
             color: isSelected ? colors.accent : colors.surface,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(AppTheme.radius),
             border: Border.all(
               color: isSelected ? colors.accent : colors.border,
             ),
@@ -2110,7 +2111,7 @@ class TimeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return TapTarget(
       onTap: available ? withSelectionFeedback(onTap) : null,
-      radius: 16,
+      radius: AppTheme.radiusNested,
       child: Semantics(
         selected: selected,
         button: available,
@@ -2127,7 +2128,7 @@ class TimeTile extends StatelessWidget {
                 : available
                 ? context.colors.surface
                 : context.colors.ink.withValues(alpha: 0.03),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppTheme.radiusInner),
             border: Border.all(
               // Nothing but this line says where a free hour is: at 12% of
               // the ink it sat near 1.3:1 on the page, and a boundary that
@@ -2259,7 +2260,7 @@ class VenueRow extends StatelessWidget {
         child: Row(
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppTheme.radiusInner),
               child: SizedBox(
                 width: context.scaled(56),
                 height: context.scaled(56),
@@ -2295,10 +2296,10 @@ class VenueRow extends StatelessWidget {
                           size: 15,
                           color: context.colors.ink,
                         ),
-                        const SizedBox(width: 3),
+                        const SizedBox(width: 4),
                         Text(
                           AppFormatters.decimal(venue.rating),
-                          style: context.text.labelMedium,
+                          style: context.text.labelSmall,
                         ),
                         const SizedBox(width: 10),
                       ],
@@ -2313,7 +2314,7 @@ class VenueRow extends StatelessWidget {
                                 ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: context.text.labelMedium?.copyWith(
+                          style: context.text.labelSmall?.copyWith(
                             color: context.colors.ink,
                           ),
                         ),
@@ -2504,7 +2505,7 @@ class TwoWaySwitch extends StatelessWidget {
           selected: selected,
           child: TapTarget(
             key: key,
-            radius: 12,
+            radius: AppTheme.radiusInner,
             onTap: change == null
                 ? null
                 : withSelectionFeedback(() => change(value)),
@@ -2516,7 +2517,7 @@ class TwoWaySwitch extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
               decoration: BoxDecoration(
                 color: selected ? colors.accent : Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(AppTheme.radiusInner),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -2550,7 +2551,7 @@ class TwoWaySwitch extends StatelessWidget {
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppTheme.radiusNested),
         border: Border.all(color: colors.border),
       ),
       child: Row(
