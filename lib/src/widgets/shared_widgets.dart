@@ -500,12 +500,65 @@ class SportBadge extends StatelessWidget {
   final Sport sport;
   final bool compact;
 
-  /// The sport as an [InfoTag]: its colour as a dot before its name.
   @override
-  Widget build(BuildContext context) => InfoTag(
+  Widget build(BuildContext context) => SportPill(
+    sportId: sport.id,
     label: sport.name.capitalized,
-    dot: AppTheme.sportGround(sport.id).last,
+    compact: compact,
   );
+}
+
+/// A sport as a pill: a small picture of its ground and its name, on a card
+/// with a border. A coloured dot before a small word was too easy to miss.
+class SportPill extends StatelessWidget {
+  const SportPill({
+    super.key,
+    required this.sportId,
+    required this.label,
+    this.compact = false,
+  });
+
+  final String sportId;
+  final String label;
+
+  /// Smaller, for a row next to other tags.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final picture = context.scaled(compact ? 28 : 36, max: 1.3);
+    return Container(
+      padding: EdgeInsets.fromLTRB(4, 4, compact ? 12 : 14, 4),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(compact ? 12 : 14),
+        border: Border.all(color: colors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(compact ? 8 : 10),
+            child: SizedBox(
+              width: picture,
+              height: picture,
+              child: SportSurface(sportId: sportId),
+            ),
+          ),
+          SizedBox(width: compact ? 8 : 10),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.titleSmall?.copyWith(color: colors.ink),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// A small word on a card: what a club has, how much is free, which sport.

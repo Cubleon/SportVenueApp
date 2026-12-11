@@ -263,165 +263,172 @@ class _SearchScreenState extends State<SearchScreen> {
     final venues = _clubs;
     final (inView, nearby) = _nearbyPlaces;
     final query = _searchController.text.trim();
-    return Stack(
-      children: [
-        Column(
-          children: [
-            SkyHeader(
-              title: context.l10n.search,
-              subtitle: context.l10n.searchSubtitle,
-              trailing: SkyIconButton(
-                icon: AppIcons.locateFixed,
-                label: context.l10n.centreOnMoscow,
-                onTap: _focusMoscow,
+    return SkyWash(
+      followsScroll: false,
+      child: Stack(
+        children: [
+          Column(
+            children: [
+              SkyHeader(
+                title: context.l10n.search,
+                subtitle: context.l10n.searchSubtitle,
+                trailing: SkyIconButton(
+                  icon: AppIcons.locateFixed,
+                  label: context.l10n.centreOnMoscow,
+                  onTap: _focusMoscow,
+                ),
+                child: _SearchField(
+                  controller: _searchController,
+                  onChanged: (_) => setState(() => _selectedVenue = null),
+                ),
               ),
-              child: _SearchField(
-                controller: _searchController,
-                onChanged: (_) => setState(() => _selectedVenue = null),
-              ),
-            ),
-            SizedBox(
-              height: context.scaled(46),
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                scrollDirection: Axis.horizontal,
-                children: [
-                  // Price, distance and what the club has: the same sheet
-                  // as on the home screen, which this screen never offered.
-                  SelectableChip(
-                    key: const ValueKey('search-filters'),
-                    label: _filters.isEmpty
-                        ? context.l10n.filtersOpen
-                        : '${context.l10n.filtersOpen} · ${_filters.count}',
-                    selected: !_filters.isEmpty,
-                    onTap: _openFilters,
-                  ),
-                  const SizedBox(width: 8),
-                  SelectableChip(
-                    label: context.l10n.allFilter,
-                    selected: _sportId == 'all',
-                    onTap: () => setState(() => _sportId = 'all'),
-                  ),
-                  const SizedBox(width: 8),
-                  ...widget.controller.sports.map(
-                    (sport) => Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: SelectableChip(
-                        label: sport.name.capitalized,
-                        selected: _sportId == sport.id,
-                        color: AppTheme.sportGround(sport.id).last,
-                        onTap: () => setState(() => _sportId = sport.id),
+              SizedBox(
+                height: context.scaled(46),
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    // Price, distance and what the club has: the same sheet
+                    // as on the home screen, which this screen never offered.
+                    SelectableChip(
+                      key: const ValueKey('search-filters'),
+                      label: _filters.isEmpty
+                          ? context.l10n.filtersOpen
+                          : '${context.l10n.filtersOpen} · ${_filters.count}',
+                      selected: !_filters.isEmpty,
+                      onTap: _openFilters,
+                    ),
+                    const SizedBox(width: 8),
+                    SelectableChip(
+                      label: context.l10n.allFilter,
+                      selected: _sportId == 'all',
+                      onTap: () => setState(() => _sportId = 'all'),
+                    ),
+                    const SizedBox(width: 8),
+                    ...widget.controller.sports.map(
+                      (sport) => Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: SelectableChip(
+                          label: sport.name.capitalized,
+                          selected: _sportId == sport.id,
+                          color: AppTheme.sportGround(sport.id).last,
+                          onTap: () => setState(() => _sportId = sport.id),
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  20,
-                  14,
-                  20,
-                  context.bottomBarInset,
+                  ],
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(24),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      maplibre.MapLibreMap(
-                        key: ValueKey(
-                          'search-map-$_mapAttempt-'
-                          '${Theme.of(context).brightness.name}',
+              ),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    20,
+                    14,
+                    20,
+                    context.bottomBarInset,
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(24),
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        maplibre.MapLibreMap(
+                          key: ValueKey(
+                            'search-map-$_mapAttempt-'
+                            '${Theme.of(context).brightness.name}',
+                          ),
+                          onStyleLoaded: (_) => _mapLoaded(),
+                          onEvent: _onMapEvent,
+                          options: maplibre.MapOptions(
+                            initStyle: _mapStyleFor(
+                              Theme.of(context).brightness,
+                            ),
+                            initCenter: _moscowCenter,
+                            initZoom: _moscowZoom,
+                            minZoom: 8,
+                            maxZoom: 18,
+                          ),
+                          onMapCreated: (controller) {
+                            _mapController = controller;
+                          },
+                          children: [
+                            // Clubs and thousands of free courts, grouped
+                            // into numbered circles until the map is close
+                            // enough for each to have room of its own.
+                            _ClusteredMarkers(
+                              clubs: venues,
+                              places: _places,
+                              selectedId: _selectedVenue?.id,
+                              sportOf: _sportForVenue,
+                              onPick: _selectVenue,
+                            ),
+                            const maplibre.MapCompass(
+                              alignment: Alignment.topRight,
+                              padding: EdgeInsets.all(12),
+                              radius: 19,
+                            ),
+                            const maplibre.SourceAttribution(
+                              alignment: Alignment.bottomLeft,
+                              padding: EdgeInsets.all(10),
+                              showMapLibre: false,
+                            ),
+                          ],
                         ),
-                        onStyleLoaded: (_) => _mapLoaded(),
-                        onEvent: _onMapEvent,
-                        options: maplibre.MapOptions(
-                          initStyle: _mapStyleFor(Theme.of(context).brightness),
-                          initCenter: _moscowCenter,
-                          initZoom: _moscowZoom,
-                          minZoom: 8,
-                          maxZoom: 18,
-                        ),
-                        onMapCreated: (controller) {
-                          _mapController = controller;
-                        },
-                        children: [
-                          // Clubs and thousands of free courts, grouped
-                          // into numbered circles until the map is close
-                          // enough for each to have room of its own.
-                          _ClusteredMarkers(
-                            clubs: venues,
-                            places: _places,
-                            selectedId: _selectedVenue?.id,
-                            sportOf: _sportForVenue,
-                            onPick: _selectVenue,
-                          ),
-                          const maplibre.MapCompass(
-                            alignment: Alignment.topRight,
-                            padding: EdgeInsets.all(12),
-                            radius: 19,
-                          ),
-                          const maplibre.SourceAttribution(
-                            alignment: Alignment.bottomLeft,
-                            padding: EdgeInsets.all(10),
-                            showMapLibre: false,
-                          ),
-                        ],
-                      ),
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              border: Border.all(color: context.colors.border),
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: context.colors.border,
+                                ),
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      if (_mapFailed)
-                        Positioned(
-                          left: 12,
-                          right: 12,
-                          top: 12,
-                          child: RetryNotice(
-                            key: const ValueKey('search-map-failed'),
-                            message: context.l10n.mapFailed,
-                            onRetry: _retryMap,
+                        if (_mapFailed)
+                          Positioned(
+                            left: 12,
+                            right: 12,
+                            top: 12,
+                            child: RetryNotice(
+                              key: const ValueKey('search-map-failed'),
+                              message: context.l10n.mapFailed,
+                              onRetry: _retryMap,
+                            ),
                           ),
+                        // The results, as a list, over the map they are
+                        // plotted on. A map alone answers "where is it" and
+                        // nothing else: a name typed into the field could
+                        // match a single club three screens away, and the
+                        // only sign of it was a pin nobody was looking at.
+                        _ResultsSheet(
+                          controller: widget.controller,
+                          sheetController: _sheetController,
+                          rest: _sheetRest,
+                          onRest: (rest) => setState(() => _sheetRest = rest),
+                          venues: venues,
+                          nearby: nearby,
+                          inView: inView,
+                          sportOf: _sportForVenue,
+                          selected: _selectedVenue,
+                          free: _free,
+                          query: query,
+                          onPick: _openVenue,
+                          onReset: () => setState(() {
+                            _sportId = 'all';
+                            _filters = VenueFilters.none;
+                            _searchController.clear();
+                          }),
                         ),
-                      // The results, as a list, over the map they are
-                      // plotted on. A map alone answers "where is it" and
-                      // nothing else: a name typed into the field could
-                      // match a single club three screens away, and the
-                      // only sign of it was a pin nobody was looking at.
-                      _ResultsSheet(
-                        controller: widget.controller,
-                        sheetController: _sheetController,
-                        rest: _sheetRest,
-                        onRest: (rest) => setState(() => _sheetRest = rest),
-                        venues: venues,
-                        nearby: nearby,
-                        inView: inView,
-                        sportOf: _sportForVenue,
-                        selected: _selectedVenue,
-                        free: _free,
-                        query: query,
-                        onPick: _openVenue,
-                        onReset: () => setState(() {
-                          _sportId = 'all';
-                          _filters = VenueFilters.none;
-                          _searchController.clear();
-                        }),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
-        ),
-      ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 

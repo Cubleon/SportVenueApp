@@ -749,9 +749,11 @@ void main() {
     await tester.tap(find.text(venue.name.capitalized).first);
     await tester.pumpAndSettle();
 
-    // The club, not the payment screen: what it offers, what is there, and
-    // what it costs, before an hour of it is bought.
-    expect(find.text(venue.description.capitalized), findsOneWidget);
+    // The club, not the payment screen: what it plays, what is there, and
+    // what it costs, before an hour of it is bought. The free-text
+    // description is left out on purpose.
+    expect(find.text(venue.amenities.first.capitalized), findsOneWidget);
+    expect(find.text(venue.description.capitalized), findsNothing);
     expect(find.byKey(const ValueKey('venue-book')), findsOneWidget);
     expect(find.byKey(const ValueKey('pay-share')), findsNothing);
 
