@@ -592,8 +592,12 @@ class _MapMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isSelected
-        ? sport?.color ?? context.colors.accent
+    // A chosen pin takes its sport's colour from the theme, the same one
+    // the sport's chip and picture use. The colour the sport carried from
+    // the catalogue was a second palette: basketball was orange on the map
+    // and purple everywhere else.
+    final color = isSelected && sport != null
+        ? AppTheme.sportGround(sport!.id).last
         : context.colors.accent;
     return Semantics(
       button: true,
