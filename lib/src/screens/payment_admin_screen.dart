@@ -352,12 +352,7 @@ class _QueueCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          Text(
-            item.userName,
-            style: context.text.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+          Text(item.userName, style: context.text.labelLarge?.copyWith()),
           if (payer != null) Text(l10n.adminPayer(payer), style: muted),
           if (phone != null)
             InkWell(
@@ -371,9 +366,8 @@ class _QueueCard extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(vertical: 4),
                 child: Text(
                   phone,
-                  style: context.text.bodySmall?.copyWith(
+                  style: context.text.labelMedium?.copyWith(
                     color: colors.accent,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),

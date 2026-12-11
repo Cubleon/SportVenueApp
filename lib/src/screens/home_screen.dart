@@ -577,9 +577,8 @@ class _SkyHeaderState extends State<_SkyHeader> {
                     // was the one line that did not line up with anything.
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: context.text.bodyMedium?.copyWith(
+                    style: context.text.labelLarge?.copyWith(
                       color: Colors.white,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
                   SizedBox(height: context.scaled(16, max: 1.3)),
@@ -1317,10 +1316,7 @@ class _VenueRow extends StatelessWidget {
               ),
               TextSpan(
                 text: venue.isPublic ? '' : context.l10n.perHourSuffix,
-                style: context.text.bodySmall?.copyWith(
-                  color: colors.muted,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: context.text.labelMedium?.copyWith(color: colors.muted),
               ),
             ],
           ),

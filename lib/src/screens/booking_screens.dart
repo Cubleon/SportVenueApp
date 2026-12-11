@@ -533,9 +533,8 @@ class _BookingScreenState extends State<BookingScreen> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.center,
-                          style: context.text.bodySmall?.copyWith(
+                          style: context.text.labelMedium?.copyWith(
                             color: context.colors.muted,
-                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -1301,9 +1300,8 @@ class _SharesCard extends StatelessWidget {
               if (unpaid == 0)
                 Text(
                   context.l10n.sharesAllPaid,
-                  style: context.text.bodySmall?.copyWith(
+                  style: context.text.labelMedium?.copyWith(
                     color: context.colors.success,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
             ],
@@ -1375,9 +1373,8 @@ class _SharesCard extends StatelessWidget {
                       shareStatusText(context, share.status),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: context.text.bodySmall?.copyWith(
+                      style: context.text.labelMedium?.copyWith(
                         color: _textOf(share.status, context.colors),
-                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),

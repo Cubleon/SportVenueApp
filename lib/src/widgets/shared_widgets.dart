@@ -955,11 +955,10 @@ class SummaryRow extends StatelessWidget {
               constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.5),
               child: Text(
                 label,
-                style: context.text.bodySmall?.copyWith(
+                style: context.text.labelMedium?.copyWith(
                   color: InfoBlock.contains(context)
                       ? context.colors.accent
                       : context.colors.muted,
-                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
@@ -2300,7 +2299,7 @@ class VenueRow extends StatelessWidget {
                         const SizedBox(width: 4),
                         Text(
                           AppFormatters.decimal(venue.rating),
-                          style: context.text.labelMedium,
+                          style: context.text.labelSmall,
                         ),
                         const SizedBox(width: 10),
                       ],
@@ -2315,7 +2314,7 @@ class VenueRow extends StatelessWidget {
                                 ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: context.text.labelMedium?.copyWith(
+                          style: context.text.labelSmall?.copyWith(
                             color: context.colors.ink,
                           ),
                         ),

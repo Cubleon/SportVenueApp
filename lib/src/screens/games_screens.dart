@@ -785,8 +785,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                   : l10n.placesLeft(game.freePlaces),
               key: const ValueKey('detail-places-left'),
               textAlign: TextAlign.center,
-              style: context.text.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+              style: context.text.labelLarge?.copyWith(
                 color: game.freePlaces <= 1 && !game.isFull
                     ? context.colors.ink
                     : context.colors.muted,
@@ -1293,9 +1292,7 @@ class _RequestCard extends StatelessWidget {
                   player.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: context.text.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: context.text.labelLarge?.copyWith(),
                 ),
               ),
             ],

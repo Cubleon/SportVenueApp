@@ -412,10 +412,7 @@ class _Amenity extends StatelessWidget {
               label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: context.text.bodyMedium?.copyWith(
-                color: colors.ink,
-                fontWeight: FontWeight.w600,
-              ),
+              style: context.text.labelLarge?.copyWith(color: colors.ink),
             ),
           ),
         ],

@@ -372,8 +372,11 @@ class AppTheme {
       labelLarge: _face(
         base.labelLarge?.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
       ),
+      // A caption with weight: deadlines, links in small print, the note
+      // under a price. Was a 12 pt copy of labelSmall, while ten places
+      // wrote bodySmall in semibold by hand.
       labelMedium: _face(
-        base.labelMedium?.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
+        base.labelMedium?.copyWith(fontSize: 13, fontWeight: FontWeight.w600),
       ),
       labelSmall: _face(
         base.labelSmall?.copyWith(fontSize: 12, fontWeight: FontWeight.w600),

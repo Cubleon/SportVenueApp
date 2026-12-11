@@ -74,9 +74,7 @@ class BookingSuccessScreen extends StatelessWidget {
                         context.l10n.successHeld(deadline),
                         key: const ValueKey('success-held'),
                         textAlign: TextAlign.center,
-                        style: context.text.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
+                        style: context.text.labelLarge?.copyWith(),
                       ),
                       const SizedBox(height: 6),
                       Text(

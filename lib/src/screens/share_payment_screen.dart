@@ -215,9 +215,8 @@ class _SharePaymentScreenState extends State<SharePaymentScreen> {
                   context.l10n.payDeadline(
                     AppFormatters.moment(booking.deadline),
                   ),
-                  style: context.text.bodySmall?.copyWith(
+                  style: context.text.labelMedium?.copyWith(
                     color: context.colors.muted,
-                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -626,9 +625,8 @@ class _TestBanner extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: context.text.bodySmall?.copyWith(
+        style: context.text.labelMedium?.copyWith(
           color: context.colors.ink,
-          fontWeight: FontWeight.w600,
           height: 1.35,
         ),
       ),
