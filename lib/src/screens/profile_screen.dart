@@ -229,9 +229,6 @@ class ProfileScreen extends StatelessWidget {
                             child: SwitchListTile.adaptive(
                               key: const ValueKey('show-my-name'),
                               contentPadding: EdgeInsets.zero,
-                              activeThumbColor: context.colors.accent,
-                              activeTrackColor: context.colors.accent
-                                  .withValues(alpha: 0.28),
                               title: Text(
                                 context.l10n.showMyName,
                                 style: context.text.titleSmall,

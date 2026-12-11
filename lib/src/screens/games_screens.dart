@@ -87,16 +87,16 @@ class _GamesScreenState extends State<GamesScreen> {
                 ),
               ),
               SliverToBoxAdapter(
-                child: _SportFilter(
-                  sports: widget.controller.sports,
-                  value: _sportId,
-                  onChanged: (id) => setState(() => _sportId = id),
-                ),
-              ),
-              SliverToBoxAdapter(
-                child: _TimeFilter(
-                  value: _timeFilter,
-                  onChanged: (id) => setState(() => _timeFilter = id),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: _SportFilter(
+                    sports: widget.controller.sports,
+                    value: _sportId,
+                    onChanged: (id) => setState(() => _sportId = id),
+                    evening: _timeFilter == 'evening',
+                    onEveningChanged: (on) =>
+                        setState(() => _timeFilter = on ? 'evening' : 'all'),
+                  ),
                 ),
               ),
               if (games.isEmpty)
@@ -312,16 +312,32 @@ class MiniGameCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
-                          AppFormatters.money(game.pricePerPerson),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.end,
-                          // 20, not 24: at the larger size the price was the
-                          // first thing the eye landed on, before the time.
-                          style: AppTheme.numeric(
-                            context.text.titleLarge,
-                          ).copyWith(color: colors.ink),
+                        // Said under the price whom it is for: a bare
+                        // «600 ₽» could be the whole pitch.
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              AppFormatters.money(game.pricePerPerson),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.end,
+                              // 20, not 24: at the larger size the price was
+                              // the first thing the eye landed on, before the
+                              // time.
+                              style: AppTheme.numeric(
+                                context.text.titleLarge,
+                              ).copyWith(color: colors.ink),
+                            ),
+                            Text(
+                              context.l10n.perPersonShort,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.text.labelSmall?.copyWith(
+                                color: colors.muted,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -1004,11 +1020,19 @@ class _SportFilter extends StatelessWidget {
     required this.sports,
     required this.value,
     required this.onChanged,
+    required this.evening,
+    required this.onEveningChanged,
   });
 
   final List<Sport> sports;
   final String value;
   final ValueChanged<String> onChanged;
+
+  /// «Вечер» rides at the start of the same row. It had a row of its own
+  /// with «В любое время» beside it: two wide pills for one on/off choice,
+  /// taking room from the list.
+  final bool evening;
+  final ValueChanged<bool> onEveningChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -1018,6 +1042,20 @@ class _SportFilter extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         scrollDirection: Axis.horizontal,
         children: [
+          SelectableChip(
+            key: const ValueKey('games-evening'),
+            label: context.l10n.evening,
+            selected: evening,
+            onTap: () => onEveningChanged(!evening),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+            child: VerticalDivider(
+              width: 1,
+              thickness: 1,
+              color: context.colors.faint,
+            ),
+          ),
           SelectableChip(
             label: context.l10n.allFilter,
             selected: value == 'all',
@@ -1036,38 +1074,6 @@ class _SportFilter extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _TimeFilter extends StatelessWidget {
-  const _TimeFilter({required this.value, required this.onChanged});
-
-  final String value;
-  final ValueChanged<String> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final options = {
-      'all': context.l10n.anyTime,
-      'evening': context.l10n.evening,
-    };
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-      child: Row(
-        children: options.entries.map((entry) {
-          return Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(right: entry.key == 'all' ? 8 : 0),
-              child: SelectableChip(
-                label: entry.value,
-                selected: value == entry.key,
-                onTap: () => onChanged(entry.key),
-              ),
-            ),
-          );
-        }).toList(),
       ),
     );
   }

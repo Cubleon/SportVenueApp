@@ -569,10 +569,20 @@ class SelectableChip extends StatelessWidget {
     required this.selected,
     this.onTap,
     this.color,
+    this.icon,
+    this.action = false,
   });
 
   final String label;
   final bool selected;
+
+  /// Drawn before the label.
+  final IconData? icon;
+
+  /// A chip that opens something (the filters sheet) rather than picking a
+  /// value: outlined in the accent, so it is not read as one more sport in
+  /// the row beside it.
+  final bool action;
 
   /// Omit it for a chip that only reports a state and cannot be changed by
   /// tapping — a preference is not something to lose by accident.
@@ -584,6 +594,11 @@ class SelectableChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final foreground = selected
+        ? (color == null ? context.colors.onAccent : Colors.white)
+        : action
+        ? context.colors.accent
+        : context.colors.ink;
     return Semantics(
       // Colour alone tells a sighted reader which chip is on; a screen
       // reader needs to be told.
@@ -610,6 +625,8 @@ class SelectableChip extends StatelessWidget {
               // filter could not be told from an action.
               border: selected
                   ? null
+                  : action
+                  ? Border.all(color: context.colors.accent, width: 1.5)
                   : Border.all(color: context.colors.border, width: 1),
             ),
             child: FittedBox(
@@ -617,16 +634,14 @@ class SelectableChip extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  if (icon != null) ...[
+                    Icon(icon, size: 16, color: foreground),
+                    const SizedBox(width: 6),
+                  ],
                   Text(
                     label,
                     maxLines: 1,
-                    style: context.text.labelLarge?.copyWith(
-                      color: selected
-                          ? (color == null
-                                ? context.colors.onAccent
-                                : Colors.white)
-                          : context.colors.ink,
-                    ),
+                    style: context.text.labelLarge?.copyWith(color: foreground),
                   ),
                 ],
               ),
@@ -1925,12 +1940,16 @@ class TimeTile extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.available = true,
+    this.caption,
   });
 
   final String label;
   final bool selected;
   final bool available;
   final VoidCallback? onTap;
+
+  /// A second, smaller line under the time, such as the price of the hour.
+  final String? caption;
 
   @override
   Widget build(BuildContext context) {
@@ -1945,10 +1964,13 @@ class TimeTile extends StatelessWidget {
           duration: context.motion(const Duration(milliseconds: 150)),
           curve: Curves.easeOutCubic,
           decoration: BoxDecoration(
+            // A free hour is a card on the page, like everything else that
+            // can be tapped: the fill marks it, so the line round it can be
+            // thin and stop competing with the time.
             color: selected
                 ? context.colors.accent
                 : available
-                ? Colors.transparent
+                ? context.colors.surface
                 : context.colors.ink.withValues(alpha: 0.03),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
@@ -1960,20 +1982,36 @@ class TimeTile extends StatelessWidget {
                   : available
                   ? context.colors.borderStrong
                   : context.colors.faint,
-              width: 1.5,
+              width: 1,
             ),
           ),
           child: Center(
-            child: Text(
-              label,
-              style: context.text.titleSmall?.copyWith(
-                color: selected
-                    ? context.colors.onAccent
-                    : available
-                    ? context.colors.ink
-                    : context.colors.muted,
-                decoration: available ? null : TextDecoration.lineThrough,
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  label,
+                  style: context.text.titleSmall?.copyWith(
+                    color: selected
+                        ? context.colors.onAccent
+                        : available
+                        ? context.colors.ink
+                        : context.colors.muted,
+                    decoration: available ? null : TextDecoration.lineThrough,
+                  ),
+                ),
+                if (caption != null)
+                  Text(
+                    caption!,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.labelSmall?.copyWith(
+                      color: selected
+                          ? context.colors.onAccent
+                          : context.colors.muted,
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
@@ -1984,9 +2022,13 @@ class TimeTile extends StatelessWidget {
 
 /// Times, three to a row, every one of them visible.
 class TimeGrid extends StatelessWidget {
-  const TimeGrid({super.key, required this.tiles});
+  const TimeGrid({super.key, required this.tiles, this.height = 52});
 
   final List<Widget> tiles;
+
+  /// Height of a tile before the system text size is applied; taller when
+  /// the tiles carry a second line.
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -1998,7 +2040,7 @@ class TimeGrid extends StatelessWidget {
       crossAxisSpacing: 8,
       // A fixed aspect ratio would keep the tile the same height however
       // large the time inside it is set to print.
-      mainAxisExtent: context.scaled(52),
+      mainAxisExtent: context.scaled(height),
       children: tiles,
     );
   }
@@ -2017,6 +2059,7 @@ class VenueRow extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.color,
+    this.bordered = true,
     this.trailing,
     this.freeHours,
   });
@@ -2035,6 +2078,11 @@ class VenueRow extends StatelessWidget {
   final VoidCallback onTap;
   final Color? color;
 
+  /// Off where the rows already sit on a card of their own, such as the
+  /// search sheet: there a frame round each row was a frame inside a frame,
+  /// and a line between rows is enough.
+  final bool bordered;
+
   /// Defaults to a chevron, for a row that opens something. A picker passes
   /// its own mark instead.
   final Widget? trailing;
@@ -2048,7 +2096,11 @@ class VenueRow extends StatelessWidget {
         onTap: onTap,
         padding: const EdgeInsets.all(12),
         color: color,
-        borderColor: selected ? context.colors.accent : context.colors.border,
+        borderColor: selected
+            ? context.colors.accent
+            : bordered
+            ? context.colors.border
+            : Colors.transparent,
         child: Row(
           children: [
             ClipRRect(

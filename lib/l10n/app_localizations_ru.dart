@@ -150,11 +150,11 @@ class LRu extends L {
   String get venueAmenities => 'Что есть';
 
   @override
-  String get venueCapacity => 'Сколько играет';
+  String get venueCapacity => 'Игроков';
 
   @override
   String capacityRange(int min, int max) {
-    return 'от $min до $max';
+    return '$min–$max';
   }
 
   @override
@@ -873,6 +873,19 @@ class LRu extends L {
       'Нажимая «Перейти к оплате», вы соглашаетесь с условиями сервиса и политикой конфиденциальности';
 
   @override
+  String get payConsentPrefix =>
+      'Нажимая «Перейти к оплате», вы соглашаетесь с ';
+
+  @override
+  String get payConsentTermsLink => 'условиями сервиса';
+
+  @override
+  String get payConsentAnd => ' и ';
+
+  @override
+  String get payConsentPrivacyLink => 'политикой конфиденциальности';
+
+  @override
   String goToPayment(String price) {
     return 'Перейти к оплате · $price';
   }
@@ -1405,6 +1418,12 @@ class LRu extends L {
     );
     return 'через $_temp0';
   }
+
+  @override
+  String get startsTomorrowShort => 'завтра';
+
+  @override
+  String get perPersonShort => 'с человека';
 
   @override
   String startsTomorrow(String time) {
@@ -2008,6 +2027,18 @@ class LRu extends L {
 
   @override
   String get venueBookAnHour => 'Выберите время';
+
+  @override
+  String venueMoreHours(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count часов',
+      few: '$count часа',
+      one: '$count час',
+    );
+    return 'Ещё $_temp0';
+  }
 
   @override
   String todayHours(String hours) {

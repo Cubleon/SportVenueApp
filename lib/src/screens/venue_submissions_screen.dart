@@ -381,8 +381,6 @@ class _PublicVenueSubmissionScreenState
               ),
               SwitchListTile.adaptive(
                 contentPadding: EdgeInsets.zero,
-                activeThumbColor: context.colors.accent,
-                activeTrackColor: context.colors.accent.withValues(alpha: 0.28),
                 title: Text(
                   context.l10n.hasLighting,
                   style: context.text.bodyMedium,

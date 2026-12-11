@@ -363,13 +363,13 @@ abstract class L {
   /// No description provided for @venueCapacity.
   ///
   /// In ru, this message translates to:
-  /// **'Сколько играет'**
+  /// **'Игроков'**
   String get venueCapacity;
 
   /// No description provided for @capacityRange.
   ///
   /// In ru, this message translates to:
-  /// **'от {min} до {max}'**
+  /// **'{min}–{max}'**
   String capacityRange(int min, int max);
 
   /// No description provided for @reviewsCount.
@@ -1470,6 +1470,30 @@ abstract class L {
   /// **'Нажимая «Перейти к оплате», вы соглашаетесь с условиями сервиса и политикой конфиденциальности'**
   String get payConsent;
 
+  /// Начало фразы payConsent до первой ссылки, с пробелом в конце
+  ///
+  /// In ru, this message translates to:
+  /// **'Нажимая «Перейти к оплате», вы соглашаетесь с '**
+  String get payConsentPrefix;
+
+  /// No description provided for @payConsentTermsLink.
+  ///
+  /// In ru, this message translates to:
+  /// **'условиями сервиса'**
+  String get payConsentTermsLink;
+
+  /// No description provided for @payConsentAnd.
+  ///
+  /// In ru, this message translates to:
+  /// **' и '**
+  String get payConsentAnd;
+
+  /// No description provided for @payConsentPrivacyLink.
+  ///
+  /// In ru, this message translates to:
+  /// **'политикой конфиденциальности'**
+  String get payConsentPrivacyLink;
+
   /// No description provided for @goToPayment.
   ///
   /// In ru, this message translates to:
@@ -2285,6 +2309,18 @@ abstract class L {
   /// In ru, this message translates to:
   /// **'через {count, plural, one{{count} минуту} few{{count} минуты} other{{count} минут}}'**
   String startsInMinutes(int count);
+
+  /// Метка на картинке игры: время уже написано строкой ниже
+  ///
+  /// In ru, this message translates to:
+  /// **'завтра'**
+  String get startsTomorrowShort;
+
+  /// Подпись под ценой в карточке игры
+  ///
+  /// In ru, this message translates to:
+  /// **'с человека'**
+  String get perPersonShort;
 
   /// Игра начинается завтра
   ///
@@ -3293,6 +3329,12 @@ abstract class L {
   /// In ru, this message translates to:
   /// **'Выберите время'**
   String get venueBookAnHour;
+
+  /// Последняя плитка в часах на странице клуба: открывает бронь со всеми часами дня
+  ///
+  /// In ru, this message translates to:
+  /// **'Ещё {count, plural, one{{count} час} few{{count} часа} other{{count} часов}}'**
+  String venueMoreHours(int count);
 
   /// No description provided for @todayHours.
   ///
