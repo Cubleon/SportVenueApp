@@ -382,7 +382,7 @@ class _NavItem extends StatelessWidget {
           // The ring traces the selection pill: inset as the pill is, and
           // round at the ends, inside the bar rather than cut by its edge.
           radius: pillRadius,
-          ringInset: const EdgeInsets.fromLTRB(3, 6, 3, 8),
+          ringInset: const EdgeInsets.fromLTRB(4, 6, 4, 8),
           onTap: () => onTab(index),
           child: TweenAnimationBuilder(
             tween: Tween<double>(begin: 0, end: selected ? 1 : 0),
@@ -407,7 +407,7 @@ class _NavItem extends StatelessWidget {
                   // Kept inside the pill: a word wider than it shrinks to
                   // fit rather than running past the pill's rounded ends.
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 7),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: MediaQuery.withClampedTextScaling(

@@ -582,7 +582,7 @@ class _CallVerificationScreenState extends State<CallVerificationScreen>
                   onTap: widget.onBack,
                 ),
               ),
-              const SizedBox(height: 38),
+              const SizedBox(height: 40),
               Text(
                 l10n.callToSignIn,
                 textAlign: TextAlign.center,

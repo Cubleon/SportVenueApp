@@ -707,7 +707,7 @@ class _HeaderPill extends StatelessWidget {
                         key: const ValueKey('home-bell-badge'),
                         constraints: const BoxConstraints(minWidth: 18),
                         height: 18,
-                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           color: colors.accent,
@@ -1052,7 +1052,7 @@ class _CategoryTile extends StatelessWidget {
                       )
                     : SportSurface(sportId: id),
               ),
-              const SizedBox(height: 7),
+              const SizedBox(height: 8),
               Text(
                 label,
                 maxLines: 1,
@@ -1224,7 +1224,7 @@ class _GameRow extends StatelessWidget {
                   child: SportSurface(sportId: game.sportId),
                 ),
               ),
-              const SizedBox(width: 13),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1235,7 +1235,7 @@ class _GameRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: context.text.titleSmall,
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 4),
                     Text(
                       game.venue.name.capitalized,
                       maxLines: 1,
@@ -1244,7 +1244,7 @@ class _GameRow extends StatelessWidget {
                         color: colors.muted,
                       ),
                     ),
-                    const SizedBox(height: 7),
+                    const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,
                       runSpacing: 6,
@@ -1329,12 +1329,12 @@ class _VenueRow extends StatelessWidget {
           textAlign: TextAlign.end,
         ),
         if (kShowClubRatings && !venue.isPublic) ...[
-          const SizedBox(height: 3),
+          const SizedBox(height: 4),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(AppIcons.star, size: 13, color: colors.ink),
-              const SizedBox(width: 3),
+              const SizedBox(width: 4),
               Flexible(
                 // Written short, read long: a reader hears
                 // "4.8 · 128 отзывов", the row shows what fits.

@@ -941,7 +941,7 @@ class SummaryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 9),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: LayoutBuilder(
         builder: (context, constraints) => Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1289,7 +1289,7 @@ class BookingRow extends StatelessWidget {
                         size: 14,
                         color: context.colors.warning,
                       ),
-                      const SizedBox(width: 5),
+                      const SizedBox(width: 4),
                       Flexible(
                         child: Text(
                           context.l10n.collectSharesBy(
@@ -1327,7 +1327,7 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: context.colors.error.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(AppTheme.radiusPill),
@@ -2297,7 +2297,7 @@ class VenueRow extends StatelessWidget {
                           size: 15,
                           color: context.colors.ink,
                         ),
-                        const SizedBox(width: 3),
+                        const SizedBox(width: 4),
                         Text(
                           AppFormatters.decimal(venue.rating),
                           style: context.text.labelMedium,

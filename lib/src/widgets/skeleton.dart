@@ -105,7 +105,7 @@ class VenueRowSkeleton extends StatelessWidget {
             height: context.scaled(56, max: 1.2),
             radius: AppTheme.radiusInner,
           ),
-          const SizedBox(width: 13),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

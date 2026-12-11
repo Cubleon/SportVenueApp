@@ -1785,7 +1785,7 @@ class _Bullet extends StatelessWidget {
           Container(
             width: 6,
             height: 6,
-            margin: const EdgeInsets.only(top: 7),
+            margin: const EdgeInsets.only(top: 8),
             decoration: BoxDecoration(
               color: context.colors.accent,
               shape: BoxShape.circle,

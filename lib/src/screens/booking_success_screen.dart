@@ -89,7 +89,7 @@ class BookingSuccessScreen extends StatelessWidget {
                           height: 1.4,
                         ),
                       ),
-                      const SizedBox(height: 22),
+                      const SizedBox(height: 24),
                       AppCard(child: BookingSummaryRows(draft: booking.draft)),
                     ],
                   ),

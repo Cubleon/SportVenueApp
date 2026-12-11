@@ -310,7 +310,7 @@ class MiniGameCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: context.text.titleLarge,
                   ),
-                  const SizedBox(height: 5),
+                  const SizedBox(height: 4),
                   // When it is, in ink: the time is what a player decides on,
                   // and it sat in small grey under the club's name.
                   Text(
@@ -388,7 +388,7 @@ class _Marker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: background,
         borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
@@ -496,7 +496,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                       ),
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                         child: BlockCard(
                           blocks: [
                             InfoBlock(
@@ -597,7 +597,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                         !widget.controller.gameIsOff(current))
                       SliverToBoxAdapter(
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                           child: PlanActions(
                             title: context.l10n.calendarGameTitle(
                               sport.name.capitalized,
@@ -630,7 +630,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                     ),
                     SliverToBoxAdapter(
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                         child: AppCard(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,
@@ -666,7 +666,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                         child: _SectionLabel(text: context.l10n.gameRequests),
                       ),
                       SliverPadding(
-                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
                         sliver: SliverList.separated(
                           itemCount: current.requests.length,
                           separatorBuilder: (context, index) =>
@@ -1180,7 +1180,7 @@ class _AvatarStack extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           for (var i = 0; i < circles; i++) ...[
-            if (i > 0) const SizedBox(width: 5),
+            if (i > 0) const SizedBox(width: 4),
             i < taken
                 ? _Avatar(participant: participants[i], size: size)
                 : _EmptySeat(size: size),
