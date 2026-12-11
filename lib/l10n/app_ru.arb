@@ -111,7 +111,7 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "invitePlayers": "Позвать игроков по ссылке",
-  "remindToPay": "Напомнить об оплате",
+  "remindToPay": "Отправить напоминание об оплате",
   "payReminderText": "Напоминание: оплатите свою долю {amount}. {venue}, {when}.",
   "@payReminderText": {"placeholders": {"amount": {"type": "String"}, "venue": {"type": "String"}, "when": {"type": "String"}}},
   "payReminderDeadline": "Оплатить нужно до {deadline}, иначе бронь снимется.",
@@ -267,6 +267,9 @@
   "@calendarGameTitle": {"placeholders": {"sport": {"type": "String"}, "venue": {"type": "String"}}},
   "linkOpenFailed": "Не получилось открыть. Попробуйте ещё раз.",
   "callHint": "Подтвердим номер звонком, вводить код не нужно.",
+  "requestBeforePaid": "Организатор решает, кого взять. Платить {price} нужно только после одобрения",
+  "@requestBeforePaid": {"placeholders": {"price": {"type": "String"}}},
+  "requestBeforeFree": "Организатор решает, кого взять. Ответ придёт в уведомления",
   "requestPendingHint": "Организатор ответит здесь и в уведомлениях. Платить не нужно, пока заявку не одобрят.",
   "emailSignInTitle": "Вход по коду из письма",
   "emailSignInHint": "Введите вашу электронную почту. Мы отправим шестизначный код для входа.",
@@ -367,13 +370,13 @@
     }
   },
   "confirmation": "Подтверждение",
-  "payConsent": "Нажимая «Перейти к оплате», вы соглашаетесь с условиями сервиса и политикой конфиденциальности",
-  "payConsentPrefix": "Нажимая «Перейти к оплате», вы соглашаетесь с ",
+  "payConsent": "Нажимая «Забронировать», вы соглашаетесь с условиями сервиса и политикой конфиденциальности",
+  "payConsentPrefix": "Нажимая «Забронировать», вы соглашаетесь с ",
   "@payConsentPrefix": { "description": "Начало фразы payConsent до первой ссылки, с пробелом в конце" },
   "payConsentTermsLink": "условиями сервиса",
   "payConsentAnd": " и ",
   "payConsentPrivacyLink": "политикой конфиденциальности",
-  "goToPayment": "Перейти к оплате · {price}",
+  "goToPayment": "Забронировать · {price}",
   "@goToPayment": {
     "placeholders": {
       "price": {
@@ -1131,5 +1134,19 @@
   "termsDocumentTitle": "Пользовательское соглашение",
   "termsHint": "Бронь, оплата долями, отмена и возврат",
   "freeCancelUntil": "Бесплатная отмена: не позднее чем за {hours, plural, one{{hours} час} few{{hours} часа} other{{hours} часов}} до начала. Позже вернём долю за вычетом расходов клуба.",
-  "@freeCancelUntil": {"placeholders": {"hours": {"type": "int"}}}
+  "@freeCancelUntil": {"placeholders": {"hours": {"type": "int"}}},
+  "shortCollectTitle": "У друзей мало времени",
+  "shortCollectBody": "Оплатить доли нужно до {deadline}, это всего {left}. Если не соберут, бронь отменится, а деньги вернутся.",
+  "@shortCollectBody": {"placeholders": {"deadline": {"type": "String"}, "left": {"type": "String"}}},
+  "payWholeInstead": "Оплатить целиком · {price}",
+  "@payWholeInstead": {"placeholders": {"price": {"type": "String"}}},
+  "sharesClosedHint": "До начала меньше 2 часов: доли уже не собрать, только оплата целиком",
+  "freeCancelBefore": "Бесплатная отмена до {moment}. Позже вернём долю за вычетом расходов клуба.",
+  "@freeCancelBefore": {"placeholders": {"moment": {"type": "String"}}},
+  "freeCancelGone": "Бесплатная отмена уже недоступна: до начала меньше {hours, plural, one{{hours} часа} few{{hours} часов} other{{hours} часов}}. При отмене вернём долю за вычетом расходов клуба.",
+  "@freeCancelGone": {"placeholders": {"hours": {"type": "int"}}},
+  "hoursMinutesLeft": "{hours} ч {minutes} мин",
+  "@hoursMinutesLeft": {"placeholders": {"hours": {"type": "int"}, "minutes": {"type": "int"}}},
+  "minutesLeft": "{minutes} мин",
+  "@minutesLeft": {"placeholders": {"minutes": {"type": "int"}}}
 }

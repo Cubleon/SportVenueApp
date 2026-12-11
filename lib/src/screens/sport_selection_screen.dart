@@ -44,6 +44,19 @@ class _SportSelectionScreenState extends State<SportSelectionScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // Opened from the profile to change the sports, the screen
+            // has somewhere to go back to: say so with a button, not only
+            // with the swipe. On first launch there is nothing behind it.
+            if (Navigator.of(context).canPop())
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: BackCircleButton(
+                    onTap: () => Navigator.of(context).maybePop(),
+                  ),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
               child: Column(

@@ -271,7 +271,7 @@ class LRu extends L {
   String get invitePlayers => 'Позвать игроков по ссылке';
 
   @override
-  String get remindToPay => 'Напомнить об оплате';
+  String get remindToPay => 'Отправить напоминание об оплате';
 
   @override
   String payReminderText(String amount, String venue, String when) {
@@ -650,6 +650,15 @@ class LRu extends L {
   String get callHint => 'Подтвердим номер звонком, вводить код не нужно.';
 
   @override
+  String requestBeforePaid(String price) {
+    return 'Организатор решает, кого взять. Платить $price нужно только после одобрения';
+  }
+
+  @override
+  String get requestBeforeFree =>
+      'Организатор решает, кого взять. Ответ придёт в уведомления';
+
+  @override
   String get requestPendingHint =>
       'Организатор ответит здесь и в уведомлениях. Платить не нужно, пока заявку не одобрят.';
 
@@ -870,11 +879,10 @@ class LRu extends L {
 
   @override
   String get payConsent =>
-      'Нажимая «Перейти к оплате», вы соглашаетесь с условиями сервиса и политикой конфиденциальности';
+      'Нажимая «Забронировать», вы соглашаетесь с условиями сервиса и политикой конфиденциальности';
 
   @override
-  String get payConsentPrefix =>
-      'Нажимая «Перейти к оплате», вы соглашаетесь с ';
+  String get payConsentPrefix => 'Нажимая «Забронировать», вы соглашаетесь с ';
 
   @override
   String get payConsentTermsLink => 'условиями сервиса';
@@ -887,7 +895,7 @@ class LRu extends L {
 
   @override
   String goToPayment(String price) {
-    return 'Перейти к оплате · $price';
+    return 'Забронировать · $price';
   }
 
   @override
@@ -2476,5 +2484,49 @@ class LRu extends L {
       one: '$hours час',
     );
     return 'Бесплатная отмена: не позднее чем за $_temp0 до начала. Позже вернём долю за вычетом расходов клуба.';
+  }
+
+  @override
+  String get shortCollectTitle => 'У друзей мало времени';
+
+  @override
+  String shortCollectBody(String deadline, String left) {
+    return 'Оплатить доли нужно до $deadline, это всего $left. Если не соберут, бронь отменится, а деньги вернутся.';
+  }
+
+  @override
+  String payWholeInstead(String price) {
+    return 'Оплатить целиком · $price';
+  }
+
+  @override
+  String get sharesClosedHint =>
+      'До начала меньше 2 часов: доли уже не собрать, только оплата целиком';
+
+  @override
+  String freeCancelBefore(String moment) {
+    return 'Бесплатная отмена до $moment. Позже вернём долю за вычетом расходов клуба.';
+  }
+
+  @override
+  String freeCancelGone(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours часов',
+      few: '$hours часов',
+      one: '$hours часа',
+    );
+    return 'Бесплатная отмена уже недоступна: до начала меньше $_temp0. При отмене вернём долю за вычетом расходов клуба.';
+  }
+
+  @override
+  String hoursMinutesLeft(int hours, int minutes) {
+    return '$hours ч $minutes мин';
+  }
+
+  @override
+  String minutesLeft(int minutes) {
+    return '$minutes мин';
   }
 }

@@ -208,6 +208,19 @@ void main() {
           widget.key is ValueKey<String> &&
           (widget.key! as ValueKey<String>).value.startsWith('venue-hour-'),
     );
+    // The club's facts stand in blocks now and push the hours below the
+    // fold of a lazy list: scroll to them first, as a person would.
+    await tester.drag(
+      find
+          .byWidgetPredicate(
+            (widget) =>
+                widget is Scrollable &&
+                widget.axisDirection == AxisDirection.down,
+          )
+          .first,
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
     expect(hours, findsWidgets);
     final first = tester.widget<TimeTile>(hours.first).label;
 
@@ -652,6 +665,9 @@ void main() {
     // The length of the game is asked after the day, because it decides
     // which hours are still whole.
     await tester.pumpAndSettle();
+    // A new game asks for the sport first, then the club.
+    await tester.tap(find.byKey(const ValueKey('create-sport-football')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('create-venue-empty')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('venue-option-luzhniki')));
@@ -749,9 +765,11 @@ void main() {
     await tester.tap(find.text(venue.name.capitalized).first);
     await tester.pumpAndSettle();
 
-    // The club, not the payment screen: what it offers, what is there, and
-    // what it costs, before an hour of it is bought.
-    expect(find.text(venue.description.capitalized), findsOneWidget);
+    // The club, not the payment screen: what it plays, what is there, and
+    // what it costs, before an hour of it is bought. The free-text
+    // description is left out on purpose.
+    expect(find.text(venue.amenities.first.capitalized), findsOneWidget);
+    expect(find.text(venue.description.capitalized), findsNothing);
     expect(find.byKey(const ValueKey('venue-book')), findsOneWidget);
     expect(find.byKey(const ValueKey('pay-share')), findsNothing);
 
@@ -1151,6 +1169,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // A new game asks for the sport first, then the club.
+    await tester.tap(find.byKey(const ValueKey('create-sport-football')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('create-venue-empty')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('venue-option-luzhniki')));
@@ -1292,6 +1313,10 @@ void main() {
 
     // Nothing is chosen for the reader: the step asks, and the catalogue
     // lives in the sheet it opens.
+    // The sport comes first; the club step opens after it.
+    expect(find.byKey(const ValueKey('create-venue-empty')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('create-sport-football')));
+    await tester.pumpAndSettle();
     final field = find.byKey(const ValueKey('create-venue-empty'));
     expect(field, findsOneWidget);
     expect(find.text('Арена север'), findsNothing);
@@ -1417,6 +1442,9 @@ Future<void> _answerCreateSteps(
   required DateTime day,
   String venueKey = 'venue-option-luzhniki',
 }) async {
+  await tester.pumpAndSettle();
+  // A new game asks for the sport first, then the club.
+  await tester.tap(find.byKey(const ValueKey('create-sport-football')));
   await tester.pumpAndSettle();
   await tester.tap(find.byKey(const ValueKey('create-venue-empty')));
   await tester.pumpAndSettle();

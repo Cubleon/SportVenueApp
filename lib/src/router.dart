@@ -584,11 +584,6 @@ GoRouter buildRouter({
         ),
       ),
       appRoute(
-        path: Routes.venueSubmissions,
-        builder: (context, state) =>
-            VenueSubmissionsScreen(controller: controller),
-      ),
-      appRoute(
         path: Routes.home,
         builder: (context, state) => MainShell(
           controller: controller,
@@ -635,6 +630,13 @@ GoRoute appRoute({
 /// Shared with the widget tests, which push these same locations: one route
 /// table means a test cannot pass against a path the app does not have.
 List<RouteBase> shellRoutes(AppController controller) => [
+  // Over the shell, like every inner screen, so it has a screen to go back
+  // to: as a route of its own it opened with neither a back button nor a
+  // swipe.
+  appRoute(
+    path: 'venue-submissions',
+    builder: (context, state) => VenueSubmissionsScreen(controller: controller),
+  ),
   appRoute(
     path: 'game/:id',
     builder: (context, state) {
@@ -1056,6 +1058,32 @@ Future<bool> shareOrCopyLink(BuildContext context, String location) async {
   }
   if (!context.mounted) return false;
   await copyLink(context, location);
+  return true;
+}
+
+/// Hands [text] to the system share menu on a phone, so a reminder goes
+/// straight into the players' chat; elsewhere it is copied. Returns whether
+/// it was copied, so the caller can say so.
+Future<bool> shareOrCopyText(BuildContext context, String text) async {
+  final phone =
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.iOS ||
+          defaultTargetPlatform == TargetPlatform.android);
+  if (phone) {
+    final box = context.findRenderObject();
+    final origin = box is RenderBox && box.hasSize
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
+    try {
+      await SharePlus.instance.share(
+        ShareParams(text: text, sharePositionOrigin: origin),
+      );
+      return false;
+    } catch (_) {
+      // No menu to open: fall through and copy.
+    }
+  }
+  await Clipboard.setData(ClipboardData(text: text));
   return true;
 }
 

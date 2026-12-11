@@ -71,7 +71,7 @@ class _GamesScreenState extends State<GamesScreen> {
             .where((game) => _timeFilter == 'all' || game.startHour >= 18)
             .toList();
 
-        return PullToRefresh(
+        final list = PullToRefresh(
           controller: widget.controller,
           child: CustomScrollView(
             key: const ValueKey('games-screen'),
@@ -99,7 +99,19 @@ class _GamesScreenState extends State<GamesScreen> {
                   ),
                 ),
               ),
-              if (games.isEmpty)
+              if (games.isEmpty && widget.controller.loadFailed)
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                    child: RetryNotice(
+                      key: const ValueKey('games-load-failed'),
+                      message: context.l10n.loadFailed,
+                      onRetry: () =>
+                          refreshAndReport(context, widget.controller),
+                    ),
+                  ),
+                )
+              else if (games.isEmpty)
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
@@ -146,6 +158,7 @@ class _GamesScreenState extends State<GamesScreen> {
             ],
           ),
         );
+        return SkyWash(child: list);
       },
     );
   }
@@ -262,7 +275,12 @@ class MiniGameCard extends StatelessWidget {
                               background: game.readerPlays
                                   ? context.colors.success
                                   : Colors.black.withValues(alpha: 0.5),
-                              foreground: Colors.white,
+                              // White on the dark theme's light green was
+                              // 2.1:1; onAccent is white in the light theme
+                              // and near-black in the dark one.
+                              foreground: game.readerPlays
+                                  ? context.colors.onAccent
+                                  : Colors.white,
                             ),
                           ),
                         ],
@@ -304,41 +322,44 @@ class MiniGameCard extends StatelessWidget {
                   const SizedBox(height: 14),
                   Row(
                     children: [
-                      Flexible(
-                        child: _AvatarStack(
-                          participants: game.players,
-                          capacity: game.capacity,
+                      // The avatars get all the room the price leaves. The
+                      // price used to sit in an Expanded that claimed half
+                      // the row, and six places' avatars were shrunk to
+                      // about 20 px to fit the other half.
+                      Expanded(
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: _AvatarStack(
+                            participants: game.players,
+                            capacity: game.capacity,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Expanded(
-                        // Said under the price whom it is for: a bare
-                        // «600 ₽» could be the whole pitch.
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              AppFormatters.money(game.pricePerPerson),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.end,
-                              // 20, not 24: at the larger size the price was
-                              // the first thing the eye landed on, before the
-                              // time.
-                              style: AppTheme.numeric(
-                                context.text.titleLarge,
-                              ).copyWith(color: colors.ink),
+                      // Said under the price whom it is for: a bare «600 ₽»
+                      // could be the whole pitch.
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            AppFormatters.money(game.pricePerPerson),
+                            maxLines: 1,
+                            textAlign: TextAlign.end,
+                            // 20, not 24: at the larger size the price was
+                            // the first thing the eye landed on, before the
+                            // time.
+                            style: AppTheme.numeric(
+                              context.text.titleLarge,
+                            ).copyWith(color: colors.ink),
+                          ),
+                          Text(
+                            context.l10n.perPersonShort,
+                            maxLines: 1,
+                            style: context.text.labelSmall?.copyWith(
+                              color: colors.muted,
                             ),
-                            Text(
-                              context.l10n.perPersonShort,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.text.labelSmall?.copyWith(
-                                color: colors.muted,
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -476,88 +497,96 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
-                        child: AppCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
+                        child: BlockCard(
+                          blocks: [
+                            InfoBlock(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  SportBadge(sport: sport),
-                                  if (current.type != GameType.open) ...[
-                                    const SizedBox(width: 8),
-                                    Flexible(
-                                      child: InfoTag(
-                                        label: _gameTypeTitle(
-                                          context,
-                                          current.type,
+                                  Row(
+                                    children: [
+                                      SportBadge(sport: sport, compact: true),
+                                      if (current.type != GameType.open) ...[
+                                        const SizedBox(width: 8),
+                                        Flexible(
+                                          child: InfoTag(
+                                            label: _gameTypeTitle(
+                                              context,
+                                              current.type,
+                                            ),
+                                          ),
                                         ),
-                                      ),
+                                      ],
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    current.venue.name.capitalized,
+                                    style: context.text.titleLarge?.copyWith(
+                                      letterSpacing: -0.2,
                                     ),
-                                  ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    current.venue.address,
+                                    style: context.text.bodyMedium?.copyWith(
+                                      color: context.colors.accent,
+                                    ),
+                                  ),
                                 ],
                               ),
-                              const SizedBox(height: 12),
-                              Text(
-                                current.venue.name.capitalized,
-                                style: context.text.titleLarge?.copyWith(
-                                  letterSpacing: -0.2,
-                                ),
+                            ),
+                            InfoBlock(
+                              child: Column(
+                                children: summaryRowsDivided(context, [
+                                  SummaryRow(
+                                    label: context.l10n.summaryDate,
+                                    value: AppFormatters.dateFull(current.date),
+                                  ),
+                                  SummaryRow(
+                                    label: context.l10n.summaryTime,
+                                    value: current.timeRange,
+                                  ),
+                                  SummaryRow(
+                                    label: context.l10n.playersStep,
+                                    value: context.l10n.playersOfCapacity(
+                                      current.players.length,
+                                      current.capacity,
+                                    ),
+                                  ),
+                                  if (current.level case final String level)
+                                    SummaryRow(
+                                      label: context.l10n.gameLevel,
+                                      value: level,
+                                    ),
+                                  if (current.format case final String format)
+                                    SummaryRow(
+                                      label: context.l10n.gameFormat,
+                                      value: format,
+                                    ),
+                                  // Shown to everyone: the game is open to look
+                                  // at, and the reader should know before asking
+                                  // to join that the answer may be no.
+                                  if (current.genderFilter != GenderFilter.any)
+                                    SummaryRow(
+                                      label: context.l10n.participantFilter,
+                                      value:
+                                          current.genderFilter ==
+                                              GenderFilter.men
+                                          ? context.l10n.genderOnlyMen
+                                          : context.l10n.genderOnlyWomen,
+                                    ),
+                                  SummaryRow(
+                                    label: context.l10n.pricePerPerson,
+                                    value: AppFormatters.money(
+                                      current.pricePerPerson,
+                                    ),
+                                    accent: true,
+                                  ),
+                                ]),
                               ),
-                              const SizedBox(height: 6),
-                              Text(
-                                current.venue.address,
-                                style: context.text.bodySmall?.copyWith(
-                                  color: context.colors.muted,
-                                ),
-                              ),
-                              Divider(height: 28, color: context.colors.border),
-                              ...summaryRowsDivided(context, [
-                                SummaryRow(
-                                  label: context.l10n.summaryDate,
-                                  value: AppFormatters.dateFull(current.date),
-                                ),
-                                SummaryRow(
-                                  label: context.l10n.summaryTime,
-                                  value: current.timeRange,
-                                ),
-                                SummaryRow(
-                                  label: context.l10n.playersStep,
-                                  value: context.l10n.playersOfCapacity(
-                                    current.players.length,
-                                    current.capacity,
-                                  ),
-                                ),
-                                if (current.level case final String level)
-                                  SummaryRow(
-                                    label: context.l10n.gameLevel,
-                                    value: level,
-                                  ),
-                                if (current.format case final String format)
-                                  SummaryRow(
-                                    label: context.l10n.gameFormat,
-                                    value: format,
-                                  ),
-                                // Shown to everyone: the game is open to look
-                                // at, and the reader should know before asking
-                                // to join that the answer may be no.
-                                if (current.genderFilter != GenderFilter.any)
-                                  SummaryRow(
-                                    label: context.l10n.participantFilter,
-                                    value:
-                                        current.genderFilter == GenderFilter.men
-                                        ? context.l10n.genderOnlyMen
-                                        : context.l10n.genderOnlyWomen,
-                                  ),
-                                SummaryRow(
-                                  label: context.l10n.pricePerPerson,
-                                  value: AppFormatters.money(
-                                    current.pricePerPerson,
-                                  ),
-                                  accent: true,
-                                ),
-                              ]),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -699,9 +728,9 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     }
     final inGame = game.readerPlays;
     if (game.readerRequested) {
-      // Waiting for the organiser: nothing to pay yet, only a way to
-      // take the request back — and, above it, what happens now, above the way out: the request is with the
-      // organiser, and nothing is owed until it is accepted.
+      // Waiting for the organiser: nothing to pay yet, only a way to take
+      // the request back, and above it what happens now: the request is
+      // with the organiser, and nothing is owed until it is accepted.
       return Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -764,6 +793,24 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
               ),
             ),
           ),
+          // What a request costs, said before it is sent: it used to appear
+          // only once the button had been pressed.
+          if (game.type == GameType.approval && !game.isFull)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                paidGame
+                    ? l10n.requestBeforePaid(
+                        AppFormatters.money(game.pricePerPerson),
+                      )
+                    : l10n.requestBeforeFree,
+                key: const ValueKey('detail-request-terms'),
+                textAlign: TextAlign.center,
+                style: context.text.bodySmall?.copyWith(
+                  color: context.colors.muted,
+                ),
+              ),
+            ),
           join,
         ],
       );
@@ -880,8 +927,26 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     }
   }
 
+  /// The question is open: a second tap must not open a second dialog.
+  bool _askingCancel = false;
+
   Future<void> _cancelGame(Game game, Booking booking) async {
-    final confirmed = await confirmAction(
+    if (_askingCancel) return;
+    _askingCancel = true;
+    final bool confirmed;
+    try {
+      confirmed = await _askCancelGame(game);
+    } finally {
+      _askingCancel = false;
+    }
+    if (!confirmed || !mounted) {
+      return;
+    }
+    await _doCancelGame(game, booking);
+  }
+
+  Future<bool> _askCancelGame(Game game) {
+    return confirmAction(
       context,
       title: context.l10n.cancelGameQuestion,
       message: context.l10n.cancelGameMessage(
@@ -892,9 +957,9 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       confirmLabel: context.l10n.cancelGame,
       cancelLabel: context.l10n.keepGame,
     );
-    if (!confirmed || !mounted) {
-      return;
-    }
+  }
+
+  Future<void> _doCancelGame(Game game, Booking booking) async {
     setState(() => _joining = true);
     try {
       await widget.controller.cancelBooking(booking);

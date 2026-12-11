@@ -70,7 +70,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       onBack: () => Navigator.of(context).pop(),
                     ),
                   ),
-                  if (notes.isEmpty)
+                  if (notes.isEmpty && widget.controller.loadFailed)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: RetryNotice(
+                          key: const ValueKey('notifications-load-failed'),
+                          message: context.l10n.loadFailed,
+                          onRetry: () =>
+                              refreshAndReport(context, widget.controller),
+                        ),
+                      ),
+                    )
+                  else if (notes.isEmpty)
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),

@@ -70,18 +70,29 @@ class _HomeScreenState extends State<HomeScreen> {
   /// it wherever the booking was made — the club list, the map, the tab bar.
   int _bookingsSeen = 0;
 
+  /// The clubs the free hours were last counted for. After a failed start
+  /// «Повторить» brings the clubs in, and their rows waited for ever: the
+  /// hours were only asked for again when a booking was added.
+  String _venuesSeen = '';
+
+  String _venueKey() =>
+      widget.controller.venues.map((venue) => venue.id).join(',');
+
   @override
   void initState() {
     super.initState();
     _bookingsSeen = widget.controller.bookings.length;
+    _venuesSeen = _venueKey();
     widget.controller.addListener(_watchBookings);
     _loadSlots();
   }
 
   void _watchBookings() {
     final now = widget.controller.bookings.length;
-    if (now != _bookingsSeen) {
+    final venues = _venueKey();
+    if (now != _bookingsSeen || venues != _venuesSeen) {
       _bookingsSeen = now;
+      _venuesSeen = venues;
       _loadSlots();
     }
   }
@@ -118,9 +129,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final venues = widget.controller.venues;
     final counts = <String, List<TimeSlot>>{};
     final failed = <String>{};
-    if (_slotsFailed.isNotEmpty) {
-      // Asking again: the rows go back to waiting, not to "no data".
-      setState(() => _slotsFailed = const {});
+    // Asking again, or for another day: the rows go back to waiting, not to
+    // "no data" or to the hours of the day before.
+    if (_freeSlots.isNotEmpty || _slotsFailed.isNotEmpty) {
+      setState(() {
+        _freeSlots = const {};
+        _slotsFailed = const {};
+      });
     }
     for (var start = 0; start < venues.length; start += _slotBatch) {
       final batch = venues.skip(start).take(_slotBatch).toList();
@@ -138,6 +153,12 @@ class _HomeScreenState extends State<HomeScreen> {
           counts[batch[i].id] = count;
         }
       }
+      // Shown as each batch lands: the first clubs used to wait for the
+      // last one to answer before any of them showed its hours.
+      setState(() {
+        _freeSlots = Map.of(counts);
+        _slotsFailed = Set.of(failed);
+      });
     }
     if (!mounted || token != _slotsToken) return;
     setState(() {
@@ -372,28 +393,21 @@ class _HomeScreenState extends State<HomeScreen> {
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(AppTheme.radius),
-                        child: ColoredBox(
-                          color: colors.surface,
-                          child: Column(
-                            children: [
-                              for (final (index, venue) in venues.indexed)
-                                _VenueRow(
-                                  venue: venue,
-                                  sportId: _sportOf(venue),
-                                  freeSlots: _freeSlots[venue.id],
-                                  freeSlotsFailed: _slotsFailed.contains(
-                                    venue.id,
-                                  ),
-                                  divided: index > 0,
-                                  onTap: () => context.go(
-                                    Routes.venue(venue.id, date: _date),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
+                      child: Column(
+                        children: [
+                          for (final (index, venue) in venues.indexed) ...[
+                            if (index > 0) const SizedBox(height: 10),
+                            _VenueRow(
+                              venue: venue,
+                              sportId: _sportOf(venue),
+                              freeSlots: _freeSlots[venue.id],
+                              freeSlotsFailed: _slotsFailed.contains(venue.id),
+                              onTap: () => context.go(
+                                Routes.venue(venue.id, date: _date),
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
                   ),
@@ -757,9 +771,11 @@ class _SkyDateCard extends StatelessWidget {
           width: context.scaled(64, max: 1.3),
           decoration: BoxDecoration(
             // White in both themes: a dark card on the blue read as a hole.
+            // 0.10, not 0.16: the white weekday on the lighter tile was
+            // 4.1:1, under the 4.5 small type needs.
             color: selected
                 ? Colors.white
-                : Colors.white.withValues(alpha: 0.16),
+                : Colors.white.withValues(alpha: 0.10),
             borderRadius: BorderRadius.circular(22),
             border: Border.all(
               color: selected
@@ -777,9 +793,8 @@ class _SkyDateCard extends StatelessWidget {
                     : AppFormatters.weekdayShort(date),
                 maxLines: 1,
                 style: context.text.labelSmall?.copyWith(
-                  color: selected
-                      ? colors.skyTop.withValues(alpha: 0.7)
-                      : Colors.white,
+                  // Full skyTop: at 0.7 «сегодня» was 3.9:1 on white.
+                  color: selected ? colors.skyTop : Colors.white,
                 ),
               ),
               const SizedBox(height: 2),
@@ -1040,11 +1055,12 @@ class _CategoryTile extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                // The chosen sport's name in ink: in its own colour it was
+                // 2.4 to 3.7:1 in the dark theme. The ring above keeps the
+                // sport's colour.
                 style: context.text.labelSmall?.copyWith(
                   color: selected
-                      ? (id == null
-                            ? colors.accent
-                            : AppTheme.sportGround(id).last)
+                      ? (id == null ? colors.accent : colors.ink)
                       : colors.muted,
                 ),
               ),
@@ -1252,7 +1268,6 @@ class _VenueRow extends StatelessWidget {
     required this.venue,
     required this.sportId,
     required this.onTap,
-    required this.divided,
     this.freeSlots,
     this.freeSlotsFailed = false,
   });
@@ -1260,10 +1275,6 @@ class _VenueRow extends StatelessWidget {
   final Venue venue;
   final String sportId;
   final VoidCallback onTap;
-
-  /// Every row but the first carries a hairline. A list held together by one
-  /// surface reads denser than the same rows as separate cards.
-  final bool divided;
 
   /// Free hours on the day the calendar is showing, or null while the answer
   /// is still on its way.
@@ -1352,101 +1363,82 @@ class _VenueRow extends StatelessWidget {
       ],
     );
 
+    // Tags for the third block: what is free on the chosen day. Until it
+    // lands it holds its own space, so the card does not jump when it does.
+    final Widget? tag = venue.isPublic
+        ? _Tag(label: context.l10n.publicVenueTag)
+        : free != null
+        ? _Tag(label: freeHoursLabel(context, free), tone: _TagTone.live)
+        : !freeSlotsFailed
+        ? const Skeleton.line(width: 96, height: 18, radius: 6)
+        : null;
+
+    // One fact per block, as the owner asked: the club, its address, what
+    // is free.
     return Semantics(
       button: true,
-      child: InkWell(
+      child: BlockCard(
         onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
-          decoration: BoxDecoration(
-            border: divided
-                ? Border(top: BorderSide(color: colors.border))
-                : null,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Hero(
-                tag: venueHeroTag(venue),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: SizedBox(
-                    width: context.scaled(56, max: 1.2),
-                    height: context.scaled(56, max: 1.2),
-                    child: SportSurface(sportId: sportId),
+        blocks: [
+          InfoBlock(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              children: [
+                Hero(
+                  tag: venueHeroTag(venue),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: SizedBox(
+                      width: context.scaled(44, max: 1.2),
+                      height: context.scaled(44, max: 1.2),
+                      child: SportSurface(sportId: sportId),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 13),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      venue.name.capitalized,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.titleSmall,
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      // Always the distance, because the column exists to
-                      // be compared down: «8.4 км» against «29 мин пешком»
-                      // is not a comparison anyone can make in their head.
-                      // Walking time, where it is plausible, is a tag below.
-                      venue.address,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.labelSmall?.copyWith(
-                        color: colors.muted,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        venue.name.capitalized,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.titleSmall,
                       ),
-                    ),
-                    const SizedBox(height: 7),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        // What is free today comes first: it is the one fact
-                        // that changes with the calendar above. Until it
-                        // lands it holds its own space, so the row does not
-                        // jump when it does.
-                        if (venue.isPublic)
-                          _Tag(label: context.l10n.publicVenueTag)
-                        // The hours themselves, under «Свободно ср 9 дек»:
-                        // «8 часов» said there was time without saying
-                        // whether it was the evening the reader wanted.
-                        // One tag, so the row keeps one height.
-                        else if (free != null)
-                          _Tag(
-                            label: freeHoursLabel(context, free),
-                            tone: _TagTone.live,
-                          )
-                        else if (!freeSlotsFailed)
-                          const Skeleton.line(width: 96, height: 18, radius: 6),
-                        // The free hours only. A second tag wrapped under the
-                        // first on most rows, so cards came out of different
-                        // heights; what the club has is on its own screen.
-                      ],
-                    ),
-                    if (!roomy) ...[const SizedBox(height: 8), price],
-                  ],
-                ),
-              ),
-              if (roomy) ...[
-                const SizedBox(width: 10),
-                // Capped rather than flexible: a flexible column would split
-                // the row evenly with the name and clip it at the default
-                // text size, which is not where the pressure is.
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: context.scaled(98, max: 1.5),
+                      if (!roomy) ...[const SizedBox(height: 4), price],
+                    ],
                   ),
-                  child: price,
                 ),
+                if (roomy) ...[
+                  const SizedBox(width: 10),
+                  // Capped rather than flexible: a flexible column would
+                  // split the row evenly with the name and clip it.
+                  ConstrainedBox(
+                    constraints: BoxConstraints(
+                      maxWidth: context.scaled(98, max: 1.5),
+                    ),
+                    child: price,
+                  ),
+                  const SizedBox(width: 6),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
+          InfoBlock(
+            child: Text(
+              venue.address,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.bodyMedium?.copyWith(color: colors.ink),
+            ),
+          ),
+          if (tag != null)
+            InfoBlock(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: Align(alignment: Alignment.centerLeft, child: tag),
+            ),
+        ],
       ),
     );
   }

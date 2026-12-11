@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
@@ -388,6 +389,71 @@ class _TapTargetState extends State<TapTarget> {
   }
 }
 
+/// A card made of separate blocks with a small gap between them: one fact
+/// per block, so the name, the address and the details each read on their
+/// own instead of running together on one white sheet.
+class BlockCard extends StatelessWidget {
+  const BlockCard({super.key, required this.blocks, this.onTap});
+
+  final List<Widget> blocks;
+  final VoidCallback? onTap;
+
+  static const gap = 4.0;
+  static const inset = 6.0;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+    padding: const EdgeInsets.all(inset),
+    onTap: onTap,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (index, block) in blocks.indexed) ...[
+          if (index > 0) const SizedBox(height: gap),
+          block,
+        ],
+      ],
+    ),
+  );
+}
+
+/// One block of a [BlockCard]: a tinted panel whose corners follow the
+/// card's, less the card's inset.
+class InfoBlock extends StatelessWidget {
+  const InfoBlock({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: context.colors.surfaceRaised,
+      borderRadius: BorderRadius.circular(AppTheme.radius - BlockCard.inset),
+    ),
+    child: Padding(
+      padding: padding,
+      child: _InsideBlock(child: child),
+    ),
+  );
+
+  /// Whether [context] is inside a block: rows there set their labels in
+  /// the accent, so the column of names reads apart from the values.
+  static bool contains(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_InsideBlock>() != null;
+}
+
+class _InsideBlock extends InheritedWidget {
+  const _InsideBlock({required super.child});
+
+  @override
+  bool updateShouldNotify(_InsideBlock oldWidget) => false;
+}
+
 class AppCard extends StatefulWidget {
   const AppCard({
     super.key,
@@ -500,12 +566,65 @@ class SportBadge extends StatelessWidget {
   final Sport sport;
   final bool compact;
 
-  /// The sport as an [InfoTag]: its colour as a dot before its name.
   @override
-  Widget build(BuildContext context) => InfoTag(
+  Widget build(BuildContext context) => SportPill(
+    sportId: sport.id,
     label: sport.name.capitalized,
-    dot: AppTheme.sportGround(sport.id).last,
+    compact: compact,
   );
+}
+
+/// A sport as a pill: a small picture of its ground and its name, on a card
+/// with a border. A coloured dot before a small word was too easy to miss.
+class SportPill extends StatelessWidget {
+  const SportPill({
+    super.key,
+    required this.sportId,
+    required this.label,
+    this.compact = false,
+  });
+
+  final String sportId;
+  final String label;
+
+  /// Smaller, for a row next to other tags.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final picture = context.scaled(compact ? 28 : 36, max: 1.3);
+    return Container(
+      padding: EdgeInsets.fromLTRB(4, 4, compact ? 12 : 14, 4),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(compact ? 12 : 14),
+        border: Border.all(color: colors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(compact ? 8 : 10),
+            child: SizedBox(
+              width: picture,
+              height: picture,
+              child: SportSurface(sportId: sportId),
+            ),
+          ),
+          SizedBox(width: compact ? 8 : 10),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.titleSmall?.copyWith(color: colors.ink),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// A small word on a card: what a club has, how much is free, which sport.
@@ -837,7 +956,9 @@ class SummaryRow extends StatelessWidget {
               child: Text(
                 label,
                 style: context.text.bodySmall?.copyWith(
-                  color: context.colors.muted,
+                  color: InfoBlock.contains(context)
+                      ? context.colors.accent
+                      : context.colors.muted,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -1527,11 +1648,31 @@ class BackCircleButton extends StatelessWidget {
 ///
 /// Without it a failed request looked like one still in progress: a count
 /// that read «считаем…» and placeholders that shimmered for ever.
-class RetryNotice extends StatelessWidget {
+class RetryNotice extends StatefulWidget {
   const RetryNotice({super.key, required this.message, required this.onRetry});
 
   final String message;
-  final VoidCallback onRetry;
+  final FutureOr<void> Function() onRetry;
+
+  @override
+  State<RetryNotice> createState() => _RetryNoticeState();
+}
+
+class _RetryNoticeState extends State<RetryNotice> {
+  /// While the retry runs the button turns into a spinner and takes no more
+  /// presses: before, nothing showed it had been pressed, so it was pressed
+  /// again and again.
+  bool _retrying = false;
+
+  Future<void> _retry() async {
+    if (_retrying) return;
+    setState(() => _retrying = true);
+    try {
+      await widget.onRetry();
+    } finally {
+      if (mounted) setState(() => _retrying = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1540,14 +1681,28 @@ class RetryNotice extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              message,
+              widget.message,
               style: context.text.bodySmall?.copyWith(
                 color: context.colors.muted,
               ),
             ),
           ),
           const SizedBox(width: 8),
-          TextButton(onPressed: onRetry, child: Text(context.l10n.retry)),
+          if (_retrying)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: context.colors.accent,
+                  semanticsLabel: context.l10n.loading,
+                ),
+              ),
+            )
+          else
+            TextButton(onPressed: _retry, child: Text(context.l10n.retry)),
         ],
       ),
     );
@@ -2147,14 +2302,20 @@ class VenueRow extends StatelessWidget {
                         ),
                         const SizedBox(width: 10),
                       ],
-                      Text(
-                        venue.isPublic
-                            ? context.l10n.freeOfCharge
-                            : context.l10n.pricePerHour(
-                                AppFormatters.money(venue.pricePerHour),
-                              ),
-                        style: context.text.labelMedium?.copyWith(
-                          color: context.colors.ink,
+                      // Flexible: on a 320 pt screen with a large system
+                      // font «1 600 ₽/час» ran past the edge of the row.
+                      Flexible(
+                        child: Text(
+                          venue.isPublic
+                              ? context.l10n.freeOfCharge
+                              : context.l10n.pricePerHour(
+                                  AppFormatters.money(venue.pricePerHour),
+                                ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.labelMedium?.copyWith(
+                            color: context.colors.ink,
+                          ),
                         ),
                       ),
                     ],

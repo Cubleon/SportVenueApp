@@ -101,13 +101,18 @@ class _BookingScreenState extends State<BookingScreen> {
   /// hour on screen is one the club will take.
   bool _slotReady = false;
 
-  /// The game's sport, when the club has more than one.
-  String? _sportId;
+  /// The game's sport. A new game asks it first, before the club: a club
+  /// that arrived with the screen answers it already.
+  late String? _sportId = widget.findPlayers && widget.venue != null
+      ? _defaultSportId(widget.venue!)
+      : null;
   GameType _type = GameType.open;
   GenderFilter _gender = GenderFilter.any;
   bool _creating = false;
 
-  bool get _venueChosen => _venue != null;
+  /// A game is for one sport, and the clubs worth offering depend on it.
+  bool get _sportChosen => !_findPlayers || _sportId != null;
+  bool get _venueChosen => _sportChosen && _venue != null;
   bool get _dateChosen => _venueChosen && _date != null;
   bool get _timeChosen => _dateChosen && _hour != null && _slotReady;
 
@@ -131,6 +136,11 @@ class _BookingScreenState extends State<BookingScreen> {
     if (picked != null && venue.sportIds.contains(picked)) {
       return picked;
     }
+    return _defaultSportId(venue);
+  }
+
+  /// The reader's own sport if the club has it, else the club's first.
+  String _defaultSportId(Venue venue) {
     for (final id in widget.controller.selectedSportIds) {
       if (venue.sportIds.contains(id)) {
         return id;
@@ -145,26 +155,20 @@ class _BookingScreenState extends State<BookingScreen> {
     }
     setState(() {
       _findPlayers = findPlayers;
+      if (findPlayers && _sportId == null && _venue != null) {
+        _sportId = _defaultSportId(_venue!);
+      }
       if (!_durationTouched && _hour == null) {
         _duration = findPlayers ? 120 : 60;
       }
     });
   }
 
-  /// Whether the core step at [index] (day, length, hour, players) is still
-  /// closed: each opens once the one it depends on has been answered.
-  bool _stepHidden(int index) => switch (index) {
-    0 => !_venueChosen,
-    1 || 2 => !_dateChosen,
-    _ => !_timeChosen,
-  };
-
   @override
   Widget build(BuildContext context) {
     final venue = _venue;
     final l10n = context.l10n;
     var step = 0;
-    final multiSport = venue != null && venue.sportIds.length > 1;
     return Scaffold(
       body: SafeArea(
         child: Stack(
@@ -191,69 +195,9 @@ class _BookingScreenState extends State<BookingScreen> {
                 // No picture of the club here: the step below already shows
                 // it as a thumbnail, and a second, larger one pushed the
                 // day and the hour 140 points down the screen.
-                SliverToBoxAdapter(
-                  child: _StepBlock(
-                    step: ++step,
-                    title: l10n.venueStep,
-                    // The club arrives with the screen, but it is still a
-                    // choice: comparing two clubs' free hours used to mean
-                    // going back out and starting over.
-                    child: venue == null
-                        // Opened from the «+» with no clubs to offer: the
-                        // server did not answer, or has none yet. A picker
-                        // over an empty list said neither.
-                        ? ListenableBuilder(
-                            listenable: widget.controller,
-                            builder: (context, _) {
-                              final venues = widget.controller.bookableVenues;
-                              if (venues.isNotEmpty) {
-                                return _ChooseVenueRow(
-                                  key: const ValueKey('create-venue-empty'),
-                                  count: venues.length,
-                                  onTap: _pickVenue,
-                                );
-                              }
-                              if (widget.controller.loadFailed) {
-                                return RetryNotice(
-                                  key: const ValueKey('create-load-failed'),
-                                  message: l10n.loadFailed,
-                                  onRetry: () => refreshAndReport(
-                                    context,
-                                    widget.controller,
-                                  ),
-                                );
-                              }
-                              return Text(
-                                l10n.noVenuesAvailable,
-                                key: const ValueKey('create-no-venues'),
-                                style: context.text.bodyMedium?.copyWith(
-                                  color: context.colors.muted,
-                                ),
-                              );
-                            },
-                          )
-                        : VenueRow(
-                            key: const ValueKey('booking-venue-field'),
-                            venue: venue,
-                            sport: _sportById(
-                              _findPlayers
-                                  ? _gameSportId(venue)
-                                  : primarySportId(venue),
-                            ),
-                            selected: false,
-                            onTap: _pickVenue,
-                            trailing: Icon(
-                              AppIcons.chevronDown,
-                              color: context.colors.muted,
-                            ),
-                          ),
-                  ),
-                ),
-                // Proposing a public court lives in the profile: under the
-                // club step of a booking it pulled the reader out of the
-                // booking they had just started.
-                // A game is for one sport; a club with several asks which.
-                if (_findPlayers && multiSport)
+                // A new game starts with the sport: it decides which clubs
+                // are worth offering, as the owner asked.
+                if (_findPlayers)
                   SliverToBoxAdapter(
                     child: _StepBlock(
                       step: ++step,
@@ -262,16 +206,81 @@ class _BookingScreenState extends State<BookingScreen> {
                         spacing: 8,
                         runSpacing: 8,
                         children: [
-                          for (final id in venue.sportIds)
+                          for (final sport in _gameSports)
                             SelectableChip(
-                              label: _sportById(id)?.name.capitalized ?? id,
-                              selected: _gameSportId(venue) == id,
-                              onTap: () => setState(() => _sportId = id),
+                              key: ValueKey('create-sport-${sport.id}'),
+                              label: sport.name.capitalized,
+                              selected: _sportId == sport.id,
+                              onTap: () => _setSport(sport.id),
                             ),
                         ],
                       ),
                     ),
                   ),
+                SliverToBoxAdapter(
+                  child: RevealStep(
+                    visible: _sportChosen,
+                    child: _StepBlock(
+                      step: ++step,
+                      title: l10n.venueStep,
+                      // The club arrives with the screen, but it is still a
+                      // choice: comparing two clubs' free hours used to mean
+                      // going back out and starting over.
+                      child: venue == null
+                          // Opened from the «+» with no clubs to offer: the
+                          // server did not answer, or has none yet. A picker
+                          // over an empty list said neither.
+                          ? ListenableBuilder(
+                              listenable: widget.controller,
+                              builder: (context, _) {
+                                final venues = _offeredVenues;
+                                if (venues.isNotEmpty) {
+                                  return _ChooseVenueRow(
+                                    key: const ValueKey('create-venue-empty'),
+                                    count: venues.length,
+                                    onTap: _pickVenue,
+                                  );
+                                }
+                                if (widget.controller.loadFailed) {
+                                  return RetryNotice(
+                                    key: const ValueKey('create-load-failed'),
+                                    message: l10n.loadFailed,
+                                    onRetry: () => refreshAndReport(
+                                      context,
+                                      widget.controller,
+                                    ),
+                                  );
+                                }
+                                return Text(
+                                  l10n.noVenuesAvailable,
+                                  key: const ValueKey('create-no-venues'),
+                                  style: context.text.bodyMedium?.copyWith(
+                                    color: context.colors.muted,
+                                  ),
+                                );
+                              },
+                            )
+                          : VenueRow(
+                              key: const ValueKey('booking-venue-field'),
+                              venue: venue,
+                              sport: _sportById(
+                                _findPlayers
+                                    ? _gameSportId(venue)
+                                    : primarySportId(venue),
+                              ),
+                              selected: false,
+                              onTap: _pickVenue,
+                              trailing: Icon(
+                                AppIcons.chevronDown,
+                                color: context.colors.muted,
+                              ),
+                            ),
+                    ),
+                  ),
+                ),
+                // Proposing a public court lives in the profile: under the
+                // club step of a booking it pulled the reader out of the
+                // booking they had just started.
                 SliverToBoxAdapter(
                   child: RevealStep(
                     visible: _venueChosen,
@@ -361,19 +370,13 @@ class _BookingScreenState extends State<BookingScreen> {
                     child: _StepBlock(
                       step: ++step,
                       title: _findPlayers ? l10n.placesStep : l10n.playersStep,
-                      child: Column(
-                        children: [
-                          _CounterRow(
-                            value: _players,
-                            min: venue?.capacityMin ?? 2,
-                            max: venue?.capacityMax ?? 2,
-                            onChanged: (value) =>
-                                setState(() => _players = value),
-                          ),
-                          const SizedBox(height: 14),
-                          if (_timeChosen)
-                            AppCard(child: BookingSummaryRows(draft: _draft)),
-                        ],
+                      // No summary here: the owner wants it on the next
+                      // screen, after the pay button, not among the choices.
+                      child: _CounterRow(
+                        value: _players,
+                        min: venue?.capacityMin ?? 2,
+                        max: venue?.capacityMax ?? 2,
+                        onChanged: (value) => setState(() => _players = value),
                       ),
                     ),
                   ),
@@ -476,30 +479,10 @@ class _BookingScreenState extends State<BookingScreen> {
                     ),
                   ),
                 ],
-                SliverToBoxAdapter(
-                  child: RevealStep(
-                    visible: _timeChosen && !_findPlayers,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-                      child: _timeChosen
-                          ? _PaymentExplainerCard(draft: _draft)
-                          : const SizedBox.shrink(),
-                    ),
-                  ),
-                ),
-                SliverToBoxAdapter(
-                  child: RevealStep(
-                    visible: _timeChosen,
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                      child: _CancellationTermsCard(
-                        freeCancelHours: venue?.freeCancelHours,
-                      ),
-                    ),
-                  ),
-                ),
+                // How paying works and the cancellation terms are on the
+                // next screen, after the pay button, as the owner asked.
                 // The steps still to come, named in grey under the ones
-                // already open. With only «1 Площадка» on the screen and
+                // already open. With only the first step on the screen and
                 // nothing under it, there was no telling how long the form
                 // would be.
                 if (!_timeChosen)
@@ -507,17 +490,18 @@ class _BookingScreenState extends State<BookingScreen> {
                     child: _UpcomingSteps(
                       key: const ValueKey('create-upcoming-steps'),
                       steps: [
-                        for (final (index, title) in [
-                          l10n.dateStep,
-                          l10n.durationStep,
-                          l10n.timeStep,
-                          _findPlayers ? l10n.placesStep : l10n.playersStep,
+                        for (final (index, (title, hidden)) in [
+                          if (_findPlayers) (l10n.sportKind, false),
+                          (l10n.venueStep, !_sportChosen),
+                          (l10n.dateStep, !_venueChosen),
+                          (l10n.durationStep, !_dateChosen),
+                          (l10n.timeStep, !_dateChosen),
+                          (
+                            _findPlayers ? l10n.placesStep : l10n.playersStep,
+                            !_timeChosen,
+                          ),
                         ].indexed)
-                          if (_stepHidden(index))
-                            (
-                              (_findPlayers && multiSport ? 2 : 1) + index + 1,
-                              title,
-                            ),
+                          if (hidden) (index + 1, title),
                       ],
                     ),
                   ),
@@ -565,7 +549,31 @@ class _BookingScreenState extends State<BookingScreen> {
                           isLoading: _creating,
                           onPressed: _creating ? null : _createGame,
                         )
-                      else ...[
+                      // Past the share deadline the friends would have no
+                      // time at all: the hour can only be paid in full.
+                      else if (!_draft.shareDeadline.isAfter(
+                        widget.controller.now,
+                      )) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Text(
+                            l10n.sharesClosedHint,
+                            key: const ValueKey('shares-closed'),
+                            textAlign: TextAlign.center,
+                            style: context.text.bodySmall?.copyWith(
+                              color: context.colors.muted,
+                            ),
+                          ),
+                        ),
+                        PrimaryButton(
+                          key: const ValueKey('pay-full'),
+                          label: l10n.payFullPrice(
+                            AppFormatters.money(_draft.totalPrice),
+                          ),
+                          tone: ButtonTone.commit,
+                          onPressed: () => _goToConfirm(PaymentMode.full),
+                        ),
+                      ] else ...[
                         PrimaryButton(
                           key: const ValueKey('pay-share'),
                           label: l10n.paySharePrice(
@@ -603,12 +611,62 @@ class _BookingScreenState extends State<BookingScreen> {
     return null;
   }
 
+  /// The clubs to choose from: for a game, only those that have its sport.
+  List<Venue> get _offeredVenues {
+    final venues = widget.controller.bookableVenues;
+    final sport = _sportId;
+    if (!_findPlayers || sport == null) {
+      return venues;
+    }
+    return [
+      for (final venue in venues)
+        if (venue.sportIds.contains(sport)) venue,
+    ];
+  }
+
+  /// The sports a game can be for: those some club offers, or every sport
+  /// while the clubs have not arrived.
+  List<Sport> get _gameSports {
+    final offered = {
+      for (final venue in widget.controller.bookableVenues) ...venue.sportIds,
+    };
+    final sports = widget.controller.sports;
+    if (offered.isEmpty) {
+      return sports;
+    }
+    return [
+      for (final sport in sports)
+        if (offered.contains(sport.id)) sport,
+    ];
+  }
+
+  void _setSport(String id) {
+    if (id == _sportId) {
+      return;
+    }
+    setState(() {
+      _sportId = id;
+      // A club without this sport cannot host the game: the reader picks
+      // again from the ones that can.
+      final venue = _venue;
+      if (venue != null && !venue.sportIds.contains(id)) {
+        _venue = null;
+        _hour = null;
+        _slotReady = false;
+        _apiStartsAt = null;
+        _quotedTotalPrice = null;
+      }
+    });
+  }
+
   Future<void> _pickVenue() async {
     final picked = await pickVenue(
       context,
-      venues: widget.controller.bookableVenues,
+      venues: _offeredVenues,
       selected: _venue,
-      sportOf: (venue) => _sportById(primarySportId(venue)),
+      sportOf: (venue) => _sportById(
+        _findPlayers && _sportId != null ? _sportId! : primarySportId(venue),
+      ),
     );
     if (picked == null || !mounted || picked.id == _venue?.id) {
       return;
@@ -771,6 +829,28 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
 
   bool _loading = false;
 
+  /// How long the friends would have to pay their shares, when it is short
+  /// enough to warn about: under three hours, and not already over.
+  Duration? get _shortCollect {
+    if (widget.draft.mode != PaymentMode.split) return null;
+    final left = widget.draft.shareDeadline.difference(widget.controller.now);
+    if (left <= Duration.zero || left >= const Duration(hours: 3)) {
+      return null;
+    }
+    return left;
+  }
+
+  void _switchToWhole() {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => BookingConfirmationScreen(
+          controller: widget.controller,
+          draft: widget.draft.copyWith(mode: PaymentMode.full),
+        ),
+      ),
+    );
+  }
+
   int get _paymentAmount {
     return widget.draft.mode == PaymentMode.split
         ? widget.draft.sharePrice
@@ -793,9 +873,21 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
                 ),
                 const SizedBox(height: 12),
                 _BookingDetailsCard(draft: widget.draft),
+                if (_shortCollect case final left?) ...[
+                  const SizedBox(height: 12),
+                  _ShortCollectCard(
+                    draft: widget.draft,
+                    left: left,
+                    onPayWhole: _switchToWhole,
+                  ),
+                ],
+                const SizedBox(height: 12),
+                _PaymentExplainerCard(draft: widget.draft),
                 const SizedBox(height: 12),
                 _CancellationTermsCard(
                   freeCancelHours: widget.draft.venue.freeCancelHours,
+                  startsAt: widget.draft.startsAt,
+                  now: widget.controller.now,
                 ),
               ],
             ),
@@ -963,6 +1055,8 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                 const SizedBox(height: 12),
                 _CancellationTermsCard(
                   freeCancelHours: booking.draft.venue.freeCancelHours,
+                  startsAt: booking.draft.startsAt,
+                  now: widget.controller.now,
                 ),
                 if (canCancel) ...[
                   const SizedBox(height: 8),
@@ -1081,9 +1175,28 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     }
   }
 
+  /// The question is open: a second tap on «Отменить бронь» used to open a
+  /// second dialog over the first.
+  bool _askingCancel = false;
+
   Future<void> _cancel() async {
+    if (_askingCancel) return;
+    _askingCancel = true;
+    final bool confirmed;
+    try {
+      confirmed = await _askCancel();
+    } finally {
+      _askingCancel = false;
+    }
+    if (!confirmed || !mounted) {
+      return;
+    }
+    await _doCancel();
+  }
+
+  Future<bool> _askCancel() {
     final draft = _booking.draft;
-    final confirmed = await confirmAction(
+    return confirmAction(
       context,
       title: context.l10n.cancelBookingQuestion,
       message: context.l10n.cancelBookingMessage(
@@ -1094,10 +1207,9 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
       confirmLabel: context.l10n.cancelBooking,
       cancelLabel: context.l10n.keepBooking,
     );
-    if (!confirmed || !mounted) {
-      return;
-    }
+  }
 
+  Future<void> _doCancel() async {
     setState(() => _loading = true);
     try {
       await widget.controller.cancelBooking(_booking);
@@ -1256,11 +1368,17 @@ class _SharesCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                   ],
-                  Text(
-                    shareStatusText(context, share.status),
-                    style: context.text.bodySmall?.copyWith(
-                      color: _textOf(share.status, context.colors),
-                      fontWeight: FontWeight.w600,
+                  // Flexible: «Проверяем оплату» ran off the right edge on a
+                  // 320 or 360 wide phone instead of ending in an ellipsis.
+                  Flexible(
+                    child: Text(
+                      shareStatusText(context, share.status),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.bodySmall?.copyWith(
+                        color: _textOf(share.status, context.colors),
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -1316,8 +1434,10 @@ Future<void> _copyReminder(BuildContext context, Booking booking) async {
     l10n.payReminderDeadline(AppFormatters.moment(booking.deadline)),
     if (canShareLinks) shareLink(Routes.booking(booking.id)),
   ].join(' ');
-  await Clipboard.setData(ClipboardData(text: text));
-  if (context.mounted) {
+  // On a phone the system menu sends it straight to the players' chat;
+  // the button used to copy it silently and looked disabled doing so.
+  final copied = await shareOrCopyText(context, text);
+  if (copied && context.mounted) {
     showAppSnack(context, l10n.payReminderCopied, tone: SnackTone.done);
   }
 }
@@ -1391,11 +1511,89 @@ class _ExplainerRow extends StatelessWidget {
   }
 }
 
+/// Said before paying, not discovered after: a booking for tonight leaves
+/// the friends an hour or so to pay, and paying in full is the way out.
+class _ShortCollectCard extends StatelessWidget {
+  const _ShortCollectCard({
+    required this.draft,
+    required this.left,
+    required this.onPayWhole,
+  });
+
+  final BookingDraft draft;
+  final Duration left;
+  final VoidCallback onPayWhole;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final hours = left.inHours;
+    final minutes = left.inMinutes % 60;
+    final leftText = hours == 0
+        ? l10n.minutesLeft(minutes)
+        : l10n.hoursMinutesLeft(hours, minutes);
+    return AppCard(
+      key: const ValueKey('short-collect'),
+      borderColor: context.colors.warning,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(AppIcons.clock, size: 18, color: context.colors.ink),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n.shortCollectTitle,
+                  style: context.text.titleSmall,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            l10n.shortCollectBody(
+              AppFormatters.moment(draft.shareDeadline),
+              leftText,
+            ),
+            style: context.text.bodyMedium?.copyWith(height: 1.4),
+          ),
+          const SizedBox(height: 12),
+          PrimaryButton(
+            key: const ValueKey('short-collect-pay-whole'),
+            label: l10n.payWholeInstead(AppFormatters.money(draft.totalPrice)),
+            tone: ButtonTone.neutral,
+            onPressed: onPayWhole,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _CancellationTermsCard extends StatelessWidget {
-  const _CancellationTermsCard({this.freeCancelHours});
+  const _CancellationTermsCard({this.freeCancelHours, this.startsAt, this.now});
 
   /// The club's free-cancellation term; 24 hours until a venue is chosen.
   final int? freeCancelHours;
+
+  /// The booking's start and the present, so the term can name a date
+  /// rather than a rule: «бесплатно за 24 часа» means nothing for tonight.
+  final DateTime? startsAt;
+  final DateTime? now;
+
+  String _freeTerm(BuildContext context) {
+    final hours = freeCancelHours ?? 24;
+    final start = startsAt;
+    final present = now;
+    if (start == null || present == null) {
+      return context.l10n.freeCancelUntil(hours);
+    }
+    final freeUntil = start.subtract(Duration(hours: hours));
+    return present.isBefore(freeUntil)
+        ? context.l10n.freeCancelBefore(AppFormatters.moment(freeUntil))
+        : context.l10n.freeCancelGone(hours);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1409,7 +1607,7 @@ class _CancellationTermsCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _Bullet(text: context.l10n.cancellationTermAuto),
-          _Bullet(text: context.l10n.freeCancelUntil(freeCancelHours ?? 24)),
+          _Bullet(text: _freeTerm(context)),
           _Bullet(text: context.l10n.cancellationTermRefund),
         ],
       ),

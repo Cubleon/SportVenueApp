@@ -127,6 +127,41 @@ void main() {
     expect(find.byType(GameDetailScreen), findsOneWidget);
   });
 
+  testWidgets('a failed load offers a retry, not «no notifications»', (
+    tester,
+  ) async {
+    phone(tester);
+    final app = controller()
+      ..notifications = []
+      ..loadFailed = true;
+    final router = GoRouter(
+      initialLocation: Routes.notifications,
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (context, state) => const Scaffold(),
+          routes: shellRoutes(app),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(
+        routerConfig: router,
+        theme: AppTheme.light(),
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.byKey(const ValueKey('notifications-load-failed')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('notifications-empty')), findsNothing);
+  });
+
   testWidgets('nothing yet says what will appear there', (tester) async {
     phone(tester);
     final app = controller()..notifications = [];

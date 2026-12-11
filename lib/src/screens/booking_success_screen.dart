@@ -47,9 +47,20 @@ class BookingSuccessScreen extends StatelessWidget {
           body: SafeArea(
             child: Column(
               children: [
+                // A way back by button as well as by swipe, as on every
+                // other inner screen.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: BackCircleButton(
+                      onTap: () => Navigator.of(context).maybePop(),
+                    ),
+                  ),
+                ),
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 36, 20, 20),
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
                     children: [
                       const Center(child: _SuccessMark()),
                       const SizedBox(height: 20),

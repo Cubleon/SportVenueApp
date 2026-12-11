@@ -401,6 +401,15 @@ class BookingDraft {
 
   String get timeRange => _timeRange(startHour, startMinute, durationMinutes);
 
+  /// The moment play begins.
+  DateTime get startsAt => venue.scheduleManaged && apiStartsAt != null
+      ? apiStartsAt!.toLocal()
+      : DateTime(date.year, date.month, date.day, startHour, startMinute);
+
+  /// When every share must be paid, as a booking counts it: two hours
+  /// before the start.
+  DateTime get shareDeadline => startsAt.subtract(const Duration(hours: 2));
+
   BookingDraft copyWith({
     DateTime? date,
     int? durationMinutes,

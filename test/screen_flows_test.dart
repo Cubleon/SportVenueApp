@@ -268,14 +268,30 @@ void main() {
           null,
         ),
       );
+      // On a phone the reminder goes to the system share menu, ready for
+      // the players' chat.
+      String? shared;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('dev.fluttercommunity.plus/share'),
+        (call) async {
+          shared = (call.arguments as Map)['text'] as String?;
+          return 'dev.fluttercommunity.plus/share/unavailable';
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          const MethodChannel('dev.fluttercommunity.plus/share'),
+          null,
+        ),
+      );
       await open(tester, app, Routes.booking('booking-demo'));
 
       await tap(tester, 'remind-to-pay');
 
-      expect(copied, contains('525\u00A0₽'));
-      expect(copied, contains('Академия спорта'));
-      expect(copied, contains('бронь снимется'));
-      expect(find.textContaining('Напоминание скопировано'), findsOneWidget);
+      expect(copied, isNull, reason: 'shared, not copied');
+      expect(shared, contains('525\u00A0₽'));
+      expect(shared, contains('Академия спорта'));
+      expect(shared, contains('бронь снимется'));
     });
 
     Future<void> pumpHome(
