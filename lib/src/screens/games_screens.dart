@@ -912,8 +912,26 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
     }
   }
 
+  /// The question is open: a second tap must not open a second dialog.
+  bool _askingCancel = false;
+
   Future<void> _cancelGame(Game game, Booking booking) async {
-    final confirmed = await confirmAction(
+    if (_askingCancel) return;
+    _askingCancel = true;
+    final bool confirmed;
+    try {
+      confirmed = await _askCancelGame(game);
+    } finally {
+      _askingCancel = false;
+    }
+    if (!confirmed || !mounted) {
+      return;
+    }
+    await _doCancelGame(game, booking);
+  }
+
+  Future<bool> _askCancelGame(Game game) {
+    return confirmAction(
       context,
       title: context.l10n.cancelGameQuestion,
       message: context.l10n.cancelGameMessage(
@@ -924,9 +942,9 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
       confirmLabel: context.l10n.cancelGame,
       cancelLabel: context.l10n.keepGame,
     );
-    if (!confirmed || !mounted) {
-      return;
-    }
+  }
+
+  Future<void> _doCancelGame(Game game, Booking booking) async {
     setState(() => _joining = true);
     try {
       await widget.controller.cancelBooking(booking);

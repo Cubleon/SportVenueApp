@@ -271,7 +271,7 @@ class LRu extends L {
   String get invitePlayers => 'Позвать игроков по ссылке';
 
   @override
-  String get remindToPay => 'Напомнить об оплате';
+  String get remindToPay => 'Отправить напоминание об оплате';
 
   @override
   String payReminderText(String amount, String venue, String when) {
@@ -2454,5 +2454,49 @@ class LRu extends L {
       one: '$hours час',
     );
     return 'Бесплатная отмена: не позднее чем за $_temp0 до начала. Позже вернём долю за вычетом расходов клуба.';
+  }
+
+  @override
+  String get shortCollectTitle => 'У друзей мало времени';
+
+  @override
+  String shortCollectBody(String deadline, String left) {
+    return 'Оплатить доли нужно до $deadline, это всего $left. Если не соберут, бронь отменится, а деньги вернутся.';
+  }
+
+  @override
+  String payWholeInstead(String price) {
+    return 'Оплатить целиком · $price';
+  }
+
+  @override
+  String get sharesClosedHint =>
+      'До начала меньше 2 часов: доли уже не собрать, только оплата целиком';
+
+  @override
+  String freeCancelBefore(String moment) {
+    return 'Бесплатная отмена до $moment. Позже вернём долю за вычетом расходов клуба.';
+  }
+
+  @override
+  String freeCancelGone(int hours) {
+    String _temp0 = intl.Intl.pluralLogic(
+      hours,
+      locale: localeName,
+      other: '$hours часов',
+      few: '$hours часов',
+      one: '$hours часа',
+    );
+    return 'Бесплатная отмена уже недоступна: до начала меньше $_temp0. При отмене вернём долю за вычетом расходов клуба.';
+  }
+
+  @override
+  String hoursMinutesLeft(int hours, int minutes) {
+    return '$hours ч $minutes мин';
+  }
+
+  @override
+  String minutesLeft(int minutes) {
+    return '$minutes мин';
   }
 }

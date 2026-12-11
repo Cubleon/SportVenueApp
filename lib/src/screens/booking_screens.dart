@@ -528,7 +528,31 @@ class _BookingScreenState extends State<BookingScreen> {
                           isLoading: _creating,
                           onPressed: _creating ? null : _createGame,
                         )
-                      else ...[
+                      // Past the share deadline the friends would have no
+                      // time at all: the hour can only be paid in full.
+                      else if (!_draft.shareDeadline.isAfter(
+                        widget.controller.now,
+                      )) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Text(
+                            l10n.sharesClosedHint,
+                            key: const ValueKey('shares-closed'),
+                            textAlign: TextAlign.center,
+                            style: context.text.bodySmall?.copyWith(
+                              color: context.colors.muted,
+                            ),
+                          ),
+                        ),
+                        PrimaryButton(
+                          key: const ValueKey('pay-full'),
+                          label: l10n.payFullPrice(
+                            AppFormatters.money(_draft.totalPrice),
+                          ),
+                          tone: ButtonTone.commit,
+                          onPressed: () => _goToConfirm(PaymentMode.full),
+                        ),
+                      ] else ...[
                         PrimaryButton(
                           key: const ValueKey('pay-share'),
                           label: l10n.paySharePrice(
@@ -784,6 +808,28 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
 
   bool _loading = false;
 
+  /// How long the friends would have to pay their shares, when it is short
+  /// enough to warn about: under three hours, and not already over.
+  Duration? get _shortCollect {
+    if (widget.draft.mode != PaymentMode.split) return null;
+    final left = widget.draft.shareDeadline.difference(widget.controller.now);
+    if (left <= Duration.zero || left >= const Duration(hours: 3)) {
+      return null;
+    }
+    return left;
+  }
+
+  void _switchToWhole() {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => BookingConfirmationScreen(
+          controller: widget.controller,
+          draft: widget.draft.copyWith(mode: PaymentMode.full),
+        ),
+      ),
+    );
+  }
+
   int get _paymentAmount {
     return widget.draft.mode == PaymentMode.split
         ? widget.draft.sharePrice
@@ -806,11 +852,21 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
                 ),
                 const SizedBox(height: 12),
                 _BookingDetailsCard(draft: widget.draft),
+                if (_shortCollect case final left?) ...[
+                  const SizedBox(height: 12),
+                  _ShortCollectCard(
+                    draft: widget.draft,
+                    left: left,
+                    onPayWhole: _switchToWhole,
+                  ),
+                ],
                 const SizedBox(height: 12),
                 _PaymentExplainerCard(draft: widget.draft),
                 const SizedBox(height: 12),
                 _CancellationTermsCard(
                   freeCancelHours: widget.draft.venue.freeCancelHours,
+                  startsAt: widget.draft.startsAt,
+                  now: widget.controller.now,
                 ),
               ],
             ),
@@ -994,6 +1050,8 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                 const SizedBox(height: 12),
                 _CancellationTermsCard(
                   freeCancelHours: booking.draft.venue.freeCancelHours,
+                  startsAt: booking.draft.startsAt,
+                  now: widget.controller.now,
                 ),
                 if (canCancel) ...[
                   const SizedBox(height: 8),
@@ -1112,9 +1170,28 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     }
   }
 
+  /// The question is open: a second tap on «Отменить бронь» used to open a
+  /// second dialog over the first.
+  bool _askingCancel = false;
+
   Future<void> _cancel() async {
+    if (_askingCancel) return;
+    _askingCancel = true;
+    final bool confirmed;
+    try {
+      confirmed = await _askCancel();
+    } finally {
+      _askingCancel = false;
+    }
+    if (!confirmed || !mounted) {
+      return;
+    }
+    await _doCancel();
+  }
+
+  Future<bool> _askCancel() {
     final draft = _booking.draft;
-    final confirmed = await confirmAction(
+    return confirmAction(
       context,
       title: context.l10n.cancelBookingQuestion,
       message: context.l10n.cancelBookingMessage(
@@ -1125,10 +1202,9 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
       confirmLabel: context.l10n.cancelBooking,
       cancelLabel: context.l10n.keepBooking,
     );
-    if (!confirmed || !mounted) {
-      return;
-    }
+  }
 
+  Future<void> _doCancel() async {
     setState(() => _loading = true);
     try {
       await widget.controller.cancelBooking(_booking);
@@ -1353,8 +1429,10 @@ Future<void> _copyReminder(BuildContext context, Booking booking) async {
     l10n.payReminderDeadline(AppFormatters.moment(booking.deadline)),
     if (canShareLinks) shareLink(Routes.booking(booking.id)),
   ].join(' ');
-  await Clipboard.setData(ClipboardData(text: text));
-  if (context.mounted) {
+  // On a phone the system menu sends it straight to the players' chat;
+  // the button used to copy it silently and looked disabled doing so.
+  final copied = await shareOrCopyText(context, text);
+  if (copied && context.mounted) {
     showAppSnack(context, l10n.payReminderCopied, tone: SnackTone.done);
   }
 }
@@ -1428,11 +1506,89 @@ class _ExplainerRow extends StatelessWidget {
   }
 }
 
+/// Said before paying, not discovered after: a booking for tonight leaves
+/// the friends an hour or so to pay, and paying in full is the way out.
+class _ShortCollectCard extends StatelessWidget {
+  const _ShortCollectCard({
+    required this.draft,
+    required this.left,
+    required this.onPayWhole,
+  });
+
+  final BookingDraft draft;
+  final Duration left;
+  final VoidCallback onPayWhole;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final hours = left.inHours;
+    final minutes = left.inMinutes % 60;
+    final leftText = hours == 0
+        ? l10n.minutesLeft(minutes)
+        : l10n.hoursMinutesLeft(hours, minutes);
+    return AppCard(
+      key: const ValueKey('short-collect'),
+      borderColor: context.colors.warning,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(AppIcons.clock, size: 18, color: context.colors.ink),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n.shortCollectTitle,
+                  style: context.text.titleSmall,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            l10n.shortCollectBody(
+              AppFormatters.moment(draft.shareDeadline),
+              leftText,
+            ),
+            style: context.text.bodyMedium?.copyWith(height: 1.4),
+          ),
+          const SizedBox(height: 12),
+          PrimaryButton(
+            key: const ValueKey('short-collect-pay-whole'),
+            label: l10n.payWholeInstead(AppFormatters.money(draft.totalPrice)),
+            tone: ButtonTone.neutral,
+            onPressed: onPayWhole,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _CancellationTermsCard extends StatelessWidget {
-  const _CancellationTermsCard({this.freeCancelHours});
+  const _CancellationTermsCard({this.freeCancelHours, this.startsAt, this.now});
 
   /// The club's free-cancellation term; 24 hours until a venue is chosen.
   final int? freeCancelHours;
+
+  /// The booking's start and the present, so the term can name a date
+  /// rather than a rule: «бесплатно за 24 часа» means nothing for tonight.
+  final DateTime? startsAt;
+  final DateTime? now;
+
+  String _freeTerm(BuildContext context) {
+    final hours = freeCancelHours ?? 24;
+    final start = startsAt;
+    final present = now;
+    if (start == null || present == null) {
+      return context.l10n.freeCancelUntil(hours);
+    }
+    final freeUntil = start.subtract(Duration(hours: hours));
+    return present.isBefore(freeUntil)
+        ? context.l10n.freeCancelBefore(AppFormatters.moment(freeUntil))
+        : context.l10n.freeCancelGone(hours);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1446,7 +1602,7 @@ class _CancellationTermsCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           _Bullet(text: context.l10n.cancellationTermAuto),
-          _Bullet(text: context.l10n.freeCancelUntil(freeCancelHours ?? 24)),
+          _Bullet(text: _freeTerm(context)),
           _Bullet(text: context.l10n.cancellationTermRefund),
         ],
       ),

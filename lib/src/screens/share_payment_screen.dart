@@ -16,6 +16,7 @@ import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import '../widgets/booking_status_card.dart';
 import '../widgets/shared_widgets.dart';
+import '../widgets/skeleton.dart';
 
 /// Paying the reader's share of a booking.
 ///
@@ -109,11 +110,25 @@ class _SharePaymentScreenState extends State<SharePaymentScreen> {
                       onHeight: _onBarHeight,
                       child: Column(
                         children: [
-                          PrimaryButton(
-                            key: const ValueKey('pay-via-bank'),
-                            label: context.l10n.payViaBank,
-                            tone: ButtonTone.commit,
-                            onPressed: _openBank,
+                          // Waits for the payment details visibly, and takes
+                          // one press at a time: a second tap opened the
+                          // bank twice.
+                          FutureBuilder<PaymentInfo>(
+                            future: _info,
+                            builder: (context, snapshot) {
+                              final waiting =
+                                  snapshot.connectionState !=
+                                  ConnectionState.done;
+                              return PrimaryButton(
+                                key: const ValueKey('pay-via-bank'),
+                                label: context.l10n.payViaBank,
+                                tone: ButtonTone.commit,
+                                isLoading: waiting || _openingBank,
+                                onPressed: waiting || _openingBank
+                                    ? null
+                                    : _openBank,
+                              );
+                            },
                           ),
                           const SizedBox(height: 10),
                           PrimaryButton(
@@ -270,8 +285,15 @@ class _SharePaymentScreenState extends State<SharePaymentScreen> {
               );
             }
             final info = snapshot.data;
+            // A placeholder the size of the QR toggle while the details
+            // arrive: an empty gap looked like nothing was coming.
             if (info == null) {
-              return const SizedBox(height: 48);
+              return const Skeleton.line(
+                key: ValueKey('payment-info-loading'),
+                width: double.infinity,
+                height: 48,
+                radius: 12,
+              );
             }
             return _QrCard(payload: info.qrPayload);
           },
@@ -328,7 +350,19 @@ class _SharePaymentScreenState extends State<SharePaymentScreen> {
     return notice == null ? const [] : [notice, const SizedBox(height: 12)];
   }
 
+  bool _openingBank = false;
+
   Future<void> _openBank() async {
+    if (_openingBank) return;
+    setState(() => _openingBank = true);
+    try {
+      await _openBankOnce();
+    } finally {
+      if (mounted) setState(() => _openingBank = false);
+    }
+  }
+
+  Future<void> _openBankOnce() async {
     final l10n = context.l10n;
     PaymentInfo info;
     try {
