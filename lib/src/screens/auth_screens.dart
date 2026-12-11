@@ -210,7 +210,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Center(child: AppLogo(size: 52)),
+              const Center(child: AppLogo(size: 72, showWordmark: true)),
               const SizedBox(height: 32),
               if (widget.onAccountTypeChanged != null) ...[
                 // Drawn as the booking's «Для своих / Нужны игроки»: the

@@ -75,7 +75,7 @@ class _EmailSignInScreenState extends State<EmailSignInScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Center(child: AppLogo(size: 52)),
+              const Center(child: AppLogo(size: 72, showWordmark: true)),
               const SizedBox(height: 28),
               Text(l10n.emailSignInTitle, style: context.text.headlineSmall),
               const SizedBox(height: 12),
