@@ -132,114 +132,136 @@ class _VenueScreenState extends State<VenueScreen> {
                     height: context.scaled(120, max: 1.2),
                   ),
                   const SizedBox(height: 18),
-                  Text(
-                    venue.name.capitalized,
-                    style: context.text.headlineSmall,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    venue.address,
-                    style: context.text.bodyMedium?.copyWith(
-                      color: colors.muted,
-                    ),
-                  ),
-                  if (kShowClubRatings && !venue.isPublic) ...[
-                    const SizedBox(height: 14),
-                    _RatingRow(venue: venue),
-                  ],
-                  // No free-text description here: the owner asked for the
-                  // sports and the amenities to carry the page instead.
-                  const SizedBox(height: 20),
-                  // What the club plays, as the same coloured chips the rest
-                  // of the app uses for a sport.
-                  if (venue.sportIds.isNotEmpty) ...[
-                    _Label(text: context.l10n.venueSports),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final id in venue.sportIds)
-                          SportPill(
-                            sportId: id,
-                            label: _sportOf(id)?.name.capitalized ?? id,
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                  ],
-                  if (venue.amenities.isNotEmpty) ...[
-                    _Label(text: context.l10n.venueAmenities),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final amenity in venue.amenities)
-                          _Amenity(label: amenity.capitalized),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                  ],
-                  // A public court in the same rows as a club's, so the
-                  // two cards read as one kind of thing.
-                  if (venue.isPublic)
-                    AppCard(
-                      child: Column(
-                        children: summaryRowsDivided(context, [
-                          SummaryRow(
-                            label: context.l10n.accessLabel,
-                            value: context.l10n.publicAccessValue,
-                          ),
-                          SummaryRow(
-                            label: context.l10n.surfaceLabel,
-                            value: surfaceLabel(context.l10n, venue.surface),
-                          ),
-                          SummaryRow(
-                            label: context.l10n.lightingLabel,
-                            value: venue.hasLighting == true
-                                ? context.l10n.lightingYes
-                                : context.l10n.lightingNo,
-                          ),
-                        ]),
-                      ),
-                    ),
-                  if (!venue.isPublic)
-                    AppCard(
-                      child: Column(
-                        children: summaryRowsDivided(context, [
-                          SummaryRow(
-                            label: context.l10n.price,
-                            value: context.l10n.pricePerHour(
-                              AppFormatters.money(venue.pricePerHour),
+                  // One fact per block, as the owner asked: the name with its
+                  // address, the sports, what the club has, the numbers.
+                  BlockCard(
+                    blocks: [
+                      InfoBlock(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              venue.name.capitalized,
+                              style: context.text.headlineSmall,
                             ),
-                          ),
-                          // The day goes in the value, not the label: as a
-                          // label it wraps to two lines against rows that are
-                          // one, and the column stops looking like a column.
-                          SummaryRow(
-                            label: context.l10n.freeLabel,
-                            value: _freeHoursFailed
-                                ? context.l10n.freeHoursUnknown
-                                : _freeHours == null
-                                ? context.l10n.loading
-                                : '${context.l10n.hoursCount(_freeHours!)} · '
-                                      '${AppFormatters.dateShort(_day)}',
-                            accent:
-                                !_freeHoursFailed &&
-                                _freeHours != null &&
-                                _freeHours! > 0,
-                          ),
-                          SummaryRow(
-                            label: context.l10n.venueCapacity,
-                            value: context.l10n.capacityRange(
-                              venue.capacityMin,
-                              venue.capacityMax,
+                            const SizedBox(height: 6),
+                            Text(
+                              venue.address,
+                              style: context.text.bodyMedium?.copyWith(
+                                color: colors.accent,
+                              ),
                             ),
-                          ),
-                        ]),
+                            if (kShowClubRatings && !venue.isPublic) ...[
+                              const SizedBox(height: 10),
+                              _RatingRow(venue: venue),
+                            ],
+                          ],
+                        ),
                       ),
-                    ),
+                      // No free-text description: the owner asked for the
+                      // sports and the amenities to carry the page instead.
+                      if (venue.sportIds.isNotEmpty)
+                        InfoBlock(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _Label(text: context.l10n.venueSports),
+                              const SizedBox(height: 10),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final id in venue.sportIds)
+                                    SportPill(
+                                      sportId: id,
+                                      label:
+                                          _sportOf(id)?.name.capitalized ?? id,
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (venue.amenities.isNotEmpty)
+                        InfoBlock(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _Label(text: context.l10n.venueAmenities),
+                              const SizedBox(height: 10),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  for (final amenity in venue.amenities)
+                                    _Amenity(label: amenity.capitalized),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      if (venue.isPublic)
+                        InfoBlock(
+                          child: Column(
+                            children: summaryRowsDivided(context, [
+                              SummaryRow(
+                                label: context.l10n.accessLabel,
+                                value: context.l10n.publicAccessValue,
+                              ),
+                              SummaryRow(
+                                label: context.l10n.surfaceLabel,
+                                value: surfaceLabel(
+                                  context.l10n,
+                                  venue.surface,
+                                ),
+                              ),
+                              SummaryRow(
+                                label: context.l10n.lightingLabel,
+                                value: venue.hasLighting == true
+                                    ? context.l10n.lightingYes
+                                    : context.l10n.lightingNo,
+                              ),
+                            ]),
+                          ),
+                        ),
+                      if (!venue.isPublic)
+                        InfoBlock(
+                          child: Column(
+                            children: summaryRowsDivided(context, [
+                              SummaryRow(
+                                label: context.l10n.price,
+                                value: context.l10n.pricePerHour(
+                                  AppFormatters.money(venue.pricePerHour),
+                                ),
+                              ),
+                              // The day goes in the value, not the label: as a
+                              // label it wraps to two lines against rows that are
+                              // one, and the column stops looking like a column.
+                              SummaryRow(
+                                label: context.l10n.freeLabel,
+                                value: _freeHoursFailed
+                                    ? context.l10n.freeHoursUnknown
+                                    : _freeHours == null
+                                    ? context.l10n.loading
+                                    : '${context.l10n.hoursCount(_freeHours!)} · '
+                                          '${AppFormatters.dateShort(_day)}',
+                                accent:
+                                    !_freeHoursFailed &&
+                                    _freeHours != null &&
+                                    _freeHours! > 0,
+                              ),
+                              SummaryRow(
+                                label: context.l10n.venueCapacity,
+                                value: context.l10n.capacityRange(
+                                  venue.capacityMin,
+                                  venue.capacityMax,
+                                ),
+                              ),
+                            ]),
+                          ),
+                        ),
+                    ],
+                  ),
                   // The hours themselves, not only how many. A tap opens
                   // the form with the hour already picked, two steps sooner
                   // than choosing the day and the hour again there.
@@ -336,7 +358,13 @@ class _Label extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(text, style: AppTheme.sectionLabel(context));
+    // In the accent, as the owner asked: grey labels read as disabled.
+    return Text(
+      text,
+      style: AppTheme.sectionLabel(
+        context,
+      ).copyWith(color: context.colors.accent),
+    );
   }
 }
 

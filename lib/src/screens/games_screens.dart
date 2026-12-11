@@ -482,88 +482,96 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                     SliverToBoxAdapter(
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(20, 0, 20, 22),
-                        child: AppCard(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
+                        child: BlockCard(
+                          blocks: [
+                            InfoBlock(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  SportBadge(sport: sport, compact: true),
-                                  if (current.type != GameType.open) ...[
-                                    const SizedBox(width: 8),
-                                    Flexible(
-                                      child: InfoTag(
-                                        label: _gameTypeTitle(
-                                          context,
-                                          current.type,
+                                  Row(
+                                    children: [
+                                      SportBadge(sport: sport, compact: true),
+                                      if (current.type != GameType.open) ...[
+                                        const SizedBox(width: 8),
+                                        Flexible(
+                                          child: InfoTag(
+                                            label: _gameTypeTitle(
+                                              context,
+                                              current.type,
+                                            ),
+                                          ),
                                         ),
-                                      ),
+                                      ],
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    current.venue.name.capitalized,
+                                    style: context.text.titleLarge?.copyWith(
+                                      letterSpacing: -0.2,
                                     ),
-                                  ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    current.venue.address,
+                                    style: context.text.bodyMedium?.copyWith(
+                                      color: context.colors.accent,
+                                    ),
+                                  ),
                                 ],
                               ),
-                              const SizedBox(height: 12),
-                              Text(
-                                current.venue.name.capitalized,
-                                style: context.text.titleLarge?.copyWith(
-                                  letterSpacing: -0.2,
-                                ),
+                            ),
+                            InfoBlock(
+                              child: Column(
+                                children: summaryRowsDivided(context, [
+                                  SummaryRow(
+                                    label: context.l10n.summaryDate,
+                                    value: AppFormatters.dateFull(current.date),
+                                  ),
+                                  SummaryRow(
+                                    label: context.l10n.summaryTime,
+                                    value: current.timeRange,
+                                  ),
+                                  SummaryRow(
+                                    label: context.l10n.playersStep,
+                                    value: context.l10n.playersOfCapacity(
+                                      current.players.length,
+                                      current.capacity,
+                                    ),
+                                  ),
+                                  if (current.level case final String level)
+                                    SummaryRow(
+                                      label: context.l10n.gameLevel,
+                                      value: level,
+                                    ),
+                                  if (current.format case final String format)
+                                    SummaryRow(
+                                      label: context.l10n.gameFormat,
+                                      value: format,
+                                    ),
+                                  // Shown to everyone: the game is open to look
+                                  // at, and the reader should know before asking
+                                  // to join that the answer may be no.
+                                  if (current.genderFilter != GenderFilter.any)
+                                    SummaryRow(
+                                      label: context.l10n.participantFilter,
+                                      value:
+                                          current.genderFilter ==
+                                              GenderFilter.men
+                                          ? context.l10n.genderOnlyMen
+                                          : context.l10n.genderOnlyWomen,
+                                    ),
+                                  SummaryRow(
+                                    label: context.l10n.pricePerPerson,
+                                    value: AppFormatters.money(
+                                      current.pricePerPerson,
+                                    ),
+                                    accent: true,
+                                  ),
+                                ]),
                               ),
-                              const SizedBox(height: 6),
-                              Text(
-                                current.venue.address,
-                                style: context.text.bodySmall?.copyWith(
-                                  color: context.colors.muted,
-                                ),
-                              ),
-                              Divider(height: 28, color: context.colors.border),
-                              ...summaryRowsDivided(context, [
-                                SummaryRow(
-                                  label: context.l10n.summaryDate,
-                                  value: AppFormatters.dateFull(current.date),
-                                ),
-                                SummaryRow(
-                                  label: context.l10n.summaryTime,
-                                  value: current.timeRange,
-                                ),
-                                SummaryRow(
-                                  label: context.l10n.playersStep,
-                                  value: context.l10n.playersOfCapacity(
-                                    current.players.length,
-                                    current.capacity,
-                                  ),
-                                ),
-                                if (current.level case final String level)
-                                  SummaryRow(
-                                    label: context.l10n.gameLevel,
-                                    value: level,
-                                  ),
-                                if (current.format case final String format)
-                                  SummaryRow(
-                                    label: context.l10n.gameFormat,
-                                    value: format,
-                                  ),
-                                // Shown to everyone: the game is open to look
-                                // at, and the reader should know before asking
-                                // to join that the answer may be no.
-                                if (current.genderFilter != GenderFilter.any)
-                                  SummaryRow(
-                                    label: context.l10n.participantFilter,
-                                    value:
-                                        current.genderFilter == GenderFilter.men
-                                        ? context.l10n.genderOnlyMen
-                                        : context.l10n.genderOnlyWomen,
-                                  ),
-                                SummaryRow(
-                                  label: context.l10n.pricePerPerson,
-                                  value: AppFormatters.money(
-                                    current.pricePerPerson,
-                                  ),
-                                  accent: true,
-                                ),
-                              ]),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ),

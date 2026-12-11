@@ -208,6 +208,19 @@ void main() {
           widget.key is ValueKey<String> &&
           (widget.key! as ValueKey<String>).value.startsWith('venue-hour-'),
     );
+    // The club's facts stand in blocks now and push the hours below the
+    // fold of a lazy list: scroll to them first, as a person would.
+    await tester.drag(
+      find
+          .byWidgetPredicate(
+            (widget) =>
+                widget is Scrollable &&
+                widget.axisDirection == AxisDirection.down,
+          )
+          .first,
+      const Offset(0, -400),
+    );
+    await tester.pumpAndSettle();
     expect(hours, findsWidgets);
     final first = tester.widget<TimeTile>(hours.first).label;
 
