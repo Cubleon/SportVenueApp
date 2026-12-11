@@ -88,10 +88,10 @@ String? countdownText(BuildContext context, DateTime startsAt, DateTime now) {
     return context.l10n.startsInHours(left.inHours, left.inMinutes % 60);
   }
   final tomorrow = DateTime(now.year, now.month, now.day + 1);
+  // Only the day: the card prints the time in its own line just below,
+  // and «завтра в 19:00» over «19:00–21:00» said the hour twice.
   if (DateUtils.isSameDay(startsAt, tomorrow)) {
-    return context.l10n.startsTomorrow(
-      '${startsAt.hour.toString().padLeft(2, '0')}:00',
-    );
+    return context.l10n.startsTomorrowShort;
   }
   return null;
 }

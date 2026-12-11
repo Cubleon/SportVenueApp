@@ -270,15 +270,32 @@ class _VenueScreenState extends State<VenueScreen> {
                     _Label(text: context.l10n.venueBookAnHour),
                     const SizedBox(height: 10),
                     TimeGrid(
+                      height: 60,
                       tiles: [
-                        for (final slot in _free!.take(_freeShown))
+                        // When there are more hours than tiles, the last
+                        // tile says how many more and opens the form with
+                        // the whole day: an hour the grid had no room for
+                        // must not look taken.
+                        for (final slot in _free!.take(
+                          _free!.length > _freeShown
+                              ? _freeShown - 1
+                              : _freeShown,
+                        ))
                           TimeTile(
                             key: ValueKey('venue-hour-${slot.label}'),
                             label: slot.label,
+                            caption: AppFormatters.money(venue.pricePerHour),
                             selected: false,
                             onTap: () => context.go(
                               Routes.book(venue.id, date: _day, time: slot),
                             ),
+                          ),
+                        if (_free!.length > _freeShown)
+                          _MoreHoursTile(
+                            key: const ValueKey('venue-more-hours'),
+                            count: _free!.length - (_freeShown - 1),
+                            onTap: () =>
+                                context.go(Routes.book(venue.id, date: _day)),
                           ),
                       ],
                     ),
@@ -402,6 +419,46 @@ class _Amenity extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The last tile of the hours grid when not every free hour fits in it.
+class _MoreHoursTile extends StatelessWidget {
+  const _MoreHoursTile({super.key, required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = context.l10n.venueMoreHours(count);
+    return TapTarget(
+      onTap: onTap,
+      radius: 12,
+      child: Semantics(
+        button: true,
+        label: label,
+        child: ExcludeSemantics(
+          child: Container(
+            decoration: BoxDecoration(
+              color: context.colors.accentSoft,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Center(
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: context.text.labelLarge?.copyWith(
+                  color: context.colors.accent,
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

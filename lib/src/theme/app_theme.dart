@@ -134,7 +134,8 @@ class AppColors extends ThemeExtension<AppColors> {
     error: Color(0xFFC8272D),
     danger: Color(0xFFCE2C31),
     onDanger: Color(0xFFFFFFFF),
-    warning: Color(0xFFE8A317),
+    // Dark enough for an icon on a card (3.6:1); #E8A317 was 2.2:1.
+    warning: Color(0xFFB7791F),
     skyTop: Color(0xFF2A3CE0),
     skyLow: Color(0xFF4462F5),
   );
@@ -443,6 +444,29 @@ class AppTheme {
           TargetPlatform.macOS: _RiseFadeTransitions(),
           TargetPlatform.iOS: _RiseFadeTransitions(),
         },
+      ),
+      // One switch for the whole app: a white thumb on a blue track when on,
+      // on a grey track when off. Material's own off state, a dark dot in an
+      // outlined track, looked like a different app's control.
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.disabled)
+              ? colors.surface.withValues(alpha: 0.7)
+              : colors.surface,
+        ),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          final on = states.contains(WidgetState.selected);
+          final color = on
+              ? colors.accent
+              : colors.borderStrong.withValues(alpha: 0.55);
+          return states.contains(WidgetState.disabled)
+              ? color.withValues(alpha: 0.4)
+              : color;
+        }),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+        // An icon slot, even an empty one, keeps the thumb full size in both
+        // states instead of shrinking to a dot when off.
+        thumbIcon: const WidgetStatePropertyAll(Icon(null)),
       ),
       appBarTheme: AppBarTheme(
         elevation: 0,

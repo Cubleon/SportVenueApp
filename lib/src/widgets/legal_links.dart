@@ -56,38 +56,62 @@ Future<void> openExternalLink(BuildContext context, String url) async {
   }
 }
 
-/// «Условия сервиса · Политика конфиденциальности» under a consent line.
-/// Draws nothing while neither address is set.
-class LegalDocumentLinks extends StatelessWidget {
-  const LegalDocumentLinks({super.key, this.alignment = WrapAlignment.start});
+/// The consent sentence above the pay button, with the documents' names in
+/// it as the links. Two link lines under the sentence said the same thing a
+/// second time and took a third of the screen before the payment.
+class PayConsentLine extends StatefulWidget {
+  const PayConsentLine({super.key});
 
-  final WrapAlignment alignment;
+  @override
+  State<PayConsentLine> createState() => _PayConsentLineState();
+}
+
+class _PayConsentLineState extends State<PayConsentLine> {
+  late final TapGestureRecognizer _terms = TapGestureRecognizer()
+    ..onTap = () => openExternalLink(context, LegalLinks.termsUrl);
+  late final TapGestureRecognizer _privacy = TapGestureRecognizer()
+    ..onTap = () => openExternalLink(context, LegalLinks.privacyUrl);
+
+  @override
+  void dispose() {
+    _terms.dispose();
+    _privacy.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    if (!LegalLinks.hasDocuments) {
-      return const SizedBox.shrink();
-    }
-    final style = _linkStyle(context);
-    return Wrap(
-      alignment: alignment,
-      spacing: 8,
-      children: [
-        if (LegalLinks.termsUrl.isNotEmpty)
-          TextButton(
-            key: const ValueKey('terms-link'),
-            style: style,
-            onPressed: () => openExternalLink(context, LegalLinks.termsUrl),
-            child: Text(context.l10n.termsOfService),
+    final style = context.text.bodySmall?.copyWith(
+      color: context.colors.muted,
+      height: 1.45,
+    );
+    final link = TextStyle(
+      color: context.colors.accent,
+      fontWeight: FontWeight.w600,
+      decoration: TextDecoration.underline,
+      decorationColor: context.colors.accent,
+    );
+    final l10n = context.l10n;
+    return Text.rich(
+      key: const ValueKey('pay-consent'),
+      textAlign: TextAlign.center,
+      TextSpan(
+        style: style,
+        children: [
+          TextSpan(text: l10n.payConsentPrefix),
+          TextSpan(
+            text: l10n.payConsentTermsLink,
+            recognizer: LegalLinks.termsUrl.isEmpty ? null : _terms,
+            style: LegalLinks.termsUrl.isEmpty ? null : link,
           ),
-        if (LegalLinks.privacyUrl.isNotEmpty)
-          TextButton(
-            key: const ValueKey('privacy-link'),
-            style: style,
-            onPressed: () => openExternalLink(context, LegalLinks.privacyUrl),
-            child: Text(context.l10n.privacyPolicy),
+          TextSpan(text: l10n.payConsentAnd),
+          TextSpan(
+            text: l10n.payConsentPrivacyLink,
+            recognizer: LegalLinks.privacyUrl.isEmpty ? null : _privacy,
+            style: LegalLinks.privacyUrl.isEmpty ? null : link,
           ),
-      ],
+        ],
+      ),
     );
   }
 }

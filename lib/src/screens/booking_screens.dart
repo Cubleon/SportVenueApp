@@ -464,9 +464,6 @@ class _BookingScreenState extends State<BookingScreen> {
                                   key: const ValueKey(
                                     'create-approve-manually',
                                   ),
-                                  activeThumbColor: context.colors.accent,
-                                  activeTrackColor: context.colors.accent
-                                      .withValues(alpha: 0.28),
                                   value: _type == GameType.approval,
                                   onChanged: (value) => setState(
                                     () => _type = value
@@ -484,6 +481,30 @@ class _BookingScreenState extends State<BookingScreen> {
                 ],
                 // How paying works and the cancellation terms are on the
                 // next screen, after the pay button, as the owner asked.
+                // The steps still to come, named in grey under the ones
+                // already open. With only the first step on the screen and
+                // nothing under it, there was no telling how long the form
+                // would be.
+                if (!_timeChosen)
+                  SliverToBoxAdapter(
+                    child: _UpcomingSteps(
+                      key: const ValueKey('create-upcoming-steps'),
+                      steps: [
+                        for (final (index, (title, hidden)) in [
+                          if (_findPlayers) (l10n.sportKind, false),
+                          (l10n.venueStep, !_sportChosen),
+                          (l10n.dateStep, !_venueChosen),
+                          (l10n.durationStep, !_dateChosen),
+                          (l10n.timeStep, !_dateChosen),
+                          (
+                            _findPlayers ? l10n.placesStep : l10n.playersStep,
+                            !_timeChosen,
+                          ),
+                        ].indexed)
+                          if (hidden) (index + 1, title),
+                      ],
+                    ),
+                  ),
                 // Room for the pinned bar, which floats over the content.
                 SliverToBoxAdapter(
                   child: SizedBox(height: _timeChosen ? _barHeight : 24),
@@ -880,19 +901,12 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
                   children: [
                     // The sentence says the press is the agreement, so a box
                     // beside it asked for the same consent twice — and asked
-                    // for it pre-ticked, which is not consent at all.
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Text(
-                        context.l10n.payConsent,
-                        textAlign: TextAlign.center,
-                        style: context.text.bodySmall?.copyWith(
-                          color: context.colors.muted,
-                          height: 1.35,
-                        ),
-                      ),
+                    // for it pre-ticked, which is not consent at all. The
+                    // documents are links inside the sentence itself.
+                    const Padding(
+                      padding: EdgeInsets.only(bottom: 12),
+                      child: PayConsentLine(),
                     ),
-                    const LegalDocumentLinks(alignment: WrapAlignment.center),
                     PrimaryButton(
                       key: const ValueKey('confirm-payment'),
                       label: context.l10n.goToPayment(
@@ -901,15 +915,6 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
                       tone: ButtonTone.commit,
                       isLoading: _loading,
                       onPressed: _loading ? null : _pay,
-                    ),
-                    const SizedBox(height: 10),
-                    PrimaryButton(
-                      key: const ValueKey('close-booking-checkout'),
-                      label: context.l10n.goBack,
-                      tone: ButtonTone.neutral,
-                      onPressed: _loading
-                          ? null
-                          : () => Navigator.of(context).pop(),
                     ),
                   ],
                 ),
@@ -1604,6 +1609,63 @@ class _CancellationTermsCard extends StatelessWidget {
           _Bullet(text: context.l10n.cancellationTermAuto),
           _Bullet(text: _freeTerm(context)),
           _Bullet(text: context.l10n.cancellationTermRefund),
+        ],
+      ),
+    );
+  }
+}
+
+/// Steps not open yet: number and name only, in grey, so the length of the
+/// form is visible from its first step.
+class _UpcomingSteps extends StatelessWidget {
+  const _UpcomingSteps({super.key, required this.steps});
+
+  final List<(int, String)> steps;
+
+  @override
+  Widget build(BuildContext context) {
+    if (steps.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (number, title) in steps)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 14),
+              child: Row(
+                children: [
+                  Container(
+                    width: context.scaled(22),
+                    height: context.scaled(22),
+                    decoration: BoxDecoration(
+                      color: colors.faint,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Text(
+                        '$number',
+                        style: context.text.labelSmall?.copyWith(
+                          color: colors.muted,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      title,
+                      style: context.text.titleSmall?.copyWith(
+                        color: colors.muted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
         ],
       ),
     );

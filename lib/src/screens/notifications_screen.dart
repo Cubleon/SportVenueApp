@@ -145,12 +145,18 @@ class _NoteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
+    // A reminder to pay can end in the booking being taken off, so it is
+    // the one note drawn in the warning colour, the same as the deadline
+    // on the booking itself; everything else stays blue.
+    final tone = note.kind == NotificationKind.payReminder
+        ? colors.warning
+        : colors.accent;
     return Semantics(
       button: onTap != null,
       child: AppCard(
         key: ValueKey('note-${note.id}'),
         onTap: onTap,
-        borderColor: fresh ? colors.accent : null,
+        borderColor: fresh ? tone : null,
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -158,10 +164,12 @@ class _NoteCard extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: colors.accentSoft,
+                color: note.kind == NotificationKind.payReminder
+                    ? tone.withValues(alpha: 0.14)
+                    : colors.accentSoft,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(_icon, size: 20, color: colors.accent),
+              child: Icon(_icon, size: 20, color: tone),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -182,7 +190,7 @@ class _NoteCard extends StatelessWidget {
                             width: 8,
                             height: 8,
                             decoration: BoxDecoration(
-                              color: colors.accent,
+                              color: tone,
                               shape: BoxShape.circle,
                             ),
                           ),

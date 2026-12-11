@@ -59,8 +59,8 @@
   "venueDetails": "Подробнее о клубе",
   "venueSports": "Виды спорта",
   "venueAmenities": "Что есть",
-  "venueCapacity": "Сколько играет",
-  "capacityRange": "от {min} до {max}",
+  "venueCapacity": "Игроков",
+  "capacityRange": "{min}–{max}",
   "@capacityRange": {
     "placeholders": { "min": { "type": "int" }, "max": { "type": "int" } }
   },
@@ -371,6 +371,11 @@
   },
   "confirmation": "Подтверждение",
   "payConsent": "Нажимая «Забронировать», вы соглашаетесь с условиями сервиса и политикой конфиденциальности",
+  "payConsentPrefix": "Нажимая «Забронировать», вы соглашаетесь с ",
+  "@payConsentPrefix": { "description": "Начало фразы payConsent до первой ссылки, с пробелом в конце" },
+  "payConsentTermsLink": "условиями сервиса",
+  "payConsentAnd": " и ",
+  "payConsentPrivacyLink": "политикой конфиденциальности",
   "goToPayment": "Забронировать · {price}",
   "@goToPayment": {
     "placeholders": {
@@ -674,6 +679,10 @@
       }
     }
   },
+  "startsTomorrowShort": "завтра",
+  "@startsTomorrowShort": { "description": "Метка на картинке игры: время уже написано строкой ниже" },
+  "perPersonShort": "с человека",
+  "@perPersonShort": { "description": "Подпись под ценой в карточке игры" },
   "startsTomorrow": "завтра в {time}",
   "@startsTomorrow": {
     "description": "Игра начинается завтра",
@@ -973,6 +982,11 @@
   "publishFailed": "Не удалось опубликовать время. Попробуйте ещё раз.",
   "freeTimeTitle": "Свободное время",
   "venueBookAnHour": "Выберите время",
+  "venueMoreHours": "Ещё {count, plural, one{{count} час} few{{count} часа} other{{count} часов}}",
+  "@venueMoreHours": {
+    "description": "Последняя плитка в часах на странице клуба: открывает бронь со всеми часами дня",
+    "placeholders": { "count": { "type": "int" } }
+  },
   "todayHours": "сегодня {hours}",
   "@todayHours": {"placeholders": {"hours": {"type": "String"}}},
   "clubLogoutMessage": "Клуб и расписание останутся на месте. Чтобы вернуться, войдите снова по логину клуба.",

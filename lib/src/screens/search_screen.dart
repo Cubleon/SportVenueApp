@@ -296,9 +296,23 @@ class _SearchScreenState extends State<SearchScreen> {
                           ? context.l10n.filtersOpen
                           : '${context.l10n.filtersOpen} · ${_filters.count}',
                       selected: !_filters.isEmpty,
+                      icon: AppIcons.slidersHorizontal,
+                      action: true,
                       onTap: _openFilters,
                     ),
-                    const SizedBox(width: 8),
+                    // The button opens a sheet; the chips after it pick a
+                    // sport. A line between says they are two kinds of thing.
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 12,
+                      ),
+                      child: VerticalDivider(
+                        width: 1,
+                        thickness: 1,
+                        color: context.colors.faint,
+                      ),
+                    ),
                     SelectableChip(
                       label: context.l10n.allFilter,
                       selected: _sportId == 'all',
@@ -843,15 +857,23 @@ class _ResultsSheetState extends State<_ResultsSheet> {
                 )
               else
                 for (final venue in venues)
-                  Padding(
+                  Container(
                     key: _rowKey('club-${venue.id}'),
-                    padding: const EdgeInsets.only(bottom: 8),
+                    // A line under each row in place of a frame round it.
+                    margin: const EdgeInsets.only(bottom: 4),
+                    padding: const EdgeInsets.only(bottom: 4),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(color: context.colors.border),
+                      ),
+                    ),
                     child: VenueRow(
                       key: ValueKey('search-result-${venue.id}'),
                       venue: venue,
                       sport: widget.sportOf(venue),
                       selected: selected?.id == venue.id,
-                      color: context.colors.bgAlt,
+                      color: context.colors.surface,
+                      bordered: false,
                       freeHours: widget.free[venue.id],
                       onTap: () => widget.onPick(venue),
                     ),
@@ -868,15 +890,23 @@ class _ResultsSheetState extends State<_ResultsSheet> {
                 ),
                 const SizedBox(height: 10),
                 for (final place in nearby)
-                  Padding(
+                  Container(
                     key: _rowKey('place-${place.id}'),
-                    padding: const EdgeInsets.only(bottom: 8),
+                    // A line under each row in place of a frame round it.
+                    margin: const EdgeInsets.only(bottom: 4),
+                    padding: const EdgeInsets.only(bottom: 4),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(color: context.colors.border),
+                      ),
+                    ),
                     child: VenueRow(
                       key: ValueKey('search-place-${place.id}'),
                       venue: place,
                       sport: widget.sportOf(place),
                       selected: selected?.id == place.id,
-                      color: context.colors.bgAlt,
+                      color: context.colors.surface,
+                      bordered: false,
                       onTap: () => widget.onPick(place),
                     ),
                   ),
