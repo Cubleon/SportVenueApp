@@ -33,7 +33,7 @@ dependencies:
 
   cupertino_icons: ^1.0.8
   http: ^1.6.0
-  maplibre: ^0.3.5
+  maplibre: ^0.4.1
   pointer_interceptor: ^0.10.1+2
   flutter_secure_storage: ^11.2.0
   flutter_localizations:
