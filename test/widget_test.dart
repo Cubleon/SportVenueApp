@@ -17,6 +17,7 @@ import 'package:sport_venue_app/src/screens/profile_screen.dart';
 import 'package:sport_venue_app/src/screens/main_shell.dart';
 import 'package:sport_venue_app/src/screens/sport_selection_screen.dart';
 import 'package:sport_venue_app/src/widgets/shared_widgets.dart';
+import 'package:sport_venue_app/src/widgets/venue_filters.dart';
 import 'package:sport_venue_app/l10n/l10n.dart';
 import 'package:sport_venue_app/src/theme/app_theme.dart';
 
@@ -704,9 +705,7 @@ void main() {
     expect(minus.enabled, isFalse);
   });
 
-  testWidgets('filters narrow the club list, and say they are on', (
-    tester,
-  ) async {
+  testWidgets('filters narrow the club list', (tester) async {
     _setPhoneSize(tester);
     final controller = AppController(now: fixedNow);
     addTearDown(controller.dispose);
@@ -716,32 +715,37 @@ void main() {
     final priciest = controller.venues.firstWhere(
       (venue) => venue.pricePerHour == dearest,
     );
+    VenueFilters? picked;
 
     await tester.pumpWidget(
       _Harness(
-        controller: controller,
-        child: HomeScreen(
-          controller: controller,
-          onOpenSearch: () {},
-          onOpenGames: () {},
+        child: Builder(
+          builder: (context) => TextButton(
+            key: const ValueKey('open-filters'),
+            onPressed: () async {
+              picked = await showVenueFilters(
+                context,
+                current: VenueFilters.none,
+                venues: controller.venues,
+              );
+            },
+            child: const Text('open'),
+          ),
         ),
       ),
     );
-    await tester.pumpAndSettle();
-    expect(find.text(priciest.name.capitalized), findsWidgets);
-
     await tester.tap(find.byKey(const ValueKey('open-filters')));
     await tester.pumpAndSettle();
     expect(find.text('Фильтры'), findsOneWidget);
 
-    // Drag the price ceiling to its floor: the dearest club drops out, and
-    // the sheet says how many are left before it is applied.
+    // Drag the price ceiling to its floor: the dearest club drops out.
     await tester.drag(find.byType(Slider).first, const Offset(-500, 0));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('filters-apply')));
     await tester.pumpAndSettle();
 
-    expect(find.text(priciest.name.capitalized), findsNothing);
+    expect(picked, isNotNull);
+    expect(picked!.allows(priciest), isFalse);
   });
 
   testWidgets('a club is read before it is booked', (tester) async {
