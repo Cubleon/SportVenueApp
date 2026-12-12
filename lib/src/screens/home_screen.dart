@@ -989,8 +989,8 @@ class _MineCard extends StatelessWidget {
     return Pressable(
       child: AppCard(
         onTap: onTap,
-        padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
-        // One row: the mark, the name, the count, the way in. Two rows with
+        padding: const EdgeInsets.all(12),
+        // One row: the mark, the name, the count. Two rows with
         // a large grey number under the name made the card tall for one
         // digit, and a grey «0» read as switched off.
         child: Row(
@@ -998,24 +998,36 @@ class _MineCard extends StatelessWidget {
             Icon(icon, size: 20, color: colors.accent),
             const SizedBox(width: 8),
             Expanded(
-              child: Text(
-                label,
-                // Two lines under a large system font: «Мои бр…» told
-                // nobody which card was which.
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: context.text.titleSmall,
-              ),
+              // At the usual text size the name stays on one line and gives
+              // up a point or two of size on a narrow phone. Under a large
+              // system font it wraps instead: «Мои бр…» told nobody which
+              // card was which, and a shrunken large font undoes the setting.
+              child: MediaQuery.textScalerOf(context).scale(1) > 1.15
+                  ? Text(
+                      label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.text.titleSmall,
+                    )
+                  : FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: context.text.titleSmall,
+                      ),
+                    ),
             ),
             const SizedBox(width: 6),
+            // No chevron: the whole card is the way in, and on a 360 pt
+            // phone the arrow pushed «Мои брони» onto a second line.
             Text(
               '$count',
               style: AppTheme.numeric(
                 context.text.titleSmall,
               ).copyWith(color: colors.ink),
             ),
-            const SizedBox(width: 2),
-            Icon(AppIcons.chevronRight, size: 16, color: colors.muted),
           ],
         ),
       ),
