@@ -352,17 +352,14 @@ void main() {
       expect(find.text('Ваша доля'), findsOneWidget);
     });
 
-    testWidgets('the search on the home opens the search tab', (tester) async {
-      var opened = 0;
-      await pumpHome(tester, controller(), onOpenSearch: () => opened++);
+    testWidgets('the home has no search field of its own', (tester) async {
+      await pumpHome(tester, controller());
 
-      // One search in the app: the home field is the way into it, not a
-      // second one that filters the list below.
+      // Search lives in its own tab; the home keeps the calendar and the
+      // list, and nothing that duplicates the tab next door.
       expect(find.byType(TextField), findsNothing);
-      await tester.tap(find.byKey(const ValueKey('home-search')));
-      await tester.pumpAndSettle();
-
-      expect(opened, 1);
+      expect(find.byKey(const ValueKey('home-search')), findsNothing);
+      expect(find.byKey(const ValueKey('open-filters')), findsNothing);
     });
 
     testWidgets('the nearest booking sits at the top of the home', (

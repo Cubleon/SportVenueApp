@@ -13,7 +13,6 @@ import '../widgets/pull_to_refresh.dart';
 import '../router.dart';
 import 'main_shell.dart';
 import '../widgets/shared_widgets.dart';
-import '../widgets/venue_filters.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/sport_surface.dart';
 
@@ -50,7 +49,6 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   late DateTime _date = DateUtils.dateOnly(widget.controller.now);
   String _sportId = 'all';
-  VenueFilters _filters = VenueFilters.none;
 
   /// How many hours each club still has free on [_date], by club id. Empty
   /// until the first answer arrives, and reloaded whenever the day changes.
@@ -187,9 +185,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   List<Venue> get _venues => widget.controller.venues
       .where(
-        (venue) =>
-            (_sportId == 'all' || venue.sportIds.contains(_sportId)) &&
-            _filters.allows(venue),
+        (venue) => (_sportId == 'all' || venue.sportIds.contains(_sportId)),
       )
       .toList();
 
@@ -209,21 +205,8 @@ class _HomeScreenState extends State<HomeScreen> {
     return venue.sportIds.first;
   }
 
-  Future<void> _openFilters() async {
-    final picked = await showVenueFilters(
-      context,
-      current: _filters,
-      venues: widget.controller.venues,
-    );
-    if (picked == null || !mounted) {
-      return;
-    }
-    setState(() => _filters = picked);
-  }
-
   void _reset() {
     setState(() {
-      _filters = VenueFilters.none;
       _sportId = 'all';
     });
   }
@@ -259,9 +242,6 @@ class _HomeScreenState extends State<HomeScreen> {
                     controller: widget.controller,
                     date: _date,
                     onPickDate: _pickDate,
-                    onOpenSearch: widget.onOpenSearch,
-                    onOpenFilters: _openFilters,
-                    filterCount: _filters.count,
                     gamesToday: games.length,
                   ),
                 ),
@@ -432,9 +412,6 @@ class _SkyHeader extends StatefulWidget {
     required this.controller,
     required this.date,
     required this.onPickDate,
-    required this.onOpenSearch,
-    required this.onOpenFilters,
-    required this.filterCount,
     required this.gamesToday,
   });
 
@@ -442,10 +419,6 @@ class _SkyHeader extends StatefulWidget {
   final DateTime date;
   final ValueChanged<DateTime> onPickDate;
 
-  /// The field is the way into «Поиск»: one search in the app, not two.
-  final VoidCallback onOpenSearch;
-  final VoidCallback onOpenFilters;
-  final int filterCount;
   final int gamesToday;
 
   @override
@@ -584,11 +557,6 @@ class _SkyHeaderState extends State<_SkyHeader> {
                   SizedBox(height: context.scaled(16, max: 1.3)),
                 ] else
                   SizedBox(height: context.scaled(4, max: 1.3)),
-                _SearchField(
-                  onOpen: widget.onOpenSearch,
-                  onOpenFilters: widget.onOpenFilters,
-                  filterCount: widget.filterCount,
-                ),
               ],
             ),
           ),
@@ -810,126 +778,6 @@ class _SkyDateCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Types to filter the page; the button beside it opens the map, where a
-/// search has room to show where the answers are.
-class _SearchField extends StatelessWidget {
-  const _SearchField({
-    required this.onOpen,
-    required this.onOpenFilters,
-    required this.filterCount,
-  });
-
-  /// Opens «Поиск». The home had a search of its own that filtered the list
-  /// under it, and the tab next door searched the same clubs on a map: two
-  /// answers to one question. The field stays where the eye looks for it
-  /// and leads to the one search.
-  final VoidCallback onOpen;
-  final VoidCallback onOpenFilters;
-
-  /// How many filters are on, for the dot on the button.
-  final int filterCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      height: context.scaled(60, max: 1.4),
-      padding: const EdgeInsets.fromLTRB(18, 0, 10, 0),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Semantics(
-              button: true,
-              label: context.l10n.searchFieldHint,
-              excludeSemantics: true,
-              child: GestureDetector(
-                key: const ValueKey('home-search'),
-                behavior: HitTestBehavior.opaque,
-                onTap: onOpen,
-                child: SizedBox(
-                  height: double.infinity,
-                  child: Row(
-                    children: [
-                      Icon(AppIcons.search, size: 21, color: colors.muted),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          context.l10n.searchFieldHint,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.bodyMedium?.copyWith(
-                            color: colors.muted,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          // Sliders again, now that there are filters behind them. The
-          // icon meant filters and opened the map, which is the one thing
-          // it could not be allowed to mean.
-          Semantics(
-            button: true,
-            label: context.l10n.filtersOpen,
-            child: Tooltip(
-              message: context.l10n.filtersOpen,
-              child: Material(
-                color: colors.accentSoft,
-                shape: const CircleBorder(),
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  key: const ValueKey('open-filters'),
-                  onTap: onOpenFilters,
-                  child: SizedBox(
-                    width: context.scaled(44, max: 1.2),
-                    height: context.scaled(44, max: 1.2),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Icon(
-                          AppIcons.slidersHorizontal,
-                          size: 19,
-                          color: colors.accent,
-                        ),
-                        // A filter left on is a filter the reader has to be
-                        // able to see from the list it is hiding things from.
-                        if (filterCount > 0)
-                          Positioned(
-                            top: 8,
-                            right: 8,
-                            child: Container(
-                              width: 9,
-                              height: 9,
-                              decoration: BoxDecoration(
-                                color: colors.accent,
-                                shape: BoxShape.circle,
-                                border: Border.all(
-                                  color: colors.surface,
-                                  width: 1.5,
-                                ),
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
