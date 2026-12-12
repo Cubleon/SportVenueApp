@@ -38,10 +38,14 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
   bool _confirmingDelete = false;
   String? _deletingTarget;
 
-  /// How many free-time windows each venue has published, by venue id. Null
-  /// until loaded, or when loading them failed: the cabinet then says
-  /// nothing about visibility rather than guess.
-  Map<String, int>? _windowCounts;
+  /// The free-time windows each venue has published and that have not yet
+  /// ended, by venue id. Null until loaded, or when loading them failed: the
+  /// cabinet then says nothing about visibility or figures rather than
+  /// guess.
+  Map<String, List<ApiJsonObject>>? _windows;
+
+  Map<String, int>? get _windowCounts =>
+      _windows?.map((id, windows) => MapEntry(id, windows.length));
 
   bool get _managing => _confirmingDelete || _deletingTarget != null;
 
@@ -107,7 +111,7 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
       if (!mounted) return;
       final now = DateTime.now().toUtc();
       setState(() {
-        _windowCounts = {
+        _windows = {
           for (var i = 0; i < venues.length; i++)
             venues[i]['id'] as String: lists[i]
                 .where(
@@ -115,11 +119,11 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
                     window['ends_at'] as String,
                   ).toUtc().isAfter(now),
                 )
-                .length,
+                .toList(),
         };
       });
     } catch (_) {
-      if (mounted) setState(() => _windowCounts = null);
+      if (mounted) setState(() => _windows = null);
     }
   }
 
@@ -285,12 +289,78 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
                 icon: const Icon(Icons.refresh_rounded),
               ),
             ),
-            Expanded(child: _body(context, club, venues, logout)),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) =>
+                    _body(context, club, venues, logout, constraints.maxWidth),
+              ),
+            ),
           ],
         ),
       ),
     );
   }
+
+  Widget _venueCard(
+    BuildContext context,
+    ApiJsonObject club,
+    ApiJsonObject venue,
+  ) => AppCard(
+    key: ValueKey('managed-venue-${venue['id']}'),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _CardHeading(
+          title: venue['name'] as String,
+          onEdit: _managing ? null : () => _editVenue(club, venue),
+          tooltip: context.l10n.editVenue,
+          deleteKey: ValueKey('delete-managed-venue-${venue['id']}'),
+          deleteTooltip: context.l10n.deleteVenue,
+          deleting: _deletingTarget == 'venue:${venue['id']}',
+          onDelete: _managing
+              ? null
+              : () => _deleteManagedItem(venue, isClub: false),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          _sports
+              .where(
+                (sport) => (venue['sport_ids'] as List).contains(sport['id']),
+              )
+              .map((sport) => sport['name'])
+              .join(' · '),
+          style: context.text.bodyMedium?.copyWith(color: context.colors.muted),
+        ),
+        const SizedBox(height: 8),
+        // The same price as everywhere else in the
+        // app: «2 500 ₽/час», not «2500 ₽ / час».
+        Text(
+          context.l10n.venuePriceCapacity(
+            AppFormatters.money(venue['base_price_per_hour'] as int),
+            venue['capacity_max'] as int,
+          ),
+          style: AppTheme.numeric(context.text.bodyMedium),
+        ),
+        if (_windowCounts?[venue['id']] == 0) ...[
+          const SizedBox(height: 8),
+          Text(
+            context.l10n.venueNoFreeTime,
+            key: ValueKey('venue-no-free-time-${venue['id']}'),
+            style: context.text.bodySmall?.copyWith(
+              color: context.colors.warning,
+            ),
+          ),
+        ],
+        const SizedBox(height: 18),
+        PrimaryButton(
+          label: context.l10n.venueSchedule,
+          icon: Icons.calendar_month_outlined,
+          tone: ButtonTone.neutral,
+          onPressed: _managing ? null : () => _openSchedule(venue),
+        ),
+      ],
+    ),
+  );
 
   /// What players can do with the club right now, under its address.
   Widget? _visibilityNote(BuildContext context, List<ApiJsonObject> venues) {
@@ -335,7 +405,10 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
     ApiJsonObject? club,
     List<ApiJsonObject> venues,
     Widget logout,
+    double width,
   ) {
+    // On a computer screen the venues go two to a row.
+    final wide = width >= 840;
     return _loading
         ? const Center(child: CircularProgressIndicator())
         : _error != null
@@ -364,6 +437,10 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
+                if (club != null && venues.isNotEmpty && _windows != null) ...[
+                  _ClubFigures(venues: venues, windows: _windows!, wide: wide),
+                  const SizedBox(height: 24),
+                ],
                 if (_deletingTarget != null) ...[
                   const LinearProgressIndicator(),
                   const SizedBox(height: 16),
@@ -512,85 +589,25 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    for (final venue in venues)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 12),
-                        child: AppCard(
-                          key: ValueKey('managed-venue-${venue['id']}'),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _CardHeading(
-                                title: venue['name'] as String,
-                                onEdit: _managing
-                                    ? null
-                                    : () => _editVenue(club, venue),
-                                tooltip: context.l10n.editVenue,
-                                deleteKey: ValueKey(
-                                  'delete-managed-venue-${venue['id']}',
-                                ),
-                                deleteTooltip: context.l10n.deleteVenue,
-                                deleting:
-                                    _deletingTarget == 'venue:${venue['id']}',
-                                onDelete: _managing
-                                    ? null
-                                    : () => _deleteManagedItem(
-                                        venue,
-                                        isClub: false,
-                                      ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                _sports
-                                    .where(
-                                      (sport) => (venue['sport_ids'] as List)
-                                          .contains(sport['id']),
-                                    )
-                                    .map((sport) => sport['name'])
-                                    .join(' · '),
-                                style: context.text.bodyMedium?.copyWith(
-                                  color: context.colors.muted,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              // The same price as everywhere else in the
-                              // app: «2 500 ₽/час», not «2500 ₽ / час».
-                              Text(
-                                context.l10n.venuePriceCapacity(
-                                  AppFormatters.money(
-                                    venue['base_price_per_hour'] as int,
-                                  ),
-                                  venue['capacity_max'] as int,
-                                ),
-                                style: AppTheme.numeric(
-                                  context.text.bodyMedium,
-                                ),
-                              ),
-                              if (_windowCounts?[venue['id']] == 0) ...[
-                                const SizedBox(height: 8),
-                                Text(
-                                  context.l10n.venueNoFreeTime,
-                                  key: ValueKey(
-                                    'venue-no-free-time-${venue['id']}',
-                                  ),
-                                  style: context.text.bodySmall?.copyWith(
-                                    color: context.colors.warning,
-                                  ),
-                                ),
-                              ],
-                              const SizedBox(height: 18),
-                              PrimaryButton(
-                                label: context.l10n.venueSchedule,
-                                icon: Icons.calendar_month_outlined,
-                                tone: ButtonTone.neutral,
-                                onPressed: _managing
-                                    ? null
-                                    : () => _openSchedule(venue),
-                              ),
-                            ],
-                          ),
+                    if (wide)
+                      Wrap(
+                        spacing: 16,
+                        runSpacing: 16,
+                        children: [
+                          for (final venue in venues)
+                            SizedBox(
+                              width: (width - 40 - 16) / 2,
+                              child: _venueCard(context, club, venue),
+                            ),
+                        ],
+                      )
+                    else
+                      for (final venue in venues)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _venueCard(context, club, venue),
                         ),
-                      ),
+                    if (wide && venues.isNotEmpty) const SizedBox(height: 16),
                     PrimaryButton(
                       key: const ValueKey('create-managed-venue'),
                       label: context.l10n.addVenue,
@@ -1197,118 +1214,129 @@ class _AvailabilityScreenState extends State<_AvailabilityScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(context.l10n.venueScheduleTitle),
-      actions: [
-        IconButton(
-          tooltip: context.l10n.refresh,
-          onPressed: _loading || _deletingId != null ? null : _load,
-          icon: const Icon(Icons.refresh_rounded),
+  Widget build(BuildContext context) => Center(
+    // The cabinet may be wide on a computer; one venue's list of times
+    // reads better at a phone's width.
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 640),
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(context.l10n.venueScheduleTitle),
+          actions: [
+            IconButton(
+              tooltip: context.l10n.refresh,
+              onPressed: _loading || _deletingId != null ? null : _load,
+              icon: const Icon(Icons.refresh_rounded),
+            ),
+          ],
         ),
-      ],
-    ),
-    bottomNavigationBar: SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-        child: PrimaryButton(
-          key: const ValueKey('publish-availability'),
-          label: context.l10n.publishFreeTime,
-          icon: Icons.add_rounded,
-          onPressed: _loading || _deletingId != null ? null : _publish,
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: PrimaryButton(
+              key: const ValueKey('publish-availability'),
+              label: context.l10n.publishFreeTime,
+              icon: Icons.add_rounded,
+              onPressed: _loading || _deletingId != null ? null : _publish,
+            ),
+          ),
         ),
-      ),
-    ),
-    body: _loading
-        ? const Center(child: CircularProgressIndicator())
-        : _error != null
-        ? _LoadError(message: _error!, retry: _load)
-        : RefreshIndicator(
-            onRefresh: _deletingId == null ? _load : () async {},
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-              children: [
-                Text(
-                  widget.venue['name'] as String,
-                  style: context.text.headlineSmall,
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  context.l10n.scheduleBody,
-                  style: context.text.bodyMedium?.copyWith(
-                    color: context.colors.muted,
-                    height: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  context.l10n.moscowTime,
-                  style: context.text.bodySmall?.copyWith(
-                    color: context.colors.muted,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                if (_windows.isEmpty)
-                  AppCard(
-                    child: Text(
-                      context.l10n.scheduleEmpty,
+        body: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : _error != null
+            ? _LoadError(message: _error!, retry: _load)
+            : RefreshIndicator(
+                onRefresh: _deletingId == null ? _load : () async {},
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                  children: [
+                    Text(
+                      widget.venue['name'] as String,
+                      style: context.text.headlineSmall,
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      context.l10n.scheduleBody,
                       style: context.text.bodyMedium?.copyWith(
+                        color: context.colors.muted,
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      context.l10n.moscowTime,
+                      style: context.text.bodySmall?.copyWith(
                         color: context.colors.muted,
                       ),
                     ),
-                  ),
-                for (final window in _windows)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: AppCard(
-                      key: ValueKey('availability-${window['id']}'),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  _dateLabel(_moscowTime(window['starts_at'])),
-                                  style: context.text.titleSmall,
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  '${_timeLabel(_moscowTime(window['starts_at']))}–${_windowEndLabel(window)}',
-                                  style: AppTheme.numeric(
-                                    context.text.titleLarge,
-                                  ),
-                                ),
-                              ],
-                            ),
+                    const SizedBox(height: 24),
+                    if (_windows.isEmpty)
+                      AppCard(
+                        child: Text(
+                          context.l10n.scheduleEmpty,
+                          style: context.text.bodyMedium?.copyWith(
+                            color: context.colors.muted,
                           ),
-                          if (_deletingId == window['id'])
-                            const Padding(
-                              padding: EdgeInsets.all(12),
-                              child: SizedBox.square(
-                                dimension: 24,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
+                        ),
+                      ),
+                    for (final window in _windows)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: AppCard(
+                          key: ValueKey('availability-${window['id']}'),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _dateLabel(
+                                        _moscowTime(window['starts_at']),
+                                      ),
+                                      style: context.text.titleSmall,
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      '${_timeLabel(_moscowTime(window['starts_at']))}–${_windowEndLabel(window)}',
+                                      style: AppTheme.numeric(
+                                        context.text.titleLarge,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                            )
-                          else
-                            IconButton(
-                              tooltip: context.l10n.unpublish,
-                              onPressed: _deletingId != null
-                                  ? null
-                                  : () => _delete(window),
-                              color: context.colors.muted,
-                              icon: const Icon(Icons.delete_outline_rounded),
-                            ),
-                        ],
+                              if (_deletingId == window['id'])
+                                const Padding(
+                                  padding: EdgeInsets.all(12),
+                                  child: SizedBox.square(
+                                    dimension: 24,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                )
+                              else
+                                IconButton(
+                                  tooltip: context.l10n.unpublish,
+                                  onPressed: _deletingId != null
+                                      ? null
+                                      : () => _delete(window),
+                                  color: context.colors.muted,
+                                  icon: const Icon(
+                                    Icons.delete_outline_rounded,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+                  ],
+                ),
+              ),
+      ),
+    ),
   );
 }
 
@@ -1820,4 +1848,159 @@ String _windowEndLabel(ApiJsonObject window) {
     return _timeLabel(end);
   }
   return '${_timeLabel(end)} (${AppFormatters.dateShort(end)})';
+}
+
+/// The cabinet's figures, from what the app already knows: the venues, their
+/// prices and the free time they have published. Bookings and money are not
+/// sent to the cabinet yet, so this says what is on offer, not what sold,
+/// and the last tile says as much.
+class _ClubFigures extends StatelessWidget {
+  const _ClubFigures({
+    required this.venues,
+    required this.windows,
+    required this.wide,
+  });
+
+  final List<ApiJsonObject> venues;
+  final Map<String, List<ApiJsonObject>> windows;
+  final bool wide;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final now = DateTime.now().toUtc();
+    final weekEnd = now.add(const Duration(days: 7));
+    var minutes = 0;
+    var potential = 0;
+    DateTime? nearest;
+    for (final venue in venues) {
+      final price = venue['base_price_per_hour'] as int;
+      for (final window in windows[venue['id']] ?? const <ApiJsonObject>[]) {
+        final start = DateTime.parse(window['starts_at'] as String).toUtc();
+        final end = DateTime.parse(window['ends_at'] as String).toUtc();
+        final from = start.isBefore(now) ? now : start;
+        final to = end.isAfter(weekEnd) ? weekEnd : end;
+        if (to.isAfter(from)) {
+          final length = to.difference(from).inMinutes;
+          minutes += length;
+          potential += (price * length / 60).round();
+        }
+        if (nearest == null || from.isBefore(nearest)) nearest = from;
+      }
+    }
+    final withoutTime = venues
+        .where((venue) => (windows[venue['id']] ?? const []).isEmpty)
+        .length;
+    final hours = minutes / 60;
+    final tiles = [
+      _FigureTile(
+        key: const ValueKey('figure-hours'),
+        label: l10n.figureFreeHours,
+        value: hours == hours.roundToDouble()
+            ? '${hours.round()}'
+            : AppFormatters.decimal(hours),
+        note: l10n.figureNextWeek,
+      ),
+      _FigureTile(
+        key: const ValueKey('figure-potential'),
+        label: l10n.figurePotential,
+        value: AppFormatters.money(potential),
+        note: l10n.figurePotentialNote,
+      ),
+      _FigureTile(
+        key: const ValueKey('figure-nearest'),
+        label: l10n.figureNearest,
+        value: nearest == null
+            ? '—'
+            : _timeLabel(nearest.add(const Duration(hours: 3))),
+        note: nearest == null
+            ? l10n.figureNothingPublished
+            : _dateLabel(nearest.add(const Duration(hours: 3))),
+      ),
+      _FigureTile(
+        key: const ValueKey('figure-venues'),
+        label: l10n.figureVenues,
+        value: '${venues.length}',
+        note: withoutTime == 0
+            ? l10n.figureAllVenuesOpen
+            : l10n.figureVenuesWithoutTime(withoutTime),
+        warning: withoutTime > 0,
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final perRow = wide ? 4 : 2;
+            final tileWidth =
+                (constraints.maxWidth - 12 * (perRow - 1)) / perRow;
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (final tile in tiles)
+                  SizedBox(width: tileWidth, child: tile),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 10),
+        Text(
+          l10n.figuresBookingsLater,
+          key: const ValueKey('figures-bookings-later'),
+          style: context.text.bodySmall?.copyWith(color: context.colors.muted),
+        ),
+      ],
+    );
+  }
+}
+
+class _FigureTile extends StatelessWidget {
+  const _FigureTile({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.note,
+    this.warning = false,
+  });
+
+  final String label;
+  final String value;
+  final String note;
+  final bool warning;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    child: AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: context.text.labelMedium?.copyWith(
+              color: context.colors.muted,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppTheme.numeric(context.text.titleLarge),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            note,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: context.text.bodySmall?.copyWith(
+              color: warning ? context.colors.warning : context.colors.muted,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }

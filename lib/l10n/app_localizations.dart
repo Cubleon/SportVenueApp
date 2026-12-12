@@ -4205,6 +4205,66 @@ abstract class L {
   /// In ru, this message translates to:
   /// **'Начиная с {date}'**
   String startingFrom(String date);
+
+  /// No description provided for @figureFreeHours.
+  ///
+  /// In ru, this message translates to:
+  /// **'Свободных часов'**
+  String get figureFreeHours;
+
+  /// No description provided for @figureNextWeek.
+  ///
+  /// In ru, this message translates to:
+  /// **'на ближайшие 7 дней'**
+  String get figureNextWeek;
+
+  /// No description provided for @figurePotential.
+  ///
+  /// In ru, this message translates to:
+  /// **'Можно заработать'**
+  String get figurePotential;
+
+  /// No description provided for @figurePotentialNote.
+  ///
+  /// In ru, this message translates to:
+  /// **'если раскупят всё время за 7 дней'**
+  String get figurePotentialNote;
+
+  /// No description provided for @figureNearest.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ближайшее окно'**
+  String get figureNearest;
+
+  /// No description provided for @figureNothingPublished.
+  ///
+  /// In ru, this message translates to:
+  /// **'ничего не опубликовано'**
+  String get figureNothingPublished;
+
+  /// No description provided for @figureVenues.
+  ///
+  /// In ru, this message translates to:
+  /// **'Площадок'**
+  String get figureVenues;
+
+  /// No description provided for @figureAllVenuesOpen.
+  ///
+  /// In ru, this message translates to:
+  /// **'у всех есть свободное время'**
+  String get figureAllVenuesOpen;
+
+  /// No description provided for @figureVenuesWithoutTime.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{{count} без свободного времени} few{{count} без свободного времени} other{{count} без свободного времени}}'**
+  String figureVenuesWithoutTime(int count);
+
+  /// No description provided for @figuresBookingsLater.
+  ///
+  /// In ru, this message translates to:
+  /// **'Брони, загрузка и выручка появятся здесь, когда сервер начнёт отдавать брони клуба.'**
+  String get figuresBookingsLater;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

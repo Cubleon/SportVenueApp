@@ -206,26 +206,74 @@ void main() {
       ),
       findsOneWidget,
     );
+    expect(find.text('Клуб на карте, игроки могут бронировать'), findsNothing);
     expect(
-      find.byKey(const ValueKey('venue-no-free-time-court-owned')),
+      find.descendant(
+        of: find.byKey(const ValueKey('figure-venues')),
+        matching: find.text('1 без свободного времени'),
+      ),
       findsOneWidget,
     );
-    expect(find.text('Клуб на карте, игроки могут бронировать'), findsNothing);
+    await _scrollTo(
+      tester,
+      find.byKey(const ValueKey('venue-no-free-time-court-owned')),
+    );
 
+    // Tomorrow, 09:00–22:00 Moscow: 13 hours at 2 500 ₽.
+    final tomorrow = DateTime.now().toUtc().add(const Duration(days: 1));
+    final start = DateTime.utc(tomorrow.year, tomorrow.month, tomorrow.day, 6);
     fixture.windows.add({
       'id': 'window-open',
-      'starts_at': '2099-01-01T06:00:00Z',
-      'ends_at': '2099-01-01T19:00:00Z',
+      'starts_at': start.toIso8601String(),
+      'ends_at': start.add(const Duration(hours: 13)).toIso8601String(),
     });
     await _tap(tester, find.byTooltip('Обновить'));
+    expect(
+      find.byKey(const ValueKey('venue-no-free-time-court-owned')),
+      findsNothing,
+    );
+    await _scrollTo(
+      tester,
+      find.byKey(const ValueKey('club-visibility-note')),
+      up: true,
+    );
     expect(
       find.text('Клуб на карте, игроки могут бронировать'),
       findsOneWidget,
     );
     expect(
-      find.byKey(const ValueKey('venue-no-free-time-court-owned')),
-      findsNothing,
+      find.descendant(
+        of: find.byKey(const ValueKey('figure-hours')),
+        matching: find.text('13'),
+      ),
+      findsOneWidget,
     );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('figure-potential')),
+        matching: find.text('32 500 ₽'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('on a wide screen venues go two to a row', (tester) async {
+    fixture.venues.add({
+      ...fixture.venues.first,
+      'id': 'court-two',
+      'name': 'Теннисный корт №2',
+    });
+    await _pump(tester, fixture);
+    tester.view.physicalSize = const Size(1280, 900);
+    await tester.pumpAndSettle();
+    final first = tester.getTopLeft(
+      find.byKey(const ValueKey('managed-venue-court-owned')),
+    );
+    final second = tester.getTopLeft(
+      find.byKey(const ValueKey('managed-venue-court-two')),
+    );
+    expect(second.dy, first.dy);
+    expect(second.dx, greaterThan(first.dx));
   });
 
   testWidgets('availability shorter than a booking cannot be published', (
@@ -620,6 +668,7 @@ Future<void> _pump(
 }
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) await _scrollTo(tester, finder);
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   if (finder.hitTestable().evaluate().isEmpty) {

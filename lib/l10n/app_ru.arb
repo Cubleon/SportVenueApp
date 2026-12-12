@@ -1172,5 +1172,16 @@
   "publishedPartly": "Опубликовано {published} из {total}.",
   "@publishedPartly": {"placeholders": {"published": {"type": "int"}, "total": {"type": "int"}}},
   "startingFrom": "Начиная с {date}",
-  "@startingFrom": {"placeholders": {"date": {"type": "String"}}}
+  "@startingFrom": {"placeholders": {"date": {"type": "String"}}},
+  "figureFreeHours": "Свободных часов",
+  "figureNextWeek": "на ближайшие 7 дней",
+  "figurePotential": "Можно заработать",
+  "figurePotentialNote": "если раскупят всё время за 7 дней",
+  "figureNearest": "Ближайшее окно",
+  "figureNothingPublished": "ничего не опубликовано",
+  "figureVenues": "Площадок",
+  "figureAllVenuesOpen": "у всех есть свободное время",
+  "figureVenuesWithoutTime": "{count, plural, one{{count} без свободного времени} few{{count} без свободного времени} other{{count} без свободного времени}}",
+  "@figureVenuesWithoutTime": {"placeholders": {"count": {"type": "int"}}},
+  "figuresBookingsLater": "Брони, загрузка и выручка появятся здесь, когда сервер начнёт отдавать брони клуба."
 }

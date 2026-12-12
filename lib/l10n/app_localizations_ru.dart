@@ -2626,4 +2626,44 @@ class LRu extends L {
   String startingFrom(String date) {
     return 'Начиная с $date';
   }
+
+  @override
+  String get figureFreeHours => 'Свободных часов';
+
+  @override
+  String get figureNextWeek => 'на ближайшие 7 дней';
+
+  @override
+  String get figurePotential => 'Можно заработать';
+
+  @override
+  String get figurePotentialNote => 'если раскупят всё время за 7 дней';
+
+  @override
+  String get figureNearest => 'Ближайшее окно';
+
+  @override
+  String get figureNothingPublished => 'ничего не опубликовано';
+
+  @override
+  String get figureVenues => 'Площадок';
+
+  @override
+  String get figureAllVenuesOpen => 'у всех есть свободное время';
+
+  @override
+  String figureVenuesWithoutTime(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count без свободного времени',
+      few: '$count без свободного времени',
+      one: '$count без свободного времени',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get figuresBookingsLater =>
+      'Брони, загрузка и выручка появятся здесь, когда сервер начнёт отдавать брони клуба.';
 }
