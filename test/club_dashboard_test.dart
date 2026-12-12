@@ -313,6 +313,47 @@ void main() {
     );
   });
 
+  testWidgets('a week of free time is copied to the next one', (tester) async {
+    final moscow = DateTime.now().toUtc().add(const Duration(hours: 3));
+    // Wednesday of next week, 09:00–13:00 Moscow.
+    final wednesday = DateTime.utc(
+      moscow.year,
+      moscow.month,
+      moscow.day - (moscow.weekday - 1) + 9,
+      6,
+    );
+    fixture.windows.add({
+      'id': 'window-wednesday',
+      'starts_at': wednesday.toIso8601String(),
+      'ends_at': wednesday.add(const Duration(hours: 4)).toIso8601String(),
+    });
+    await _pump(tester, fixture);
+    await _tap(tester, find.text('Расписание и свободное время'));
+    expect(
+      tester
+          .widget<PrimaryButton>(find.byKey(const ValueKey('copy-week')))
+          .onPressed,
+      isNull,
+    );
+    await _tap(tester, find.byKey(const ValueKey('week-next')));
+    expect(find.text('Свободно часов: 4'), findsOneWidget);
+    await _tap(tester, find.byKey(const ValueKey('copy-week')));
+    final body =
+        jsonDecode(
+              fixture.requests
+                  .lastWhere((request) => request.method == 'POST')
+                  .body,
+            )
+            as Map<String, dynamic>;
+    expect(
+      DateTime.parse(body['starts_at'] as String),
+      wednesday.add(const Duration(days: 7)),
+    );
+    expect(find.text('Опубликовано: 1 промежуток.'), findsOneWidget);
+    // The view moves on to the week just filled.
+    expect(find.text('Свободно часов: 4'), findsOneWidget);
+  });
+
   test('free hours are the whole Moscow hours inside published windows', () {
     final hours = freeHoursOf([
       {'starts_at': '2030-03-04T06:00:00Z', 'ends_at': '2030-03-04T08:30:00Z'},
@@ -369,6 +410,9 @@ void main() {
       findsOneWidget,
     );
     fixture.deletionConflicts = false;
+    // Let the notice go: it sits over the lower half of the list.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     await _tap(tester, find.byTooltip('Снять с публикации'));
     await _tap(tester, find.widgetWithText(TextButton, 'Снять с публикации'));
     expect(
@@ -393,7 +437,7 @@ void main() {
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('club-logout')),
       300,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.byType(Scrollable).hitTestable().first,
     );
     await _tap(tester, find.byKey(const ValueKey('club-logout')));
     // It asks first: nothing happens until the answer.
@@ -731,7 +775,7 @@ Future<void> _scrollTo(WidgetTester tester, Finder finder, {bool up = false}) =>
     tester.scrollUntilVisible(
       finder,
       up ? -200 : 200,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.byType(Scrollable).hitTestable().first,
     );
 
 Future<void> _enter(WidgetTester tester, String key, String value) async {

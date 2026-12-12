@@ -2681,4 +2681,25 @@ class LRu extends L {
 
   @override
   String get venueAsPlayersSee => 'Как видят игроки';
+
+  @override
+  String get previousWeek => 'Прошлая неделя';
+
+  @override
+  String get nextWeek => 'Следующая неделя';
+
+  @override
+  String weekFreeHours(String hours) {
+    return 'Свободно часов: $hours';
+  }
+
+  @override
+  String get copyWeekToNext => 'Повторить эту неделю на следующей';
+
+  @override
+  String get weekAlreadyCopied =>
+      'На следующей неделе это время уже опубликовано.';
+
+  @override
+  String get allPublishedWindows => 'Все опубликованные промежутки';
 }

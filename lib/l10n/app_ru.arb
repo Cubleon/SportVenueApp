@@ -1187,5 +1187,12 @@
   "demoClubLoginHint": "Это демо: подойдут любые логин и пароль. Откроется пример клуба с тремя площадками.",
   "venuePreviewNote": "Так игроки видят эту площадку. Свободные часы — из вашего расписания.",
   "venuePreviewNoBooking": "Это предпросмотр: бронируют игроки в приложении",
-  "venueAsPlayersSee": "Как видят игроки"
+  "venueAsPlayersSee": "Как видят игроки",
+  "previousWeek": "Прошлая неделя",
+  "nextWeek": "Следующая неделя",
+  "weekFreeHours": "Свободно часов: {hours}",
+  "@weekFreeHours": {"placeholders": {"hours": {"type": "String"}}},
+  "copyWeekToNext": "Повторить эту неделю на следующей",
+  "weekAlreadyCopied": "На следующей неделе это время уже опубликовано.",
+  "allPublishedWindows": "Все опубликованные промежутки"
 }

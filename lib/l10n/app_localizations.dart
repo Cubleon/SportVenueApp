@@ -4289,6 +4289,42 @@ abstract class L {
   /// In ru, this message translates to:
   /// **'Как видят игроки'**
   String get venueAsPlayersSee;
+
+  /// No description provided for @previousWeek.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прошлая неделя'**
+  String get previousWeek;
+
+  /// No description provided for @nextWeek.
+  ///
+  /// In ru, this message translates to:
+  /// **'Следующая неделя'**
+  String get nextWeek;
+
+  /// No description provided for @weekFreeHours.
+  ///
+  /// In ru, this message translates to:
+  /// **'Свободно часов: {hours}'**
+  String weekFreeHours(String hours);
+
+  /// No description provided for @copyWeekToNext.
+  ///
+  /// In ru, this message translates to:
+  /// **'Повторить эту неделю на следующей'**
+  String get copyWeekToNext;
+
+  /// No description provided for @weekAlreadyCopied.
+  ///
+  /// In ru, this message translates to:
+  /// **'На следующей неделе это время уже опубликовано.'**
+  String get weekAlreadyCopied;
+
+  /// No description provided for @allPublishedWindows.
+  ///
+  /// In ru, this message translates to:
+  /// **'Все опубликованные промежутки'**
+  String get allPublishedWindows;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

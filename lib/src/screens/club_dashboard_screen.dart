@@ -1184,6 +1184,90 @@ class _AvailabilityScreenState extends State<_AvailabilityScreen> {
   String? _deletingId;
   String? _error;
 
+  /// Monday of the week the timeline shows, as a Moscow date.
+  late DateTime _weekStart = _mondayOf(_moscowNow());
+  bool _copying = false;
+
+  static DateTime _mondayOf(DateTime day) =>
+      DateTime(day.year, day.month, day.day - (day.weekday - 1));
+
+  List<ApiJsonObject> get _weekWindows {
+    final end = DateTime(_weekStart.year, _weekStart.month, _weekStart.day + 7);
+    return _windows.where((window) {
+      final start = _moscowTime(window['starts_at']);
+      final day = DateTime(start.year, start.month, start.day);
+      return !day.isBefore(_weekStart) && day.isBefore(end);
+    }).toList();
+  }
+
+  /// The week shown, published again a week later: a club whose weeks look
+  /// alike sets up the next one in one tap. Hours already published there
+  /// are left as they are.
+  Future<void> _copyWeek() async {
+    final windows = _weekWindows;
+    if (_copying || windows.isEmpty) return;
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _copying = true);
+    var published = 0;
+    var overlapping = 0;
+    String? failure;
+    for (final window in windows) {
+      try {
+        await widget.api.publishManagedAvailability(
+          _venueId,
+          startsAt: DateTime.parse(
+            window['starts_at'] as String,
+          ).add(const Duration(days: 7)),
+          endsAt: DateTime.parse(
+            window['ends_at'] as String,
+          ).add(const Duration(days: 7)),
+        );
+        published++;
+      } catch (error) {
+        if (error is ApiException && error.statusCode == 409) {
+          overlapping++;
+          continue;
+        }
+        failure = _apiError(l10n, error, l10n.publishFailed);
+        break;
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _copying = false;
+      if (failure == null) {
+        _weekStart = DateTime(
+          _weekStart.year,
+          _weekStart.month,
+          _weekStart.day + 7,
+        );
+      }
+    });
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          failure != null
+              ? '${l10n.publishedPartly(published, windows.length)} $failure'
+              : published == 0
+              ? l10n.weekAlreadyCopied
+              : overlapping == 0
+              ? l10n.publishedWindows(published)
+              : '${l10n.publishedWindows(published)} ${l10n.skippedOverlapping(overlapping)}',
+        ),
+      ),
+    );
+    await _load();
+  }
+
+  void _moveWeek(int weeks) => setState(
+    () => _weekStart = DateTime(
+      _weekStart.year,
+      _weekStart.month,
+      _weekStart.day + 7 * weeks,
+    ),
+  );
+
   String get _venueId => widget.venue['id'] as String;
 
   @override
@@ -1332,6 +1416,30 @@ class _AvailabilityScreenState extends State<_AvailabilityScreen> {
                       ),
                     ),
                     const SizedBox(height: 24),
+                    _WeekTimeline(
+                      weekStart: _weekStart,
+                      windows: _weekWindows,
+                      canGoBack: !_weekStart.isBefore(
+                        _mondayOf(_moscowNow()).add(const Duration(days: 1)),
+                      ),
+                      onMove: _copying ? null : _moveWeek,
+                      copying: _copying,
+                      onCopy:
+                          _weekWindows.isEmpty ||
+                              _copying ||
+                              _deletingId != null
+                          ? null
+                          : _copyWeek,
+                    ),
+                    const SizedBox(height: 24),
+                    if (_windows.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          context.l10n.allPublishedWindows,
+                          style: context.text.titleSmall,
+                        ),
+                      ),
                     if (_windows.isEmpty)
                       AppCard(
                         child: Text(
@@ -2087,4 +2195,188 @@ List<TimeSlot> freeHoursOf(ApiJsonList windows, DateTime day) {
       }))
         TimeSlot(hour: hour, isAvailable: true),
   ];
+}
+
+/// One week of published free time as seven bars from 06:00 to midnight,
+/// a day to a row: where the gaps are shows at a glance, where a list of
+/// dates did not.
+class _WeekTimeline extends StatelessWidget {
+  const _WeekTimeline({
+    required this.weekStart,
+    required this.windows,
+    required this.canGoBack,
+    required this.onMove,
+    required this.onCopy,
+    required this.copying,
+  });
+
+  final DateTime weekStart;
+  final List<ApiJsonObject> windows;
+  final bool canGoBack;
+  final ValueChanged<int>? onMove;
+  final VoidCallback? onCopy;
+  final bool copying;
+
+  static const _from = 6;
+  static const _to = 24;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = context.colors;
+    final last = weekStart.add(const Duration(days: 6));
+    var minutes = 0;
+    final rows = <Widget>[];
+    for (var i = 0; i < 7; i++) {
+      final day = DateTime(weekStart.year, weekStart.month, weekStart.day + i);
+      final spans = <(double, double)>[];
+      for (final window in windows) {
+        final start = _moscowTime(window['starts_at']);
+        final end = _moscowTime(window['ends_at']);
+        if (start.year != day.year ||
+            start.month != day.month ||
+            start.day != day.day) {
+          continue;
+        }
+        minutes += end.difference(start).inMinutes;
+        final from = start.hour + start.minute / 60;
+        final sameDay = end.day == start.day;
+        final to = sameDay ? end.hour + end.minute / 60 : 24.0;
+        final a = ((from.clamp(_from, _to) - _from) / (_to - _from));
+        final b = ((to.clamp(_from, _to) - _from) / (_to - _from));
+        if (b > a) spans.add((a, b));
+      }
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 56,
+                child: Text(
+                  '${AppFormatters.weekdayShort(day).capitalized} ${day.day}',
+                  style: AppTheme.numeric(context.text.bodySmall),
+                ),
+              ),
+              Expanded(
+                child: SizedBox(
+                  key: ValueKey(
+                    'week-day-${day.toIso8601String().substring(0, 10)}',
+                  ),
+                  height: 18,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => Stack(
+                      children: [
+                        Positioned.fill(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: colors.muted.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(
+                                AppTheme.radiusSmall,
+                              ),
+                            ),
+                          ),
+                        ),
+                        for (final (a, b) in spans)
+                          Positioned(
+                            left: constraints.maxWidth * a,
+                            width: constraints.maxWidth * (b - a),
+                            top: 0,
+                            bottom: 0,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: colors.accent,
+                                borderRadius: BorderRadius.circular(
+                                  AppTheme.radiusSmall,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final hours = minutes / 60;
+    return AppCard(
+      key: const ValueKey('week-timeline'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              IconButton(
+                key: const ValueKey('week-previous'),
+                tooltip: l10n.previousWeek,
+                onPressed: canGoBack && onMove != null
+                    ? () => onMove!(-1)
+                    : null,
+                icon: const Icon(Icons.chevron_left_rounded),
+              ),
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(
+                      '${weekStart.day} ${AppFormatters.monthGenitive(weekStart)} – ${last.day} ${AppFormatters.monthGenitive(last)}',
+                      key: const ValueKey('week-title'),
+                      textAlign: TextAlign.center,
+                      style: context.text.titleSmall,
+                    ),
+                    Text(
+                      l10n.weekFreeHours(
+                        hours == hours.roundToDouble()
+                            ? '${hours.round()}'
+                            : AppFormatters.decimal(hours),
+                      ),
+                      textAlign: TextAlign.center,
+                      style: context.text.bodySmall?.copyWith(
+                        color: colors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                key: const ValueKey('week-next'),
+                tooltip: l10n.nextWeek,
+                onPressed: onMove == null ? null : () => onMove!(1),
+                icon: const Icon(Icons.chevron_right_rounded),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ...rows,
+          Padding(
+            padding: const EdgeInsets.only(left: 56, top: 2),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (final hour in const ['06', '12', '18', '24'])
+                  Text(
+                    hour,
+                    style: context.text.labelSmall?.copyWith(
+                      color: colors.muted,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          PrimaryButton(
+            key: const ValueKey('copy-week'),
+            label: l10n.copyWeekToNext,
+            icon: Icons.content_copy_rounded,
+            tone: ButtonTone.neutral,
+            isLoading: copying,
+            onPressed: onCopy,
+          ),
+        ],
+      ),
+    );
+  }
 }
