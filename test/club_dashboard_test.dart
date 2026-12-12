@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sport_venue_app/l10n/l10n.dart';
+import 'package:sport_venue_app/src/data/app_controller.dart';
 import 'package:sport_venue_app/src/screens/club_dashboard_screen.dart';
 import 'package:sport_venue_app/src/theme/app_theme.dart';
 import 'package:sport_venue_app/src/widgets/shared_widgets.dart';
@@ -274,6 +275,49 @@ void main() {
     );
     expect(second.dy, first.dy);
     expect(second.dx, greaterThan(first.dx));
+  });
+
+  testWidgets('a venue is shown as players see it, without booking', (
+    tester,
+  ) async {
+    final tomorrow = DateTime.now().toUtc().add(const Duration(days: 1));
+    // 18:00–20:00 Moscow tomorrow.
+    final start = DateTime.utc(tomorrow.year, tomorrow.month, tomorrow.day, 15);
+    fixture.windows.add({
+      'id': 'window-evening',
+      'starts_at': start.toIso8601String(),
+      'ends_at': start.add(const Duration(hours: 2)).toIso8601String(),
+    });
+    final controller = AppController.demo();
+    addTearDown(controller.dispose);
+    await _pump(tester, fixture, controller: controller);
+    await _tap(tester, find.byKey(const ValueKey('preview-venue-court-owned')));
+    expect(find.byKey(const ValueKey('venue-preview-note')), findsOneWidget);
+    expect(find.text('Теннисный корт №1'), findsWidgets);
+    expect(find.text('Москва, ул. Лужники, 24'), findsWidgets);
+    // The strip opens on today; tomorrow holds the published evening.
+    final local = DateTime.now().add(const Duration(days: 1));
+    final key = DateTime(
+      local.year,
+      local.month,
+      local.day,
+    ).toIso8601String().substring(0, 10);
+    await _tap(tester, find.byKey(ValueKey('day-$key')));
+    expect(find.byKey(const ValueKey('venue-hour-18:00')), findsOneWidget);
+    expect(find.byKey(const ValueKey('venue-hour-19:00')), findsOneWidget);
+    expect(find.byKey(const ValueKey('venue-hour-20:00')), findsNothing);
+    await _tap(tester, find.byKey(const ValueKey('venue-book')));
+    expect(
+      find.text('Это предпросмотр: бронируют игроки в приложении'),
+      findsOneWidget,
+    );
+  });
+
+  test('free hours are the whole Moscow hours inside published windows', () {
+    final hours = freeHoursOf([
+      {'starts_at': '2030-03-04T06:00:00Z', 'ends_at': '2030-03-04T08:30:00Z'},
+    ], DateTime(2030, 3, 4));
+    expect(hours.map((slot) => slot.hour), [9, 10]);
   });
 
   testWidgets('availability shorter than a booking cannot be published', (
@@ -647,6 +691,7 @@ Future<void> _pump(
   ClubDashboardFixture fixture, {
   VoidCallback? onLogout,
   String? accountClubName,
+  AppController? controller,
 }) async {
   tester.view.physicalSize = const Size(430, 932);
   tester.view.devicePixelRatio = 1;
@@ -661,6 +706,7 @@ Future<void> _pump(
         api: fixture.client,
         onLogout: onLogout ?? () {},
         accountClubName: accountClubName,
+        controller: controller,
       ),
     ),
   );

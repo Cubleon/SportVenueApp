@@ -1184,5 +1184,8 @@
   "figureVenuesWithoutTime": "{count, plural, one{{count} без свободного времени} few{{count} без свободного времени} other{{count} без свободного времени}}",
   "@figureVenuesWithoutTime": {"placeholders": {"count": {"type": "int"}}},
   "figuresBookingsLater": "Брони, загрузка и выручка появятся здесь, когда сервер начнёт отдавать брони клуба.",
-  "demoClubLoginHint": "Это демо: подойдут любые логин и пароль. Откроется пример клуба с тремя площадками."
+  "demoClubLoginHint": "Это демо: подойдут любые логин и пароль. Откроется пример клуба с тремя площадками.",
+  "venuePreviewNote": "Так игроки видят эту площадку. Свободные часы — из вашего расписания.",
+  "venuePreviewNoBooking": "Это предпросмотр: бронируют игроки в приложении",
+  "venueAsPlayersSee": "Как видят игроки"
 }

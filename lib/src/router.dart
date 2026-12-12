@@ -564,6 +564,7 @@ GoRouter buildRouter({
         path: Routes.clubDashboard,
         builder: (context, state) => ClubDashboardScreen(
           api: controller.clubApi!,
+          controller: controller,
           accountClubName: controller.clubName,
           onLogout: () {
             controller.logout();

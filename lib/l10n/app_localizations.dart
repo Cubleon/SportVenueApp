@@ -4271,6 +4271,24 @@ abstract class L {
   /// In ru, this message translates to:
   /// **'Это демо: подойдут любые логин и пароль. Откроется пример клуба с тремя площадками.'**
   String get demoClubLoginHint;
+
+  /// No description provided for @venuePreviewNote.
+  ///
+  /// In ru, this message translates to:
+  /// **'Так игроки видят эту площадку. Свободные часы — из вашего расписания.'**
+  String get venuePreviewNote;
+
+  /// No description provided for @venuePreviewNoBooking.
+  ///
+  /// In ru, this message translates to:
+  /// **'Это предпросмотр: бронируют игроки в приложении'**
+  String get venuePreviewNoBooking;
+
+  /// No description provided for @venueAsPlayersSee.
+  ///
+  /// In ru, this message translates to:
+  /// **'Как видят игроки'**
+  String get venueAsPlayersSee;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

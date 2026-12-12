@@ -5,6 +5,10 @@ import 'package:maplibre/maplibre.dart' as maplibre;
 
 import '../../l10n/l10n.dart';
 import '../data/api_client.dart';
+import '../data/app_controller.dart';
+import '../models/sport_venue_models.dart';
+import '../router.dart' show Routes, ShareLinkButton, canShareLinks;
+import 'venue_screen.dart';
 import '../data/formatters.dart';
 import '../theme/app_theme.dart';
 import '../widgets/shared_widgets.dart';
@@ -16,9 +20,14 @@ class ClubDashboardScreen extends StatefulWidget {
     required this.api,
     required this.onLogout,
     this.accountClubName,
+    this.controller,
   });
 
   final SportVenueApiClient api;
+
+  /// The app's state, for showing a venue as players see it. Without it
+  /// (in tests of the cabinet alone) that button is not offered.
+  final AppController? controller;
   final VoidCallback onLogout;
   final String? accountClubName;
 
@@ -134,6 +143,34 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
       ),
     );
     if (mounted) await _loadWindowCounts();
+  }
+
+  /// The venue's page as players see it, with the hours the club has
+  /// published and booking switched off.
+  Future<void> _preview(ApiJsonObject club, ApiJsonObject venue) async {
+    final controller = widget.controller;
+    if (controller == null) return;
+    final id = venue['id'] as String;
+    final asPlayersSee = Venue.fromJson({
+      ...venue,
+      'address': club['address'],
+      'geo_lat': club['geo_lat'],
+      'geo_lng': club['geo_lng'],
+      'description': venue['description'] ?? '',
+      'rating': 0,
+      'managed_schedule': true,
+    });
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => VenueScreen(
+          controller: controller,
+          venue: asPlayersSee,
+          preview: true,
+          loadFreeHours: (day) async =>
+              freeHoursOf(await widget.api.listManagedAvailability(id), day),
+        ),
+      ),
+    );
   }
 
   Future<void> _editClub([ApiJsonObject? club]) async {
@@ -358,6 +395,30 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
           tone: ButtonTone.neutral,
           onPressed: _managing ? null : () => _openSchedule(venue),
         ),
+        if (widget.controller != null || canShareLinks)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              children: [
+                if (widget.controller != null)
+                  TextButton.icon(
+                    key: ValueKey('preview-venue-${venue['id']}'),
+                    onPressed: _managing ? null : () => _preview(club, venue),
+                    icon: const Icon(Icons.visibility_outlined),
+                    label: Text(context.l10n.venueAsPlayersSee),
+                  ),
+                const Spacer(),
+                // A link to the venue's page, for the club's own chats and
+                // social pages.
+                if (canShareLinks)
+                  ShareLinkButton(
+                    key: ValueKey('share-managed-venue-${venue['id']}'),
+                    tooltip: context.l10n.shareVenue,
+                    location: Routes.venue(venue['id'] as String),
+                  ),
+              ],
+            ),
+          ),
       ],
     ),
   );
@@ -2003,4 +2064,27 @@ class _FigureTile extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The whole hours of a Moscow [day] that lie inside the published
+/// [windows]: what a player is offered to book on the venue's page.
+@visibleForTesting
+List<TimeSlot> freeHoursOf(ApiJsonList windows, DateTime day) {
+  final spans = [
+    for (final window in windows)
+      (
+        DateTime.parse(window['starts_at'] as String).toUtc(),
+        DateTime.parse(window['ends_at'] as String).toUtc(),
+      ),
+  ];
+  return [
+    for (var hour = 0; hour < 24; hour++)
+      if (spans.any((span) {
+        // Moscow is UTC+3 all year.
+        final start = DateTime.utc(day.year, day.month, day.day, hour - 3);
+        final end = start.add(const Duration(hours: 1));
+        return !span.$1.isAfter(start) && !span.$2.isBefore(end);
+      }))
+        TimeSlot(hour: hour, isAvailable: true),
+  ];
 }

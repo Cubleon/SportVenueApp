@@ -24,10 +24,20 @@ class VenueScreen extends StatefulWidget {
     required this.controller,
     required this.venue,
     this.date,
+    this.preview = false,
+    this.loadFreeHours,
   });
 
   final AppController controller;
   final Venue venue;
+
+  /// The club's own look at its venue from the cabinet: the page as players
+  /// see it, with booking switched off.
+  final bool preview;
+
+  /// Where the free hours of a day come from, when not from the public
+  /// catalogue: the cabinet reads them from what the club has published.
+  final Future<List<TimeSlot>> Function(DateTime day)? loadFreeHours;
 
   /// The day the reader was looking at, carried through to booking.
   final DateTime? date;
@@ -83,11 +93,13 @@ class _VenueScreenState extends State<VenueScreen> {
     }
     final day = _day;
     try {
-      final slots = await widget.controller.loadSlots(
-        venue: widget.venue,
-        day: day,
-        durationMinutes: 60,
-      );
+      final slots = widget.loadFreeHours != null
+          ? await widget.loadFreeHours!(day)
+          : await widget.controller.loadSlots(
+              venue: widget.venue,
+              day: day,
+              durationMinutes: 60,
+            );
       // A later day may have been chosen while this one was on its way.
       if (!mounted || !DateUtils.isSameDay(day, _day)) {
         return;
@@ -108,6 +120,10 @@ class _VenueScreenState extends State<VenueScreen> {
       setState(() => _freeHoursFailed = true);
     }
   }
+
+  void _previewOnly() => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(context.l10n.venuePreviewNoBooking)));
 
   Sport? _sportOf(String id) {
     for (final sport in widget.controller.sports) {
@@ -144,6 +160,17 @@ class _VenueScreenState extends State<VenueScreen> {
                         ),
                     ],
                   ),
+                  if (widget.preview) ...[
+                    const SizedBox(height: 12),
+                    AppCard(
+                      key: const ValueKey('venue-preview-note'),
+                      color: colors.accent.withValues(alpha: 0.08),
+                      child: Text(
+                        context.l10n.venuePreviewNote,
+                        style: context.text.bodyMedium,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   VenueHero(
                     venue: venue,
@@ -324,16 +351,23 @@ class _VenueScreenState extends State<VenueScreen> {
                             label: slot.label,
                             caption: AppFormatters.money(venue.pricePerHour),
                             selected: false,
-                            onTap: () => context.go(
-                              Routes.book(venue.id, date: _day, time: slot),
-                            ),
+                            onTap: () => widget.preview
+                                ? _previewOnly()
+                                : context.go(
+                                    Routes.book(
+                                      venue.id,
+                                      date: _day,
+                                      time: slot,
+                                    ),
+                                  ),
                           ),
                         if (_free!.length > _freeShown)
                           _MoreHoursTile(
                             key: const ValueKey('venue-more-hours'),
                             count: _free!.length - (_freeShown - 1),
-                            onTap: () =>
-                                context.go(Routes.book(venue.id, date: _day)),
+                            onTap: () => widget.preview
+                                ? _previewOnly()
+                                : context.go(Routes.book(venue.id, date: _day)),
                           ),
                       ],
                     ),
@@ -377,9 +411,11 @@ class _VenueScreenState extends State<VenueScreen> {
                 child: PrimaryButton(
                   key: const ValueKey('venue-book'),
                   label: context.l10n.bookVenueAction,
-                  onPressed: () => context.go(
-                    Routes.book(venue.id, date: _picked ?? widget.date),
-                  ),
+                  onPressed: widget.preview
+                      ? _previewOnly
+                      : () => context.go(
+                          Routes.book(venue.id, date: _picked ?? widget.date),
+                        ),
                 ),
               ),
           ],

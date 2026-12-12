@@ -2670,4 +2670,15 @@ class LRu extends L {
   @override
   String get demoClubLoginHint =>
       'Это демо: подойдут любые логин и пароль. Откроется пример клуба с тремя площадками.';
+
+  @override
+  String get venuePreviewNote =>
+      'Так игроки видят эту площадку. Свободные часы — из вашего расписания.';
+
+  @override
+  String get venuePreviewNoBooking =>
+      'Это предпросмотр: бронируют игроки в приложении';
+
+  @override
+  String get venueAsPlayersSee => 'Как видят игроки';
 }
