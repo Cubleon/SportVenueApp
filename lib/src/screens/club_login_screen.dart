@@ -83,7 +83,7 @@ class _ClubLoginScreenState extends State<ClubLoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Center(child: AppLogo(size: 64)),
+                  const Center(child: AppLogo(size: 72, showWordmark: true)),
                   const SizedBox(height: 32),
                   Text(
                     widget.moderator

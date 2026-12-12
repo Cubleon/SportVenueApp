@@ -26,7 +26,7 @@ void main() {
     ]) {
       loader.addFont(
         File(
-          'assets/fonts/Manrope-$weight.ttf',
+          'assets/fonts/Geologica-$weight.ttf',
         ).readAsBytes().then((bytes) => ByteData.view(bytes.buffer)),
       );
     }

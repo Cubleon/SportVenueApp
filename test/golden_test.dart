@@ -232,7 +232,7 @@ Future<void> _loadAppFont() async {
   const weights = ['Regular', 'Medium', 'SemiBold', 'Bold', 'ExtraBold'];
   final loader = FontLoader(AppTheme.fontFamily);
   for (final weight in weights) {
-    final file = File('assets/fonts/Manrope-$weight.ttf');
+    final file = File('assets/fonts/Geologica-$weight.ttf');
     loader.addFont(
       file.readAsBytes().then((bytes) => ByteData.view(bytes.buffer)),
     );

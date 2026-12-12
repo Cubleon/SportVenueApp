@@ -51,14 +51,29 @@ class AppLogo extends StatelessWidget {
       return mark;
     }
 
-    return Column(
+    // The lockup from the brand page (11 December 2026): the mark, then the
+    // word in Geologica 800 to its right. The painted mark spans 208–816 of
+    // its 1024 grid, so the box is cropped to what is drawn; the word is
+    // sized so that its x-height is half the mark, and the gap is one
+    // «player», 0.28 of the mark.
+    final drawn = size * 608 / 1024;
+    return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        mark,
-        const SizedBox(height: 12),
+        SizedBox.square(
+          dimension: drawn,
+          child: OverflowBox(maxWidth: size, maxHeight: size, child: mark),
+        ),
+        SizedBox(width: drawn * 0.28),
         Text(
           context.l10n.appTitle,
-          style: context.text.headlineMedium?.copyWith(color: ink),
+          style: context.text.headlineMedium?.copyWith(
+            color: ink,
+            fontSize: drawn / 1.02,
+            fontWeight: FontWeight.w800,
+            height: 1,
+            letterSpacing: 0,
+          ),
         ),
       ],
     );
