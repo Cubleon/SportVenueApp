@@ -4265,6 +4265,12 @@ abstract class L {
   /// In ru, this message translates to:
   /// **'Брони, загрузка и выручка появятся здесь, когда сервер начнёт отдавать брони клуба.'**
   String get figuresBookingsLater;
+
+  /// No description provided for @demoClubLoginHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Это демо: подойдут любые логин и пароль. Откроется пример клуба с тремя площадками.'**
+  String get demoClubLoginHint;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

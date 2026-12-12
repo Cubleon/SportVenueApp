@@ -360,6 +360,7 @@ GoRouter buildRouter({
           }
           if (boot.loginAccountType == AccountType.club) {
             return ClubLoginScreen(
+              demo: controller.isDemo,
               onBack: () {
                 controller.cancelClubLogin();
                 context.go(Routes.signIn);
@@ -562,7 +563,7 @@ GoRouter buildRouter({
       appRoute(
         path: Routes.clubDashboard,
         builder: (context, state) => ClubDashboardScreen(
-          api: controller.apiClient!,
+          api: controller.clubApi!,
           accountClubName: controller.clubName,
           onLogout: () {
             controller.logout();

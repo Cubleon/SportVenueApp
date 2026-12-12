@@ -1183,5 +1183,6 @@
   "figureAllVenuesOpen": "у всех есть свободное время",
   "figureVenuesWithoutTime": "{count, plural, one{{count} без свободного времени} few{{count} без свободного времени} other{{count} без свободного времени}}",
   "@figureVenuesWithoutTime": {"placeholders": {"count": {"type": "int"}}},
-  "figuresBookingsLater": "Брони, загрузка и выручка появятся здесь, когда сервер начнёт отдавать брони клуба."
+  "figuresBookingsLater": "Брони, загрузка и выручка появятся здесь, когда сервер начнёт отдавать брони клуба.",
+  "demoClubLoginHint": "Это демо: подойдут любые логин и пароль. Откроется пример клуба с тремя площадками."
 }

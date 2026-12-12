@@ -2666,4 +2666,8 @@ class LRu extends L {
   @override
   String get figuresBookingsLater =>
       'Брони, загрузка и выручка появятся здесь, когда сервер начнёт отдавать брони клуба.';
+
+  @override
+  String get demoClubLoginHint =>
+      'Это демо: подойдут любые логин и пароль. Откроется пример клуба с тремя площадками.';
 }
