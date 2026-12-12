@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sport_venue_app/l10n/l10n.dart';
+import 'package:sport_venue_app/src/data/app_controller.dart';
 import 'package:sport_venue_app/src/screens/club_dashboard_screen.dart';
 import 'package:sport_venue_app/src/theme/app_theme.dart';
 import 'package:sport_venue_app/src/widgets/shared_widgets.dart';
@@ -79,6 +80,7 @@ void main() {
     tester,
   ) async {
     await _pump(tester, fixture);
+    await _scrollTo(tester, find.byKey(const ValueKey('create-managed-venue')));
     await _tap(tester, find.byKey(const ValueKey('create-managed-venue')));
     await _tap(tester, find.byKey(const ValueKey('save-managed-venue')));
     expect(find.text('Выберите хотя бы один вид спорта'), findsOneWidget);
@@ -145,6 +147,253 @@ void main() {
     expect(find.text('09:00–22:00'), findsOneWidget);
   });
 
+  testWidgets('free time is published for chosen weekdays over weeks', (
+    tester,
+  ) async {
+    await _pump(tester, fixture);
+    await _tap(tester, find.text('Расписание и свободное время'));
+    await _tap(tester, find.byKey(const ValueKey('publish-availability')));
+    // Every weekday chosen, the default day included.
+    for (var weekday = 1; weekday <= 5; weekday++) {
+      final chip = find.byKey(ValueKey('availability-weekday-$weekday'));
+      if (!tester.widget<SelectableChip>(chip).selected) {
+        await _tap(tester, chip);
+      }
+    }
+    for (var weekday = 6; weekday <= 7; weekday++) {
+      final chip = find.byKey(ValueKey('availability-weekday-$weekday'));
+      if (tester.widget<SelectableChip>(chip).selected) {
+        await _tap(tester, chip);
+      }
+    }
+    await _tap(tester, find.byKey(const ValueKey('availability-weeks')));
+    await _tap(tester, find.text('2 недели').last);
+    expect(find.text('Опубликовать 10 промежутков'), findsOneWidget);
+    // The third day is already published: it is skipped, the rest go up.
+    var posts = 0;
+    fixture.beforeSave = () async {
+      posts++;
+      fixture.saveStatus = posts == 3 ? 409 : 200;
+    };
+    await _tap(tester, find.byKey(const ValueKey('save-availability')));
+    final bodies = fixture.requests
+        .where((request) => request.method == 'POST')
+        .map((request) => jsonDecode(request.body) as Map<String, dynamic>)
+        .toList();
+    expect(bodies, hasLength(10));
+    final starts = [
+      for (final body in bodies) DateTime.parse(body['starts_at'] as String),
+    ];
+    for (final start in starts) {
+      expect(start.hour, 6); // 09:00 Moscow.
+      expect(start.add(const Duration(hours: 3)).weekday, lessThan(6));
+    }
+    expect(starts.toSet(), hasLength(10));
+    expect(
+      find.text(
+        'Опубликовано: 9 промежутков. 1 пропущен: это время уже было опубликовано.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('club is called bookable only once free time is published', (
+    tester,
+  ) async {
+    await _pump(tester, fixture);
+    final waiting = find.text(
+      'Площадки добавлены, но свободного времени нет: игроки пока не могут забронировать',
+    );
+    await _scrollTo(tester, waiting);
+    expect(waiting, findsOneWidget);
+    expect(find.text('Клуб на карте, игроки могут бронировать'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('figure-venues')),
+        matching: find.text('1 без свободного времени'),
+      ),
+      findsOneWidget,
+    );
+    await _scrollTo(
+      tester,
+      find.byKey(const ValueKey('venue-no-free-time-court-owned')),
+    );
+
+    // Tomorrow, 09:00–22:00 Moscow: 13 hours at 2 500 ₽.
+    final tomorrow = DateTime.now().toUtc().add(const Duration(days: 1));
+    final start = DateTime.utc(tomorrow.year, tomorrow.month, tomorrow.day, 6);
+    fixture.windows.add({
+      'id': 'window-open',
+      'starts_at': start.toIso8601String(),
+      'ends_at': start.add(const Duration(hours: 13)).toIso8601String(),
+    });
+    await _tap(tester, find.byTooltip('Обновить'));
+    expect(
+      find.byKey(const ValueKey('venue-no-free-time-court-owned')),
+      findsNothing,
+    );
+    await _scrollTo(
+      tester,
+      find.byKey(const ValueKey('club-visibility-note')),
+      up: true,
+    );
+    expect(
+      find.text('Клуб на карте, игроки могут бронировать'),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('figure-hours')),
+        matching: find.text('13'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('figure-potential')),
+        matching: find.text('32 500 ₽'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('on a wide screen venues go two to a row', (tester) async {
+    fixture.venues.add({
+      ...fixture.venues.first,
+      'id': 'court-two',
+      'name': 'Теннисный корт №2',
+    });
+    await _pump(tester, fixture);
+    tester.view.physicalSize = const Size(1280, 900);
+    await tester.pumpAndSettle();
+    final first = tester.getTopLeft(
+      find.byKey(const ValueKey('managed-venue-court-owned')),
+    );
+    final second = tester.getTopLeft(
+      find.byKey(const ValueKey('managed-venue-court-two')),
+    );
+    expect(second.dy, first.dy);
+    expect(second.dx, greaterThan(first.dx));
+  });
+
+  testWidgets('a venue is shown as players see it, without booking', (
+    tester,
+  ) async {
+    final tomorrow = DateTime.now().toUtc().add(const Duration(days: 1));
+    // 18:00–20:00 Moscow tomorrow.
+    final start = DateTime.utc(tomorrow.year, tomorrow.month, tomorrow.day, 15);
+    fixture.windows.add({
+      'id': 'window-evening',
+      'starts_at': start.toIso8601String(),
+      'ends_at': start.add(const Duration(hours: 2)).toIso8601String(),
+    });
+    final controller = AppController.demo();
+    addTearDown(controller.dispose);
+    await _pump(tester, fixture, controller: controller);
+    await _tap(tester, find.byKey(const ValueKey('preview-venue-court-owned')));
+    expect(find.byKey(const ValueKey('venue-preview-note')), findsOneWidget);
+    expect(find.text('Теннисный корт №1'), findsWidgets);
+    expect(find.text('Москва, ул. Лужники, 24'), findsWidgets);
+    // The strip opens on today; tomorrow holds the published evening.
+    final local = DateTime.now().add(const Duration(days: 1));
+    final key = DateTime(
+      local.year,
+      local.month,
+      local.day,
+    ).toIso8601String().substring(0, 10);
+    await _tap(tester, find.byKey(ValueKey('day-$key')));
+    expect(find.byKey(const ValueKey('venue-hour-18:00')), findsOneWidget);
+    expect(find.byKey(const ValueKey('venue-hour-19:00')), findsOneWidget);
+    expect(find.byKey(const ValueKey('venue-hour-20:00')), findsNothing);
+    await _tap(tester, find.byKey(const ValueKey('venue-book')));
+    expect(
+      find.text('Это предпросмотр: бронируют игроки в приложении'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a week of free time is copied to the next one', (tester) async {
+    final moscow = DateTime.now().toUtc().add(const Duration(hours: 3));
+    // Wednesday of next week, 09:00–13:00 Moscow.
+    final wednesday = DateTime.utc(
+      moscow.year,
+      moscow.month,
+      moscow.day - (moscow.weekday - 1) + 9,
+      6,
+    );
+    fixture.windows.add({
+      'id': 'window-wednesday',
+      'starts_at': wednesday.toIso8601String(),
+      'ends_at': wednesday.add(const Duration(hours: 4)).toIso8601String(),
+    });
+    await _pump(tester, fixture);
+    await _tap(tester, find.text('Расписание и свободное время'));
+    expect(
+      tester
+          .widget<PrimaryButton>(find.byKey(const ValueKey('copy-week')))
+          .onPressed,
+      isNull,
+    );
+    await _tap(tester, find.byKey(const ValueKey('week-next')));
+    expect(find.text('Свободно часов: 4'), findsOneWidget);
+    await _tap(tester, find.byKey(const ValueKey('copy-week')));
+    final body =
+        jsonDecode(
+              fixture.requests
+                  .lastWhere((request) => request.method == 'POST')
+                  .body,
+            )
+            as Map<String, dynamic>;
+    expect(
+      DateTime.parse(body['starts_at'] as String),
+      wednesday.add(const Duration(days: 7)),
+    );
+    expect(find.text('Опубликовано: 1 промежуток.'), findsOneWidget);
+    // The view moves on to the week just filled.
+    expect(find.text('Свободно часов: 4'), findsOneWidget);
+  });
+
+  testWidgets('first steps lead a new club to its first free time', (
+    tester,
+  ) async {
+    fixture.venues.clear();
+    await _pump(tester, fixture);
+    expect(find.byKey(const ValueKey('club-first-steps')), findsOneWidget);
+    expect(find.byKey(const ValueKey('first-step-venue')), findsOneWidget);
+    expect(find.byKey(const ValueKey('first-step-time')), findsNothing);
+
+    fixture.venues.add({
+      'id': 'court-owned',
+      'club_id': 'club-owned',
+      'name': 'Теннисный корт №1',
+      'sport_ids': ['tennis'],
+      'base_price_per_hour': 2500,
+      'capacity_min': 1,
+      'capacity_max': 4,
+      'description': '',
+    });
+    await _tap(tester, find.byTooltip('Обновить'));
+    expect(find.byKey(const ValueKey('first-step-venue')), findsNothing);
+    await _tap(tester, find.byKey(const ValueKey('first-step-time')));
+    expect(find.text('Расписание площадки'), findsOneWidget);
+    await _tap(tester, find.byType(BackButton).hitTestable());
+
+    fixture.windows.add({
+      'id': 'window-open',
+      'starts_at': '2099-01-01T06:00:00Z',
+      'ends_at': '2099-01-01T19:00:00Z',
+    });
+    await _tap(tester, find.byTooltip('Обновить'));
+    expect(find.byKey(const ValueKey('club-first-steps')), findsNothing);
+  });
+
+  test('free hours are the whole Moscow hours inside published windows', () {
+    final hours = freeHoursOf([
+      {'starts_at': '2030-03-04T06:00:00Z', 'ends_at': '2030-03-04T08:30:00Z'},
+    ], DateTime(2030, 3, 4));
+    expect(hours.map((slot) => slot.hour), [9, 10]);
+  });
+
   testWidgets('availability shorter than a booking cannot be published', (
     tester,
   ) async {
@@ -194,6 +443,9 @@ void main() {
       findsOneWidget,
     );
     fixture.deletionConflicts = false;
+    // Let the notice go: it sits over the lower half of the list.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
     await _tap(tester, find.byTooltip('Снять с публикации'));
     await _tap(tester, find.widgetWithText(TextButton, 'Снять с публикации'));
     expect(
@@ -213,12 +465,13 @@ void main() {
     expect(find.byKey(const ValueKey('club-logout')), findsOneWidget);
     fixture.loadFails = false;
     await _tap(tester, find.text('Повторить'));
+    await _scrollTo(tester, find.text('Спортклуб «Арена»'));
     expect(find.text('Спортклуб «Арена»'), findsOneWidget);
     // At the foot of the list, built once scrolled to.
     await tester.scrollUntilVisible(
       find.byKey(const ValueKey('club-logout')),
       300,
-      scrollable: find.byType(Scrollable).first,
+      scrollable: find.byType(Scrollable).hitTestable().first,
     );
     await _tap(tester, find.byKey(const ValueKey('club-logout')));
     // It asks first: nothing happens until the answer.
@@ -372,6 +625,7 @@ void main() {
       final deleteFinder = find.byKey(
         const ValueKey('delete-managed-club-club-owned'),
       );
+      await _scrollTo(tester, deleteFinder);
       final originalDeleteAction = tester
           .widget<IconButton>(deleteFinder)
           .onPressed!;
@@ -387,6 +641,10 @@ void main() {
         findsOneWidget,
       );
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await _scrollTo(
+        tester,
+        find.byKey(const ValueKey('create-managed-venue')),
+      );
       expect(
         tester
             .widget<PrimaryButton>(
@@ -403,6 +661,11 @@ void main() {
             )
             .onPressed,
         isNull,
+      );
+      await _scrollTo(
+        tester,
+        find.byKey(const ValueKey('select-managed-club-club-owned')),
+        up: true,
       );
       expect(
         tester
@@ -507,6 +770,7 @@ Future<void> _pump(
   ClubDashboardFixture fixture, {
   VoidCallback? onLogout,
   String? accountClubName,
+  AppController? controller,
 }) async {
   tester.view.physicalSize = const Size(430, 932);
   tester.view.devicePixelRatio = 1;
@@ -521,6 +785,7 @@ Future<void> _pump(
         api: fixture.client,
         onLogout: onLogout ?? () {},
         accountClubName: accountClubName,
+        controller: controller,
       ),
     ),
   );
@@ -528,6 +793,7 @@ Future<void> _pump(
 }
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isEmpty) await _scrollTo(tester, finder);
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   if (finder.hitTestable().evaluate().isEmpty) {
@@ -537,6 +803,15 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
   await tester.pumpAndSettle();
 }
+
+/// The cabinet is a lazy list: a card far down is not built until it is
+/// scrolled near.
+Future<void> _scrollTo(WidgetTester tester, Finder finder, {bool up = false}) =>
+    tester.scrollUntilVisible(
+      finder,
+      up ? -200 : 200,
+      scrollable: find.byType(Scrollable).hitTestable().first,
+    );
 
 Future<void> _enter(WidgetTester tester, String key, String value) async {
   final finder = find.byKey(ValueKey(key));

@@ -10,6 +10,9 @@ import 'theme/app_theme.dart';
 /// server, and lets anyone in. Nothing else turns it on.
 const bool kDemoBuild = bool.fromEnvironment('DEMO');
 
+/// How wide the club cabinet may grow on a computer screen.
+const double kClubCabinetMaxWidth = 1200;
+
 class SportVenueApp extends StatefulWidget {
   const SportVenueApp({super.key, this.controller});
 
@@ -35,8 +38,31 @@ class _SportVenueAppState extends State<SportVenueApp> {
     restoring: _restoring,
   );
 
+  /// Whether the current page is the club cabinet. The router reports a
+  /// new page in the middle of a build, so the width follows a frame later.
+  final _wide = ValueNotifier(false);
+
+  void _routeChanged() {
+    final configuration = _router.routerDelegate.currentConfiguration;
+    final wide =
+        configuration.isNotEmpty &&
+        configuration.uri.path == Routes.clubDashboard;
+    if (wide == _wide.value) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _wide.value = wide;
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _router.routerDelegate.addListener(_routeChanged);
+  }
+
   @override
   void dispose() {
+    _router.routerDelegate.removeListener(_routeChanged);
+    _wide.dispose();
     _router.dispose();
     if (widget.controller == null) {
       _controller.dispose();
@@ -67,10 +93,18 @@ class _SportVenueAppState extends State<SportVenueApp> {
         value: AppTheme.overlayStyle(context.colors),
         child: ColoredBox(
           color: context.colors.bg,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: child,
+          // The club cabinet is the exception: a club runs it from a desk as
+          // often as from a phone, and on a wide screen it lays out its
+          // figures and venues side by side.
+          child: ValueListenableBuilder<bool>(
+            valueListenable: _wide,
+            builder: (context, wide, _) => Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: wide ? kClubCabinetMaxWidth : 520,
+                ),
+                child: child,
+              ),
             ),
           ),
         ),
