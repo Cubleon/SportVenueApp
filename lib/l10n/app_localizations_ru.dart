@@ -1861,7 +1861,7 @@ class LRu extends L {
       'Чтобы появиться в поиске, добавьте первую площадку';
 
   @override
-  String get clubVisible => 'Клуб доступен игрокам на карте';
+  String get clubVisible => 'Клуб на карте, игроки могут бронировать';
 
   @override
   String get clubVenuesTitle => 'Спортивные площадки';
@@ -2086,7 +2086,7 @@ class LRu extends L {
 
   @override
   String get freeTimeBody =>
-      'Выберите дату и промежуток, доступный для бронирования';
+      'Выберите день и время, когда площадка свободна. Можно сразу повторить на другие дни недели.';
 
   @override
   String get windowStart => 'Начало';
@@ -2095,8 +2095,7 @@ class LRu extends L {
   String get windowEnd => 'Окончание';
 
   @override
-  String get freeTimeNote =>
-      'Московское время (UTC+3). Шаг 30 минут. Для нескольких дней добавьте отдельный промежуток на каждый день.';
+  String get freeTimeNote => 'Московское время (UTC+3). Шаг 30 минут.';
 
   @override
   String get publish => 'Опубликовать';
@@ -2541,4 +2540,185 @@ class LRu extends L {
   String minutesLeft(int minutes) {
     return '$minutes мин';
   }
+
+  @override
+  String get clubNeedsFreeTime =>
+      'Площадки добавлены, но свободного времени нет: игроки пока не могут забронировать';
+
+  @override
+  String get venueNoFreeTime => 'Свободное время не опубликовано';
+
+  @override
+  String get pickWeekdays => 'Выберите хотя бы один день недели';
+
+  @override
+  String get repeatOnWeekdays => 'По каким дням';
+
+  @override
+  String get repeatForWeeks => 'На сколько недель вперёд';
+
+  @override
+  String weeksCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count недель',
+      few: '$count недели',
+      one: '$count неделя',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String windowsToPublish(int count, String first, String last) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count промежутков',
+      few: '$count промежутка',
+      one: '$count промежуток',
+    );
+    return '$_temp0, с $first по $last.';
+  }
+
+  @override
+  String publishWindows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count промежутков',
+      few: '$count промежутка',
+      one: '$count промежуток',
+    );
+    return 'Опубликовать $_temp0';
+  }
+
+  @override
+  String publishedWindows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count промежутков',
+      few: '$count промежутка',
+      one: '$count промежуток',
+    );
+    return 'Опубликовано: $_temp0.';
+  }
+
+  @override
+  String skippedOverlapping(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count пропущено',
+      few: '$count пропущено',
+      one: '$count пропущен',
+    );
+    return '$_temp0: это время уже было опубликовано.';
+  }
+
+  @override
+  String publishedPartly(int published, int total) {
+    return 'Опубликовано $published из $total.';
+  }
+
+  @override
+  String startingFrom(String date) {
+    return 'Начиная с $date';
+  }
+
+  @override
+  String get figureFreeHours => 'Свободных часов';
+
+  @override
+  String get figureNextWeek => 'на ближайшие 7 дней';
+
+  @override
+  String get figurePotential => 'Можно заработать';
+
+  @override
+  String get figurePotentialNote => 'если раскупят всё время за 7 дней';
+
+  @override
+  String get figureNearest => 'Ближайшее окно';
+
+  @override
+  String get figureNothingPublished => 'ничего не опубликовано';
+
+  @override
+  String get figureVenues => 'Площадок';
+
+  @override
+  String get figureAllVenuesOpen => 'у всех есть свободное время';
+
+  @override
+  String figureVenuesWithoutTime(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count без свободного времени',
+      few: '$count без свободного времени',
+      one: '$count без свободного времени',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get figuresBookingsLater =>
+      'Брони, загрузка и выручка появятся здесь, когда сервер начнёт отдавать брони клуба.';
+
+  @override
+  String get demoClubLoginHint =>
+      'Это демо: подойдут любые логин и пароль. Откроется пример клуба с тремя площадками.';
+
+  @override
+  String get venuePreviewNote =>
+      'Так игроки видят эту площадку. Свободные часы — из вашего расписания.';
+
+  @override
+  String get venuePreviewNoBooking =>
+      'Это предпросмотр: бронируют игроки в приложении';
+
+  @override
+  String get venueAsPlayersSee => 'Как видят игроки';
+
+  @override
+  String get previousWeek => 'Прошлая неделя';
+
+  @override
+  String get nextWeek => 'Следующая неделя';
+
+  @override
+  String weekFreeHours(String hours) {
+    return 'Свободно часов: $hours';
+  }
+
+  @override
+  String get copyWeekToNext => 'Повторить эту неделю на следующей';
+
+  @override
+  String get weekAlreadyCopied =>
+      'На следующей неделе это время уже опубликовано.';
+
+  @override
+  String get allPublishedWindows => 'Все опубликованные промежутки';
+
+  @override
+  String get firstStepsTitle => 'Первые шаги';
+
+  @override
+  String get firstStepsBody =>
+      'Три шага — и игроки смогут бронировать ваш клуб.';
+
+  @override
+  String get firstStepClub => 'Клуб с адресом и точкой на карте';
+
+  @override
+  String get firstStepVenue => 'Хотя бы одна площадка с ценой';
+
+  @override
+  String get firstStepTime => 'Свободное время в расписании';
+
+  @override
+  String get firstStepAdd => 'Добавить';
 }

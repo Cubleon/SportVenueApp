@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../models/sport_venue_models.dart';
 import 'api_client.dart';
+import 'demo_club_api.dart';
 import 'session_store.dart';
 import 'mock_data.dart';
 import 'open_places.dart';
@@ -178,6 +179,12 @@ class AppController extends ChangeNotifier {
   DateTime get now => _now;
   bool get isConnected => _api != null;
   SportVenueApiClient? get apiClient => _api;
+
+  /// What the club cabinet talks to: the server, or in the demo build a
+  /// club kept in memory, so the cabinet can be shown to a club before the
+  /// server has it.
+  SportVenueApiClient? get clubApi => _api ?? _demoClubApi;
+  SportVenueApiClient? _demoClubApi;
   bool get isModeratorAccount => accountType == AccountType.moderator;
   List<Venue> get bookableVenues =>
       venues.where((venue) => !venue.isPublic).toList();
@@ -302,6 +309,15 @@ class AppController extends ChangeNotifier {
     required bool moderator,
   }) async {
     final api = _api;
+    if (api == null && isDemo && !moderator) {
+      // Any login and password open the demo club: there is nobody to ask.
+      _demoClubApi ??= buildDemoClubApi(now: _now);
+      accountType = AccountType.club;
+      clubName = demoClubName;
+      isSignedIn = true;
+      notifyListeners();
+      return;
+    }
     if (api == null) {
       throw StateError('Club login requires a server connection');
     }

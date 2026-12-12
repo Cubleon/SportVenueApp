@@ -10,11 +10,15 @@ class ClubLoginScreen extends StatefulWidget {
     required this.onLogin,
     required this.onBack,
     this.moderator = false,
+    this.demo = false,
   });
 
   final Future<String?> Function(String login, String password) onLogin;
   final VoidCallback onBack;
   final bool moderator;
+
+  /// The demo build, where any login and password open a sample club.
+  final bool demo;
 
   @override
   State<ClubLoginScreen> createState() => _ClubLoginScreenState();
@@ -93,7 +97,9 @@ class _ClubLoginScreenState extends State<ClubLoginScreen> {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    context.l10n.loginPasswordHint,
+                    widget.demo
+                        ? context.l10n.demoClubLoginHint
+                        : context.l10n.loginPasswordHint,
                     style: context.text.bodyMedium?.copyWith(
                       color: context.colors.muted,
                       height: 1.5,

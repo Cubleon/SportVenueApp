@@ -3027,7 +3027,7 @@ abstract class L {
   /// No description provided for @clubVisible.
   ///
   /// In ru, this message translates to:
-  /// **'Клуб доступен игрокам на карте'**
+  /// **'Клуб на карте, игроки могут бронировать'**
   String get clubVisible;
 
   /// No description provided for @clubVenuesTitle.
@@ -3381,7 +3381,7 @@ abstract class L {
   /// No description provided for @freeTimeBody.
   ///
   /// In ru, this message translates to:
-  /// **'Выберите дату и промежуток, доступный для бронирования'**
+  /// **'Выберите день и время, когда площадка свободна. Можно сразу повторить на другие дни недели.'**
   String get freeTimeBody;
 
   /// No description provided for @windowStart.
@@ -3399,7 +3399,7 @@ abstract class L {
   /// No description provided for @freeTimeNote.
   ///
   /// In ru, this message translates to:
-  /// **'Московское время (UTC+3). Шаг 30 минут. Для нескольких дней добавьте отдельный промежуток на каждый день.'**
+  /// **'Московское время (UTC+3). Шаг 30 минут.'**
   String get freeTimeNote;
 
   /// No description provided for @publish.
@@ -4133,6 +4133,234 @@ abstract class L {
   /// In ru, this message translates to:
   /// **'{minutes} мин'**
   String minutesLeft(int minutes);
+
+  /// No description provided for @clubNeedsFreeTime.
+  ///
+  /// In ru, this message translates to:
+  /// **'Площадки добавлены, но свободного времени нет: игроки пока не могут забронировать'**
+  String get clubNeedsFreeTime;
+
+  /// No description provided for @venueNoFreeTime.
+  ///
+  /// In ru, this message translates to:
+  /// **'Свободное время не опубликовано'**
+  String get venueNoFreeTime;
+
+  /// No description provided for @pickWeekdays.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите хотя бы один день недели'**
+  String get pickWeekdays;
+
+  /// No description provided for @repeatOnWeekdays.
+  ///
+  /// In ru, this message translates to:
+  /// **'По каким дням'**
+  String get repeatOnWeekdays;
+
+  /// No description provided for @repeatForWeeks.
+  ///
+  /// In ru, this message translates to:
+  /// **'На сколько недель вперёд'**
+  String get repeatForWeeks;
+
+  /// No description provided for @weeksCount.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{{count} неделя} few{{count} недели} other{{count} недель}}'**
+  String weeksCount(int count);
+
+  /// No description provided for @windowsToPublish.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{{count} промежуток} few{{count} промежутка} other{{count} промежутков}}, с {first} по {last}.'**
+  String windowsToPublish(int count, String first, String last);
+
+  /// No description provided for @publishWindows.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опубликовать {count, plural, one{{count} промежуток} few{{count} промежутка} other{{count} промежутков}}'**
+  String publishWindows(int count);
+
+  /// No description provided for @publishedWindows.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опубликовано: {count, plural, one{{count} промежуток} few{{count} промежутка} other{{count} промежутков}}.'**
+  String publishedWindows(int count);
+
+  /// No description provided for @skippedOverlapping.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{{count} пропущен} few{{count} пропущено} other{{count} пропущено}}: это время уже было опубликовано.'**
+  String skippedOverlapping(int count);
+
+  /// No description provided for @publishedPartly.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опубликовано {published} из {total}.'**
+  String publishedPartly(int published, int total);
+
+  /// No description provided for @startingFrom.
+  ///
+  /// In ru, this message translates to:
+  /// **'Начиная с {date}'**
+  String startingFrom(String date);
+
+  /// No description provided for @figureFreeHours.
+  ///
+  /// In ru, this message translates to:
+  /// **'Свободных часов'**
+  String get figureFreeHours;
+
+  /// No description provided for @figureNextWeek.
+  ///
+  /// In ru, this message translates to:
+  /// **'на ближайшие 7 дней'**
+  String get figureNextWeek;
+
+  /// No description provided for @figurePotential.
+  ///
+  /// In ru, this message translates to:
+  /// **'Можно заработать'**
+  String get figurePotential;
+
+  /// No description provided for @figurePotentialNote.
+  ///
+  /// In ru, this message translates to:
+  /// **'если раскупят всё время за 7 дней'**
+  String get figurePotentialNote;
+
+  /// No description provided for @figureNearest.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ближайшее окно'**
+  String get figureNearest;
+
+  /// No description provided for @figureNothingPublished.
+  ///
+  /// In ru, this message translates to:
+  /// **'ничего не опубликовано'**
+  String get figureNothingPublished;
+
+  /// No description provided for @figureVenues.
+  ///
+  /// In ru, this message translates to:
+  /// **'Площадок'**
+  String get figureVenues;
+
+  /// No description provided for @figureAllVenuesOpen.
+  ///
+  /// In ru, this message translates to:
+  /// **'у всех есть свободное время'**
+  String get figureAllVenuesOpen;
+
+  /// No description provided for @figureVenuesWithoutTime.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{{count} без свободного времени} few{{count} без свободного времени} other{{count} без свободного времени}}'**
+  String figureVenuesWithoutTime(int count);
+
+  /// No description provided for @figuresBookingsLater.
+  ///
+  /// In ru, this message translates to:
+  /// **'Брони, загрузка и выручка появятся здесь, когда сервер начнёт отдавать брони клуба.'**
+  String get figuresBookingsLater;
+
+  /// No description provided for @demoClubLoginHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Это демо: подойдут любые логин и пароль. Откроется пример клуба с тремя площадками.'**
+  String get demoClubLoginHint;
+
+  /// No description provided for @venuePreviewNote.
+  ///
+  /// In ru, this message translates to:
+  /// **'Так игроки видят эту площадку. Свободные часы — из вашего расписания.'**
+  String get venuePreviewNote;
+
+  /// No description provided for @venuePreviewNoBooking.
+  ///
+  /// In ru, this message translates to:
+  /// **'Это предпросмотр: бронируют игроки в приложении'**
+  String get venuePreviewNoBooking;
+
+  /// No description provided for @venueAsPlayersSee.
+  ///
+  /// In ru, this message translates to:
+  /// **'Как видят игроки'**
+  String get venueAsPlayersSee;
+
+  /// No description provided for @previousWeek.
+  ///
+  /// In ru, this message translates to:
+  /// **'Прошлая неделя'**
+  String get previousWeek;
+
+  /// No description provided for @nextWeek.
+  ///
+  /// In ru, this message translates to:
+  /// **'Следующая неделя'**
+  String get nextWeek;
+
+  /// No description provided for @weekFreeHours.
+  ///
+  /// In ru, this message translates to:
+  /// **'Свободно часов: {hours}'**
+  String weekFreeHours(String hours);
+
+  /// No description provided for @copyWeekToNext.
+  ///
+  /// In ru, this message translates to:
+  /// **'Повторить эту неделю на следующей'**
+  String get copyWeekToNext;
+
+  /// No description provided for @weekAlreadyCopied.
+  ///
+  /// In ru, this message translates to:
+  /// **'На следующей неделе это время уже опубликовано.'**
+  String get weekAlreadyCopied;
+
+  /// No description provided for @allPublishedWindows.
+  ///
+  /// In ru, this message translates to:
+  /// **'Все опубликованные промежутки'**
+  String get allPublishedWindows;
+
+  /// No description provided for @firstStepsTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Первые шаги'**
+  String get firstStepsTitle;
+
+  /// No description provided for @firstStepsBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Три шага — и игроки смогут бронировать ваш клуб.'**
+  String get firstStepsBody;
+
+  /// No description provided for @firstStepClub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Клуб с адресом и точкой на карте'**
+  String get firstStepClub;
+
+  /// No description provided for @firstStepVenue.
+  ///
+  /// In ru, this message translates to:
+  /// **'Хотя бы одна площадка с ценой'**
+  String get firstStepVenue;
+
+  /// No description provided for @firstStepTime.
+  ///
+  /// In ru, this message translates to:
+  /// **'Свободное время в расписании'**
+  String get firstStepTime;
+
+  /// No description provided for @firstStepAdd.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить'**
+  String get firstStepAdd;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {
