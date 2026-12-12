@@ -423,6 +423,68 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
     ),
   );
 
+  /// A new club's way to its first booking: the club, a venue, free time.
+  /// Gone once all three are done. The first step is the empty cabinet's own
+  /// card, so this starts once the club exists.
+  Widget? _firstSteps(
+    BuildContext context,
+    ApiJsonObject club,
+    List<ApiJsonObject> venues,
+  ) {
+    final windows = _windows;
+    if (venues.isNotEmpty && windows == null) return null;
+    final withoutTime = venues
+        .where((venue) => (windows?[venue['id']] ?? const []).isEmpty)
+        .toList();
+    final hasTime = venues.isNotEmpty && withoutTime.length < venues.length;
+    if (venues.isNotEmpty && hasTime) return null;
+    final l10n = context.l10n;
+    return AppCard(
+      key: const ValueKey('club-first-steps'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.firstStepsTitle, style: context.text.titleLarge),
+          const SizedBox(height: 4),
+          Text(
+            l10n.firstStepsBody,
+            style: context.text.bodyMedium?.copyWith(
+              color: context.colors.muted,
+            ),
+          ),
+          const SizedBox(height: 16),
+          _StepRow(number: 1, label: l10n.firstStepClub, done: true),
+          _StepRow(
+            number: 2,
+            label: l10n.firstStepVenue,
+            done: venues.isNotEmpty,
+            action: venues.isEmpty
+                ? TextButton(
+                    key: const ValueKey('first-step-venue'),
+                    onPressed: _managing ? null : () => _editVenue(club),
+                    child: Text(l10n.firstStepAdd),
+                  )
+                : null,
+          ),
+          _StepRow(
+            number: 3,
+            label: l10n.firstStepTime,
+            done: hasTime,
+            action: venues.isNotEmpty
+                ? TextButton(
+                    key: const ValueKey('first-step-time'),
+                    onPressed: _managing
+                        ? null
+                        : () => _openSchedule(withoutTime.first),
+                    child: Text(l10n.publish),
+                  )
+                : null,
+          ),
+        ],
+      ),
+    );
+  }
+
   /// What players can do with the club right now, under its address.
   Widget? _visibilityNote(BuildContext context, List<ApiJsonObject> venues) {
     final counts = _windowCounts;
@@ -498,6 +560,11 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
+                if (club == null ? null : _firstSteps(context, club, venues)
+                    case final steps?) ...[
+                  steps,
+                  const SizedBox(height: 24),
+                ],
                 if (club != null && venues.isNotEmpty && _windows != null) ...[
                   _ClubFigures(venues: venues, windows: _windows!, wide: wide),
                   const SizedBox(height: 24),
@@ -2376,6 +2443,63 @@ class _WeekTimeline extends StatelessWidget {
             onPressed: onCopy,
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _StepRow extends StatelessWidget {
+  const _StepRow({
+    required this.number,
+    required this.label,
+    required this.done,
+    this.action,
+  });
+
+  final int number;
+  final String label;
+  final bool done;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Semantics(
+      container: true,
+      checked: done,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: done ? colors.accent : Colors.transparent,
+                border: Border.all(
+                  color: done ? colors.accent : colors.muted,
+                  width: 1.5,
+                ),
+              ),
+              child: done
+                  ? Icon(Icons.check_rounded, size: 18, color: colors.onAccent)
+                  : Text('$number', style: context.text.labelMedium),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                label,
+                style: context.text.bodyMedium?.copyWith(
+                  color: done ? colors.muted : null,
+                  decoration: done ? TextDecoration.lineThrough : null,
+                ),
+              ),
+            ),
+            ?action,
+          ],
+        ),
       ),
     );
   }

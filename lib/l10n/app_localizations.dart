@@ -4325,6 +4325,42 @@ abstract class L {
   /// In ru, this message translates to:
   /// **'Все опубликованные промежутки'**
   String get allPublishedWindows;
+
+  /// No description provided for @firstStepsTitle.
+  ///
+  /// In ru, this message translates to:
+  /// **'Первые шаги'**
+  String get firstStepsTitle;
+
+  /// No description provided for @firstStepsBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Три шага — и игроки смогут бронировать ваш клуб.'**
+  String get firstStepsBody;
+
+  /// No description provided for @firstStepClub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Клуб с адресом и точкой на карте'**
+  String get firstStepClub;
+
+  /// No description provided for @firstStepVenue.
+  ///
+  /// In ru, this message translates to:
+  /// **'Хотя бы одна площадка с ценой'**
+  String get firstStepVenue;
+
+  /// No description provided for @firstStepTime.
+  ///
+  /// In ru, this message translates to:
+  /// **'Свободное время в расписании'**
+  String get firstStepTime;
+
+  /// No description provided for @firstStepAdd.
+  ///
+  /// In ru, this message translates to:
+  /// **'Добавить'**
+  String get firstStepAdd;
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

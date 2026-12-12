@@ -1194,5 +1194,11 @@
   "@weekFreeHours": {"placeholders": {"hours": {"type": "String"}}},
   "copyWeekToNext": "Повторить эту неделю на следующей",
   "weekAlreadyCopied": "На следующей неделе это время уже опубликовано.",
-  "allPublishedWindows": "Все опубликованные промежутки"
+  "allPublishedWindows": "Все опубликованные промежутки",
+  "firstStepsTitle": "Первые шаги",
+  "firstStepsBody": "Три шага — и игроки смогут бронировать ваш клуб.",
+  "firstStepClub": "Клуб с адресом и точкой на карте",
+  "firstStepVenue": "Хотя бы одна площадка с ценой",
+  "firstStepTime": "Свободное время в расписании",
+  "firstStepAdd": "Добавить"
 }

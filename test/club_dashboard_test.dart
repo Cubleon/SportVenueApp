@@ -201,12 +201,11 @@ void main() {
     tester,
   ) async {
     await _pump(tester, fixture);
-    expect(
-      find.text(
-        'Площадки добавлены, но свободного времени нет: игроки пока не могут забронировать',
-      ),
-      findsOneWidget,
+    final waiting = find.text(
+      'Площадки добавлены, но свободного времени нет: игроки пока не могут забронировать',
     );
+    await _scrollTo(tester, waiting);
+    expect(waiting, findsOneWidget);
     expect(find.text('Клуб на карте, игроки могут бронировать'), findsNothing);
     expect(
       find.descendant(
@@ -354,6 +353,40 @@ void main() {
     expect(find.text('Свободно часов: 4'), findsOneWidget);
   });
 
+  testWidgets('first steps lead a new club to its first free time', (
+    tester,
+  ) async {
+    fixture.venues.clear();
+    await _pump(tester, fixture);
+    expect(find.byKey(const ValueKey('club-first-steps')), findsOneWidget);
+    expect(find.byKey(const ValueKey('first-step-venue')), findsOneWidget);
+    expect(find.byKey(const ValueKey('first-step-time')), findsNothing);
+
+    fixture.venues.add({
+      'id': 'court-owned',
+      'club_id': 'club-owned',
+      'name': 'Теннисный корт №1',
+      'sport_ids': ['tennis'],
+      'base_price_per_hour': 2500,
+      'capacity_min': 1,
+      'capacity_max': 4,
+      'description': '',
+    });
+    await _tap(tester, find.byTooltip('Обновить'));
+    expect(find.byKey(const ValueKey('first-step-venue')), findsNothing);
+    await _tap(tester, find.byKey(const ValueKey('first-step-time')));
+    expect(find.text('Расписание площадки'), findsOneWidget);
+    await _tap(tester, find.byType(BackButton).hitTestable());
+
+    fixture.windows.add({
+      'id': 'window-open',
+      'starts_at': '2099-01-01T06:00:00Z',
+      'ends_at': '2099-01-01T19:00:00Z',
+    });
+    await _tap(tester, find.byTooltip('Обновить'));
+    expect(find.byKey(const ValueKey('club-first-steps')), findsNothing);
+  });
+
   test('free hours are the whole Moscow hours inside published windows', () {
     final hours = freeHoursOf([
       {'starts_at': '2030-03-04T06:00:00Z', 'ends_at': '2030-03-04T08:30:00Z'},
@@ -432,6 +465,7 @@ void main() {
     expect(find.byKey(const ValueKey('club-logout')), findsOneWidget);
     fixture.loadFails = false;
     await _tap(tester, find.text('Повторить'));
+    await _scrollTo(tester, find.text('Спортклуб «Арена»'));
     expect(find.text('Спортклуб «Арена»'), findsOneWidget);
     // At the foot of the list, built once scrolled to.
     await tester.scrollUntilVisible(
@@ -591,6 +625,7 @@ void main() {
       final deleteFinder = find.byKey(
         const ValueKey('delete-managed-club-club-owned'),
       );
+      await _scrollTo(tester, deleteFinder);
       final originalDeleteAction = tester
           .widget<IconButton>(deleteFinder)
           .onPressed!;

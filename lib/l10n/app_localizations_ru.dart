@@ -2702,4 +2702,23 @@ class LRu extends L {
 
   @override
   String get allPublishedWindows => 'Все опубликованные промежутки';
+
+  @override
+  String get firstStepsTitle => 'Первые шаги';
+
+  @override
+  String get firstStepsBody =>
+      'Три шага — и игроки смогут бронировать ваш клуб.';
+
+  @override
+  String get firstStepClub => 'Клуб с адресом и точкой на карте';
+
+  @override
+  String get firstStepVenue => 'Хотя бы одна площадка с ценой';
+
+  @override
+  String get firstStepTime => 'Свободное время в расписании';
+
+  @override
+  String get firstStepAdd => 'Добавить';
 }
