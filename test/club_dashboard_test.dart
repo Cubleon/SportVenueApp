@@ -79,6 +79,7 @@ void main() {
     tester,
   ) async {
     await _pump(tester, fixture);
+    await _scrollTo(tester, find.byKey(const ValueKey('create-managed-venue')));
     await _tap(tester, find.byKey(const ValueKey('create-managed-venue')));
     await _tap(tester, find.byKey(const ValueKey('save-managed-venue')));
     expect(find.text('Выберите хотя бы один вид спорта'), findsOneWidget);
@@ -143,6 +144,88 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('09:00–22:00'), findsOneWidget);
+  });
+
+  testWidgets('free time is published for chosen weekdays over weeks', (
+    tester,
+  ) async {
+    await _pump(tester, fixture);
+    await _tap(tester, find.text('Расписание и свободное время'));
+    await _tap(tester, find.byKey(const ValueKey('publish-availability')));
+    // Every weekday chosen, the default day included.
+    for (var weekday = 1; weekday <= 5; weekday++) {
+      final chip = find.byKey(ValueKey('availability-weekday-$weekday'));
+      if (!tester.widget<SelectableChip>(chip).selected) {
+        await _tap(tester, chip);
+      }
+    }
+    for (var weekday = 6; weekday <= 7; weekday++) {
+      final chip = find.byKey(ValueKey('availability-weekday-$weekday'));
+      if (tester.widget<SelectableChip>(chip).selected) {
+        await _tap(tester, chip);
+      }
+    }
+    await _tap(tester, find.byKey(const ValueKey('availability-weeks')));
+    await _tap(tester, find.text('2 недели').last);
+    expect(find.text('Опубликовать 10 промежутков'), findsOneWidget);
+    // The third day is already published: it is skipped, the rest go up.
+    var posts = 0;
+    fixture.beforeSave = () async {
+      posts++;
+      fixture.saveStatus = posts == 3 ? 409 : 200;
+    };
+    await _tap(tester, find.byKey(const ValueKey('save-availability')));
+    final bodies = fixture.requests
+        .where((request) => request.method == 'POST')
+        .map((request) => jsonDecode(request.body) as Map<String, dynamic>)
+        .toList();
+    expect(bodies, hasLength(10));
+    final starts = [
+      for (final body in bodies) DateTime.parse(body['starts_at'] as String),
+    ];
+    for (final start in starts) {
+      expect(start.hour, 6); // 09:00 Moscow.
+      expect(start.add(const Duration(hours: 3)).weekday, lessThan(6));
+    }
+    expect(starts.toSet(), hasLength(10));
+    expect(
+      find.text(
+        'Опубликовано: 9 промежутков. 1 пропущен: это время уже было опубликовано.',
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('club is called bookable only once free time is published', (
+    tester,
+  ) async {
+    await _pump(tester, fixture);
+    expect(
+      find.text(
+        'Площадки добавлены, но свободного времени нет: игроки пока не могут забронировать',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('venue-no-free-time-court-owned')),
+      findsOneWidget,
+    );
+    expect(find.text('Клуб на карте, игроки могут бронировать'), findsNothing);
+
+    fixture.windows.add({
+      'id': 'window-open',
+      'starts_at': '2099-01-01T06:00:00Z',
+      'ends_at': '2099-01-01T19:00:00Z',
+    });
+    await _tap(tester, find.byTooltip('Обновить'));
+    expect(
+      find.text('Клуб на карте, игроки могут бронировать'),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('venue-no-free-time-court-owned')),
+      findsNothing,
+    );
   });
 
   testWidgets('availability shorter than a booking cannot be published', (
@@ -387,6 +470,10 @@ void main() {
         findsOneWidget,
       );
       expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      await _scrollTo(
+        tester,
+        find.byKey(const ValueKey('create-managed-venue')),
+      );
       expect(
         tester
             .widget<PrimaryButton>(
@@ -403,6 +490,11 @@ void main() {
             )
             .onPressed,
         isNull,
+      );
+      await _scrollTo(
+        tester,
+        find.byKey(const ValueKey('select-managed-club-club-owned')),
+        up: true,
       );
       expect(
         tester
@@ -537,6 +629,15 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
   await tester.pumpAndSettle();
 }
+
+/// The cabinet is a lazy list: a card far down is not built until it is
+/// scrolled near.
+Future<void> _scrollTo(WidgetTester tester, Finder finder, {bool up = false}) =>
+    tester.scrollUntilVisible(
+      finder,
+      up ? -200 : 200,
+      scrollable: find.byType(Scrollable).first,
+    );
 
 Future<void> _enter(WidgetTester tester, String key, String value) async {
   final finder = find.byKey(ValueKey(key));

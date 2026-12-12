@@ -3027,7 +3027,7 @@ abstract class L {
   /// No description provided for @clubVisible.
   ///
   /// In ru, this message translates to:
-  /// **'Клуб доступен игрокам на карте'**
+  /// **'Клуб на карте, игроки могут бронировать'**
   String get clubVisible;
 
   /// No description provided for @clubVenuesTitle.
@@ -3381,7 +3381,7 @@ abstract class L {
   /// No description provided for @freeTimeBody.
   ///
   /// In ru, this message translates to:
-  /// **'Выберите дату и промежуток, доступный для бронирования'**
+  /// **'Выберите день и время, когда площадка свободна. Можно сразу повторить на другие дни недели.'**
   String get freeTimeBody;
 
   /// No description provided for @windowStart.
@@ -3399,7 +3399,7 @@ abstract class L {
   /// No description provided for @freeTimeNote.
   ///
   /// In ru, this message translates to:
-  /// **'Московское время (UTC+3). Шаг 30 минут. Для нескольких дней добавьте отдельный промежуток на каждый день.'**
+  /// **'Московское время (UTC+3). Шаг 30 минут.'**
   String get freeTimeNote;
 
   /// No description provided for @publish.
@@ -4133,6 +4133,78 @@ abstract class L {
   /// In ru, this message translates to:
   /// **'{minutes} мин'**
   String minutesLeft(int minutes);
+
+  /// No description provided for @clubNeedsFreeTime.
+  ///
+  /// In ru, this message translates to:
+  /// **'Площадки добавлены, но свободного времени нет: игроки пока не могут забронировать'**
+  String get clubNeedsFreeTime;
+
+  /// No description provided for @venueNoFreeTime.
+  ///
+  /// In ru, this message translates to:
+  /// **'Свободное время не опубликовано'**
+  String get venueNoFreeTime;
+
+  /// No description provided for @pickWeekdays.
+  ///
+  /// In ru, this message translates to:
+  /// **'Выберите хотя бы один день недели'**
+  String get pickWeekdays;
+
+  /// No description provided for @repeatOnWeekdays.
+  ///
+  /// In ru, this message translates to:
+  /// **'По каким дням'**
+  String get repeatOnWeekdays;
+
+  /// No description provided for @repeatForWeeks.
+  ///
+  /// In ru, this message translates to:
+  /// **'На сколько недель вперёд'**
+  String get repeatForWeeks;
+
+  /// No description provided for @weeksCount.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{{count} неделя} few{{count} недели} other{{count} недель}}'**
+  String weeksCount(int count);
+
+  /// No description provided for @windowsToPublish.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{{count} промежуток} few{{count} промежутка} other{{count} промежутков}}, с {first} по {last}.'**
+  String windowsToPublish(int count, String first, String last);
+
+  /// No description provided for @publishWindows.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опубликовать {count, plural, one{{count} промежуток} few{{count} промежутка} other{{count} промежутков}}'**
+  String publishWindows(int count);
+
+  /// No description provided for @publishedWindows.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опубликовано: {count, plural, one{{count} промежуток} few{{count} промежутка} other{{count} промежутков}}.'**
+  String publishedWindows(int count);
+
+  /// No description provided for @skippedOverlapping.
+  ///
+  /// In ru, this message translates to:
+  /// **'{count, plural, one{{count} пропущен} few{{count} пропущено} other{{count} пропущено}}: это время уже было опубликовано.'**
+  String skippedOverlapping(int count);
+
+  /// No description provided for @publishedPartly.
+  ///
+  /// In ru, this message translates to:
+  /// **'Опубликовано {published} из {total}.'**
+  String publishedPartly(int published, int total);
+
+  /// No description provided for @startingFrom.
+  ///
+  /// In ru, this message translates to:
+  /// **'Начиная с {date}'**
+  String startingFrom(String date);
 }
 
 class _LDelegate extends LocalizationsDelegate<L> {

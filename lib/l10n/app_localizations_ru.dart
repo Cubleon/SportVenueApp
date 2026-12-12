@@ -1861,7 +1861,7 @@ class LRu extends L {
       'Чтобы появиться в поиске, добавьте первую площадку';
 
   @override
-  String get clubVisible => 'Клуб доступен игрокам на карте';
+  String get clubVisible => 'Клуб на карте, игроки могут бронировать';
 
   @override
   String get clubVenuesTitle => 'Спортивные площадки';
@@ -2086,7 +2086,7 @@ class LRu extends L {
 
   @override
   String get freeTimeBody =>
-      'Выберите дату и промежуток, доступный для бронирования';
+      'Выберите день и время, когда площадка свободна. Можно сразу повторить на другие дни недели.';
 
   @override
   String get windowStart => 'Начало';
@@ -2095,8 +2095,7 @@ class LRu extends L {
   String get windowEnd => 'Окончание';
 
   @override
-  String get freeTimeNote =>
-      'Московское время (UTC+3). Шаг 30 минут. Для нескольких дней добавьте отдельный промежуток на каждый день.';
+  String get freeTimeNote => 'Московское время (UTC+3). Шаг 30 минут.';
 
   @override
   String get publish => 'Опубликовать';
@@ -2540,5 +2539,91 @@ class LRu extends L {
   @override
   String minutesLeft(int minutes) {
     return '$minutes мин';
+  }
+
+  @override
+  String get clubNeedsFreeTime =>
+      'Площадки добавлены, но свободного времени нет: игроки пока не могут забронировать';
+
+  @override
+  String get venueNoFreeTime => 'Свободное время не опубликовано';
+
+  @override
+  String get pickWeekdays => 'Выберите хотя бы один день недели';
+
+  @override
+  String get repeatOnWeekdays => 'По каким дням';
+
+  @override
+  String get repeatForWeeks => 'На сколько недель вперёд';
+
+  @override
+  String weeksCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count недель',
+      few: '$count недели',
+      one: '$count неделя',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String windowsToPublish(int count, String first, String last) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count промежутков',
+      few: '$count промежутка',
+      one: '$count промежуток',
+    );
+    return '$_temp0, с $first по $last.';
+  }
+
+  @override
+  String publishWindows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count промежутков',
+      few: '$count промежутка',
+      one: '$count промежуток',
+    );
+    return 'Опубликовать $_temp0';
+  }
+
+  @override
+  String publishedWindows(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count промежутков',
+      few: '$count промежутка',
+      one: '$count промежуток',
+    );
+    return 'Опубликовано: $_temp0.';
+  }
+
+  @override
+  String skippedOverlapping(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count пропущено',
+      few: '$count пропущено',
+      one: '$count пропущен',
+    );
+    return '$_temp0: это время уже было опубликовано.';
+  }
+
+  @override
+  String publishedPartly(int published, int total) {
+    return 'Опубликовано $published из $total.';
+  }
+
+  @override
+  String startingFrom(String date) {
+    return 'Начиная с $date';
   }
 }

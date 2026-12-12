@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:maplibre/maplibre.dart' as maplibre;
 
@@ -36,6 +38,11 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
   bool _confirmingDelete = false;
   String? _deletingTarget;
 
+  /// How many free-time windows each venue has published, by venue id. Null
+  /// until loaded, or when loading them failed: the cabinet then says
+  /// nothing about visibility rather than guess.
+  Map<String, int>? _windowCounts;
+
   bool get _managing => _confirmingDelete || _deletingTarget != null;
 
   @override
@@ -68,6 +75,7 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
         }
         _loading = false;
       });
+      unawaited(_loadWindowCounts());
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -84,6 +92,44 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
         }
       });
     }
+  }
+
+  /// «Клуб доступен игрокам» used to appear with the first venue, before a
+  /// single hour was open to book. Whether anything is published is only
+  /// known per venue, so it is asked per venue.
+  Future<void> _loadWindowCounts() async {
+    final venues = List.of(_venues);
+    try {
+      final lists = await Future.wait([
+        for (final venue in venues)
+          widget.api.listManagedAvailability(venue['id'] as String),
+      ]);
+      if (!mounted) return;
+      final now = DateTime.now().toUtc();
+      setState(() {
+        _windowCounts = {
+          for (var i = 0; i < venues.length; i++)
+            venues[i]['id'] as String: lists[i]
+                .where(
+                  (window) => DateTime.parse(
+                    window['ends_at'] as String,
+                  ).toUtc().isAfter(now),
+                )
+                .length,
+        };
+      });
+    } catch (_) {
+      if (mounted) setState(() => _windowCounts = null);
+    }
+  }
+
+  Future<void> _openSchedule(ApiJsonObject venue) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => _AvailabilityScreen(api: widget.api, venue: venue),
+      ),
+    );
+    if (mounted) await _loadWindowCounts();
   }
 
   Future<void> _editClub([ApiJsonObject? club]) async {
@@ -242,6 +288,33 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
             Expanded(child: _body(context, club, venues, logout)),
           ],
         ),
+      ),
+    );
+  }
+
+  /// What players can do with the club right now, under its address.
+  Widget? _visibilityNote(BuildContext context, List<ApiJsonObject> venues) {
+    final counts = _windowCounts;
+    final String text;
+    final bool ready;
+    if (venues.isEmpty) {
+      text = context.l10n.clubNeedsVenue;
+      ready = false;
+    } else if (counts == null ||
+        venues.any((venue) => !counts.containsKey(venue['id']))) {
+      return null;
+    } else if (venues.any((venue) => (counts[venue['id']] ?? 0) > 0)) {
+      text = context.l10n.clubVisible;
+      ready = true;
+    } else {
+      text = context.l10n.clubNeedsFreeTime;
+      ready = false;
+    }
+    return Text(
+      text,
+      key: const ValueKey('club-visibility-note'),
+      style: context.text.bodySmall?.copyWith(
+        color: ready ? context.colors.accent : context.colors.warning,
       ),
     );
   }
@@ -418,15 +491,11 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
                                 ),
                               ),
                             ),
-                          const SizedBox(height: 12),
-                          Text(
-                            venues.isEmpty
-                                ? context.l10n.clubNeedsVenue
-                                : context.l10n.clubVisible,
-                            style: context.text.bodySmall?.copyWith(
-                              color: context.colors.accent,
-                            ),
-                          ),
+                          if (_visibilityNote(context, venues)
+                              case final note?) ...[
+                            const SizedBox(height: 12),
+                            note,
+                          ],
                         ],
                       ),
                     ),
@@ -497,6 +566,18 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
                                   context.text.bodyMedium,
                                 ),
                               ),
+                              if (_windowCounts?[venue['id']] == 0) ...[
+                                const SizedBox(height: 8),
+                                Text(
+                                  context.l10n.venueNoFreeTime,
+                                  key: ValueKey(
+                                    'venue-no-free-time-${venue['id']}',
+                                  ),
+                                  style: context.text.bodySmall?.copyWith(
+                                    color: context.colors.warning,
+                                  ),
+                                ),
+                              ],
                               const SizedBox(height: 18),
                               PrimaryButton(
                                 label: context.l10n.venueSchedule,
@@ -504,14 +585,7 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
                                 tone: ButtonTone.neutral,
                                 onPressed: _managing
                                     ? null
-                                    : () => Navigator.of(context).push(
-                                        MaterialPageRoute<void>(
-                                          builder: (_) => _AvailabilityScreen(
-                                            api: widget.api,
-                                            venue: venue,
-                                          ),
-                                        ),
-                                      ),
+                                    : () => _openSchedule(venue),
                               ),
                             ],
                           ),
@@ -1070,11 +1144,17 @@ class _AvailabilityScreenState extends State<_AvailabilityScreen> {
   }
 
   Future<void> _publish() async {
-    final published = await _showEditor<bool>(
+    final summary = await _showEditor<String>(
       context,
       _AvailabilityEditor(api: widget.api, venueId: _venueId),
     );
-    if (mounted && published == true) await _load();
+    if (!mounted || summary == null) return;
+    if (summary.isNotEmpty) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(summary)));
+    }
+    await _load();
   }
 
   Future<void> _delete(ApiJsonObject window) async {
@@ -1246,47 +1326,107 @@ class _AvailabilityEditorState extends State<_AvailabilityEditor> {
   late DateTime _date = _moscowNow().add(const Duration(days: 1));
   int _startMinutes = 9 * 60;
   int _endMinutes = 22 * 60;
+
+  /// Weekdays to publish, 1 (Monday) to 7, within [_weeks] weeks from
+  /// [_date]. By default only the chosen day's own weekday and one week:
+  /// exactly that one day, as before.
+  late final Set<int> _weekdays = {_date.weekday};
+  int _weeks = 1;
   bool _saving = false;
   String? _error;
 
+  /// Every day the form will publish, in order.
+  List<DateTime> get _days => [
+    for (var i = 0; i < _weeks * 7; i++)
+      if (_weekdays.contains(_dayAfter(i).weekday)) _dayAfter(i),
+  ];
+
+  /// By the calendar, not by 24-hour steps: a device on a clock that
+  /// changes for summer would otherwise slip a day back.
+  DateTime _dayAfter(int days) =>
+      DateTime(_date.year, _date.month, _date.day + days);
+
+  /// Moscow has a fixed UTC+3 offset. Never use the device's timezone here.
+  (DateTime, DateTime) _window(DateTime day) {
+    final midnight = DateTime.utc(day.year, day.month, day.day);
+    return (
+      midnight.add(Duration(minutes: _startMinutes - 180)),
+      midnight.add(Duration(minutes: _endMinutes - 180)),
+    );
+  }
+
   Future<void> _save() async {
     if (_saving) return;
+    final l10n = context.l10n;
     if (_endMinutes <= _startMinutes) {
-      setState(() => _error = context.l10n.endBeforeStart);
+      setState(() => _error = l10n.endBeforeStart);
       return;
     }
     if (_endMinutes - _startMinutes < 60) {
-      setState(() => _error = context.l10n.windowTooShort);
+      setState(() => _error = l10n.windowTooShort);
       return;
     }
-    // Moscow has a fixed UTC+3 offset. Never use the device's timezone here.
-    final midnight = DateTime.utc(_date.year, _date.month, _date.day);
-    final startsAt = midnight.add(Duration(minutes: _startMinutes - 180));
-    final endsAt = midnight.add(Duration(minutes: _endMinutes - 180));
-    if (!startsAt.isAfter(DateTime.now().toUtc())) {
-      setState(() => _error = context.l10n.pickFutureTime);
+    if (_weekdays.isEmpty) {
+      setState(() => _error = l10n.pickWeekdays);
+      return;
+    }
+    final now = DateTime.now().toUtc();
+    final windows = [
+      for (final day in _days) _window(day),
+    ].where((window) => window.$1.isAfter(now)).toList();
+    if (windows.isEmpty) {
+      setState(() => _error = l10n.pickFutureTime);
       return;
     }
     setState(() {
       _saving = true;
       _error = null;
     });
-    try {
-      await widget.api.publishManagedAvailability(
-        widget.venueId,
-        startsAt: startsAt,
-        endsAt: endsAt,
-      );
-      if (mounted) Navigator.pop(context, true);
-    } catch (error) {
-      if (!mounted) return;
+    var published = 0;
+    var overlapping = 0;
+    for (final (startsAt, endsAt) in windows) {
+      try {
+        await widget.api.publishManagedAvailability(
+          widget.venueId,
+          startsAt: startsAt,
+          endsAt: endsAt,
+        );
+        published++;
+      } catch (error) {
+        if (!mounted) return;
+        if (error is ApiException && error.statusCode == 409) {
+          // One day already taken should not cost the rest of the week. A
+          // retry after a failure lands here too, for the days that went
+          // through the first time.
+          overlapping++;
+          continue;
+        }
+        setState(() {
+          _saving = false;
+          final reason = _apiError(l10n, error, l10n.publishFailed);
+          _error = published == 0
+              ? reason
+              : '${l10n.publishedPartly(published, windows.length)} $reason';
+        });
+        return;
+      }
+    }
+    if (!mounted) return;
+    if (published == 0) {
       setState(() {
         _saving = false;
-        _error = error is ApiException && error.statusCode == 409
-            ? context.l10n.windowOverlaps
-            : _apiError(context.l10n, error, context.l10n.publishFailed);
+        _error = l10n.windowOverlaps;
       });
+      return;
     }
+    Navigator.pop(
+      context,
+      windows.length == 1
+          ? ''
+          : overlapping == 0
+          ? l10n.publishedWindows(published)
+          : '${l10n.publishedWindows(published)} ${l10n.skippedOverlapping(overlapping)}',
+    );
   }
 
   Future<void> _pickDate() async {
@@ -1297,74 +1437,144 @@ class _AvailabilityEditorState extends State<_AvailabilityEditor> {
       firstDate: DateTime(now.year, now.month, now.day),
       lastDate: DateTime(now.year + 2, now.month, now.day),
     );
-    if (mounted && date != null) setState(() => _date = date);
+    if (!mounted || date == null) return;
+    setState(() {
+      // The weekday followed the date while it was the only one chosen.
+      if (_weekdays.length == 1 && _weekdays.contains(_date.weekday)) {
+        _weekdays
+          ..clear()
+          ..add(date.weekday);
+      }
+      _date = date;
+    });
   }
 
   @override
-  Widget build(BuildContext context) => _EditorFrame(
-    title: context.l10n.freeTimeTitle,
-    saving: _saving,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          context.l10n.freeTimeBody,
-          style: context.text.bodyMedium?.copyWith(color: context.colors.muted),
-        ),
-        const SizedBox(height: 20),
-        // The app's neutral button, not Material's thin outline.
-        PrimaryButton(
-          key: const ValueKey('availability-date'),
-          label: _dateLabel(_date),
-          icon: Icons.calendar_month_outlined,
-          tone: ButtonTone.neutral,
-          onPressed: _saving ? null : _pickDate,
-        ),
-        const SizedBox(height: 20),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: _TimeDropdown(
-                key: const ValueKey('availability-start'),
-                label: context.l10n.windowStart,
-                value: _startMinutes,
-                allowMidnightEnd: false,
-                onChanged: _saving
-                    ? null
-                    : (value) => setState(() => _startMinutes = value),
-              ),
+  Widget build(BuildContext context) {
+    final days = _days;
+    final l10n = context.l10n;
+    return _EditorFrame(
+      title: l10n.freeTimeTitle,
+      saving: _saving,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            l10n.freeTimeBody,
+            style: context.text.bodyMedium?.copyWith(
+              color: context.colors.muted,
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _TimeDropdown(
-                key: const ValueKey('availability-end'),
-                label: context.l10n.windowEnd,
-                value: _endMinutes,
-                allowMidnightEnd: true,
-                onChanged: _saving
-                    ? null
-                    : (value) => setState(() => _endMinutes = value),
+          ),
+          const SizedBox(height: 20),
+          // The app's neutral button, not Material's thin outline.
+          PrimaryButton(
+            key: const ValueKey('availability-date'),
+            // With other days chosen, the date is where the run starts.
+            label: days.length == 1 && days.first == _date
+                ? _dateLabel(_date)
+                : l10n.startingFrom(
+                    '${_date.day} ${AppFormatters.monthGenitive(_date)}',
+                  ),
+            icon: Icons.calendar_month_outlined,
+            tone: ButtonTone.neutral,
+            onPressed: _saving ? null : _pickDate,
+          ),
+          const SizedBox(height: 20),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _TimeDropdown(
+                  key: const ValueKey('availability-start'),
+                  label: l10n.windowStart,
+                  value: _startMinutes,
+                  allowMidnightEnd: false,
+                  onChanged: _saving
+                      ? null
+                      : (value) => setState(() => _startMinutes = value),
+                ),
               ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _TimeDropdown(
+                  key: const ValueKey('availability-end'),
+                  label: l10n.windowEnd,
+                  value: _endMinutes,
+                  allowMidnightEnd: true,
+                  onChanged: _saving
+                      ? null
+                      : (value) => setState(() => _endMinutes = value),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Text(l10n.repeatOnWeekdays, style: context.text.titleSmall),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (var weekday = 1; weekday <= 7; weekday++)
+                SelectableChip(
+                  key: ValueKey('availability-weekday-$weekday'),
+                  label: AppFormatters.weekdayShort(
+                    DateTime(2024, 1, weekday),
+                  ).capitalized,
+                  selected: _weekdays.contains(weekday),
+                  onTap: _saving
+                      ? null
+                      : () => setState(() {
+                          if (!_weekdays.remove(weekday)) {
+                            _weekdays.add(weekday);
+                          }
+                        }),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          DropdownButtonFormField<int>(
+            key: const ValueKey('availability-weeks'),
+            initialValue: _weeks,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: l10n.repeatForWeeks),
+            items: [
+              for (final weeks in const [1, 2, 4, 8])
+                DropdownMenuItem(
+                  value: weeks,
+                  child: Text(l10n.weeksCount(weeks)),
+                ),
+            ],
+            onChanged: _saving
+                ? null
+                : (value) => setState(() => _weeks = value ?? 1),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            days.isEmpty
+                ? l10n.pickWeekdays
+                : days.length == 1
+                ? l10n.freeTimeNote
+                : '${l10n.windowsToPublish(days.length, AppFormatters.dateShort(days.first), AppFormatters.dateShort(days.last))} ${l10n.freeTimeNote}',
+            key: const ValueKey('availability-summary'),
+            style: context.text.bodySmall?.copyWith(
+              color: context.colors.muted,
             ),
-          ],
-        ),
-        const SizedBox(height: 12),
-        Text(
-          context.l10n.freeTimeNote,
-          style: context.text.bodySmall?.copyWith(color: context.colors.muted),
-        ),
-        if (_error != null) _InlineError(message: _error!),
-        const SizedBox(height: 24),
-        PrimaryButton(
-          key: const ValueKey('save-availability'),
-          label: context.l10n.publish,
-          isLoading: _saving,
-          onPressed: _save,
-        ),
-      ],
-    ),
-  );
+          ),
+          if (_error != null) _InlineError(message: _error!),
+          const SizedBox(height: 24),
+          PrimaryButton(
+            key: const ValueKey('save-availability'),
+            label: days.length > 1
+                ? l10n.publishWindows(days.length)
+                : l10n.publish,
+            isLoading: _saving,
+            onPressed: days.isEmpty ? null : _save,
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _TimeDropdown extends StatelessWidget {
