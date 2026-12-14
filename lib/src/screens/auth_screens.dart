@@ -15,6 +15,8 @@ import '../data/formatters.dart';
 import '../labels.dart';
 import '../theme/app_theme.dart';
 import '../widgets/shared_widgets.dart';
+import 'password_login_form.dart';
+import 'email_auth_screens.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, required this.onFinished});
@@ -163,21 +165,26 @@ class _SplashScreenState extends State<SplashScreen>
   }
 }
 
+enum SignInMethod { phone, password, email }
+
 class RegistrationScreen extends StatefulWidget {
   const RegistrationScreen({
     super.key,
     required this.onContinue,
-    this.onEmail,
-    this.onDeveloperLogin,
-    this.onAccountTypeChanged,
-    this.onModeratorLogin,
+    this.onEmailContinue,
+    this.onPasswordLogin,
+    this.loginMethod = SignInMethod.phone,
+    this.onLoginMethodChanged,
+    this.onRegister,
   });
 
   final Future<String?> Function(String phone) onContinue;
-  final VoidCallback? onEmail;
-  final Future<String?> Function()? onDeveloperLogin;
-  final ValueChanged<bool>? onAccountTypeChanged;
-  final VoidCallback? onModeratorLogin;
+  final Future<String?> Function(String email)? onEmailContinue;
+  final Future<String?> Function(String login, String password)?
+  onPasswordLogin;
+  final SignInMethod loginMethod;
+  final ValueChanged<SignInMethod>? onLoginMethodChanged;
+  final VoidCallback? onRegister;
 
   @override
   State<RegistrationScreen> createState() => _RegistrationScreenState();
@@ -199,6 +206,16 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   bool get _isValid => _digits.length == 10;
 
   @override
+  void didUpdateWidget(covariant RegistrationScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.loginMethod != widget.loginMethod) {
+      _errorText = null;
+      _consentMissing = false;
+      _submitting = false;
+    }
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
@@ -215,27 +232,6 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
             children: [
               const Center(child: AppLogo(size: 52)),
               const SizedBox(height: 32),
-              if (widget.onAccountTypeChanged != null) ...[
-                SegmentedButton<bool>(
-                  key: const ValueKey('account-type-selector'),
-                  segments: [
-                    ButtonSegment(
-                      value: false,
-                      label: Text(context.l10n.playerAccount),
-                    ),
-                    ButtonSegment(
-                      value: true,
-                      label: Text(context.l10n.clubAccount),
-                    ),
-                  ],
-                  selected: const {false},
-                  onSelectionChanged: _submitting
-                      ? null
-                      : (selection) =>
-                            widget.onAccountTypeChanged!(selection.single),
-                ),
-                const SizedBox(height: 24),
-              ],
               Text(
                 context.l10n.signInTitle,
                 // Weight and tracking come from the scale. Only the line
@@ -244,156 +240,193 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                 style: context.text.headlineSmall?.copyWith(height: 1.12),
               ),
               const SizedBox(height: 28),
-              TextField(
-                key: const ValueKey('phone-field'),
-                controller: _controller,
-                keyboardType: TextInputType.phone,
-                // The number the keyboard already knows, offered rather than
-                // typed again.
-                autofillHints: const [AutofillHints.telephoneNumber],
-                autofocus: true,
-                inputFormatters: [_RuPhoneFormatter()],
-                style: context.text.titleMedium?.copyWith(letterSpacing: 0.2),
-                decoration: InputDecoration(
-                  hintText: '+7 (000) 000-00-00',
-                  prefixIcon: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 10, 0),
+              if (widget.onPasswordLogin != null ||
+                  widget.onEmailContinue != null) ...[
+                SegmentedButton<SignInMethod>(
+                  key: const ValueKey('login-method-selector'),
+                  showSelectedIcon: false,
+                  expandedInsets: EdgeInsets.zero,
+                  style: const ButtonStyle(
+                    padding: WidgetStatePropertyAll(
+                      EdgeInsets.symmetric(horizontal: 8),
+                    ),
+                  ),
+                  segments: [
+                    const ButtonSegment(
+                      value: SignInMethod.phone,
+                      label: Text('По телефону'),
+                    ),
+                    if (widget.onPasswordLogin != null)
+                      const ButtonSegment(
+                        value: SignInMethod.password,
+                        label: Text('По логину'),
+                      ),
+                    if (widget.onEmailContinue != null)
+                      const ButtonSegment(
+                        value: SignInMethod.email,
+                        label: Text('По почте', key: ValueKey('email-sign-in')),
+                      ),
+                  ],
+                  selected: {widget.loginMethod},
+                  onSelectionChanged: _submitting
+                      ? null
+                      : (selection) =>
+                            widget.onLoginMethodChanged?.call(selection.single),
+                ),
+                const SizedBox(height: 24),
+              ],
+              if (widget.loginMethod == SignInMethod.email &&
+                  widget.onEmailContinue != null)
+                EmailSignInForm(
+                  onContinue: widget.onEmailContinue!,
+                  showTitle: false,
+                  onBusyChanged: (busy) => setState(() => _submitting = busy),
+                )
+              else if (widget.loginMethod == SignInMethod.password &&
+                  widget.onPasswordLogin != null)
+                PasswordLoginForm(
+                  onLogin: widget.onPasswordLogin!,
+                  onBusyChanged: (busy) => setState(() => _submitting = busy),
+                )
+              else ...[
+                TextField(
+                  key: const ValueKey('phone-field'),
+                  controller: _controller,
+                  keyboardType: TextInputType.phone,
+                  // The number the keyboard already knows, offered rather than
+                  // typed again.
+                  autofillHints: const [AutofillHints.telephoneNumber],
+                  autofocus: true,
+                  inputFormatters: [_RuPhoneFormatter()],
+                  style: context.text.titleMedium?.copyWith(letterSpacing: 0.2),
+                  decoration: InputDecoration(
+                    hintText: '+7 (000) 000-00-00',
+                    prefixIcon: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 10, 0),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const _RussianFlag(),
+                          const SizedBox(width: 8),
+                          Container(
+                            width: 1,
+                            height: 24,
+                            color: context.colors.ink.withValues(alpha: 0.12),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  onChanged: (value) {
+                    final digits = value.replaceAll(RegExp(r'\D'), '');
+                    setState(() {
+                      _digits = digits.startsWith('7')
+                          ? digits.substring(1)
+                          : digits;
+                    });
+                  },
+                ),
+                const SizedBox(height: 8),
+                // Said before the button, not after it: people waiting for a
+                // text message with a code did not know to pick up the phone.
+                Text(
+                  context.l10n.callHint,
+                  style: context.text.bodySmall?.copyWith(
+                    color: context.colors.muted,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                InkWell(
+                  key: const ValueKey('consent-toggle'),
+                  onTap: () => setState(() {
+                    _accepted = !_accepted;
+                    if (_accepted) _consentMissing = false;
+                  }),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Row(
-                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const _RussianFlag(),
-                        const SizedBox(width: 8),
-                        Container(
-                          width: 1,
-                          height: 24,
-                          color: context.colors.ink.withValues(alpha: 0.12),
+                        AnimatedContainer(
+                          duration: context.motion(
+                            const Duration(milliseconds: 160),
+                          ),
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(
+                            color: _accepted
+                                ? context.colors.accent
+                                : context.colors.surface,
+                            borderRadius: BorderRadius.circular(7),
+                            border: Border.all(
+                              color: _accepted
+                                  ? context.colors.accent
+                                  : _consentMissing
+                                  ? context.colors.error
+                                  : context.colors.border,
+                              width: _consentMissing && !_accepted ? 2 : 1.5,
+                            ),
+                          ),
+                          // The tick sits on the accent fill, so it takes the
+                          // accent's own contrast colour: near-black on blue
+                          // was 2.6:1, which is a mark you have to look for.
+                          child: _accepted
+                              ? Icon(
+                                  AppIcons.check,
+                                  size: 16,
+                                  color: context.colors.onAccent,
+                                )
+                              : null,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            context.l10n.consent,
+                            style: context.text.bodySmall?.copyWith(
+                              color: _consentMissing && !_accepted
+                                  ? context.colors.error
+                                  : context.colors.muted,
+                              height: 1.35,
+                            ),
+                          ),
                         ),
                       ],
                     ),
                   ),
                 ),
-                onChanged: (value) {
-                  final digits = value.replaceAll(RegExp(r'\D'), '');
-                  setState(() {
-                    _digits = digits.startsWith('7')
-                        ? digits.substring(1)
-                        : digits;
-                  });
-                },
-              ),
-              const SizedBox(height: 8),
-              // Said before the button, not after it: people waiting for a
-              // text message with a code did not know to pick up the phone.
-              Text(
-                context.l10n.callHint,
-                style: context.text.bodySmall?.copyWith(
-                  color: context.colors.muted,
-                ),
-              ),
-              const SizedBox(height: 10),
-              InkWell(
-                key: const ValueKey('consent-toggle'),
-                onTap: () => setState(() {
-                  _accepted = !_accepted;
-                  if (_accepted) _consentMissing = false;
-                }),
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      AnimatedContainer(
-                        duration: context.motion(
-                          const Duration(milliseconds: 160),
-                        ),
-                        width: 22,
-                        height: 22,
-                        decoration: BoxDecoration(
-                          color: _accepted
-                              ? context.colors.accent
-                              : context.colors.surface,
-                          borderRadius: BorderRadius.circular(7),
-                          border: Border.all(
-                            color: _accepted
-                                ? context.colors.accent
-                                : _consentMissing
-                                ? context.colors.error
-                                : context.colors.border,
-                            width: _consentMissing && !_accepted ? 2 : 1.5,
-                          ),
-                        ),
-                        // The tick sits on the accent fill, so it takes the
-                        // accent's own contrast colour: near-black on blue
-                        // was 2.6:1, which is a mark you have to look for.
-                        child: _accepted
-                            ? Icon(
-                                AppIcons.check,
-                                size: 16,
-                                color: context.colors.onAccent,
-                              )
-                            : null,
+                if (_consentMissing && !_accepted)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 32, top: 2),
+                    child: Text(
+                      context.l10n.consentRequired,
+                      key: const ValueKey('consent-required'),
+                      style: context.text.bodySmall?.copyWith(
+                        color: context.colors.error,
+                        fontWeight: FontWeight.w600,
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          context.l10n.consent,
-                          style: context.text.bodySmall?.copyWith(
-                            color: _consentMissing && !_accepted
-                                ? context.colors.error
-                                : context.colors.muted,
-                            height: 1.35,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (_consentMissing && !_accepted)
-                Padding(
-                  padding: const EdgeInsets.only(left: 32, top: 2),
-                  child: Text(
-                    context.l10n.consentRequired,
-                    key: const ValueKey('consent-required'),
-                    style: context.text.bodySmall?.copyWith(
-                      color: context.colors.error,
-                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ),
-              const SizedBox(height: 8),
-              PrimaryButton(
-                key: const ValueKey('registration-continue'),
-                label: context.l10n.continueLabel,
-                onPressed: _isValid && !_submitting ? _continue : null,
-              ),
-              if (widget.onEmail != null) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
                 PrimaryButton(
-                  key: const ValueKey('email-sign-in'),
-                  label: context.l10n.signInWithEmail,
-                  tone: ButtonTone.neutral,
-                  onPressed: _submitting ? null : widget.onEmail,
+                  key: const ValueKey('registration-continue'),
+                  label: context.l10n.continueLabel,
+                  onPressed: _isValid && !_submitting ? _continue : null,
                 ),
               ],
-              if (widget.onModeratorLogin != null) ...[
+              if (widget.onRegister != null) ...[
                 const SizedBox(height: 16),
                 TextButton(
-                  key: const ValueKey('moderator-sign-in'),
-                  onPressed: _submitting ? null : widget.onModeratorLogin,
-                  child: const Text('Вход для модераторов'),
+                  key: ValueKey(
+                    widget.loginMethod == SignInMethod.email
+                        ? 'email-open-registration'
+                        : 'open-registration',
+                  ),
+                  onPressed: _submitting ? null : widget.onRegister,
+                  child: const Text('Нет аккаунта? Зарегистрироваться'),
                 ),
               ],
-              if (widget.onDeveloperLogin != null) ...[
-                const SizedBox(height: 16),
-                OutlinedButton(
-                  key: const ValueKey('developer-sign-in'),
-                  onPressed: _submitting ? null : _developerLogin,
-                  child: Text(context.l10n.signInAsDeveloper),
-                ),
-              ],
-              if (_submitting)
+              if (_submitting && widget.loginMethod == SignInMethod.phone)
                 const Padding(
                   padding: EdgeInsets.only(top: 14),
                   child: Center(child: CircularProgressIndicator()),
@@ -414,19 +447,6 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         ),
       ),
     );
-  }
-
-  Future<void> _developerLogin() async {
-    setState(() {
-      _submitting = true;
-      _errorText = null;
-    });
-    final error = await widget.onDeveloperLogin!();
-    if (!mounted) return;
-    setState(() {
-      _submitting = false;
-      _errorText = error;
-    });
   }
 
   Future<void> _continue() async {

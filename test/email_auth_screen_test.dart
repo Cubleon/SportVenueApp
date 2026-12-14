@@ -10,62 +10,65 @@ import 'package:sport_venue_app/src/theme/app_theme.dart';
 import 'support/email_auth_fixture.dart';
 
 void main() {
-  testWidgets('email code login completes onboarding and opens home', (
-    tester,
-  ) async {
-    _phoneSize(tester);
-    final fixture = EmailAuthFixture();
-    final controller = AppController(api: fixture.client);
-    addTearDown(controller.dispose);
-    addTearDown(fixture.client.close);
-    await tester.pumpWidget(SportVenueApp(controller: controller));
-    await tester.pump(const Duration(milliseconds: 2700));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('email-sign-in')));
-    await tester.pumpAndSettle();
-    await _enter(tester, 'email-field', 'sportvenue@gmail.com');
-    await tester.tap(find.byKey(const ValueKey('email-consent-toggle')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('send-email-code')));
-    await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Отправили код на sportvenue@gmail.com'),
-      findsOneWidget,
-    );
-    expect(controller.isSignedIn, isFalse);
-    await _enter(tester, 'email-code-field', '012345');
-    await tester.tap(find.byKey(const ValueKey('verify-email-code')));
-    await tester.pumpAndSettle();
-    expect(find.text('Давайте познакомимся'), findsOneWidget);
-    await _enter(tester, 'profile-last-name', 'Иванова');
-    await _enter(tester, 'profile-first-name', 'Анна');
-    await _enter(tester, 'profile-middle-name', 'Сергеевна');
-    await tester.ensureVisible(find.byKey(const ValueKey('save-profile-name')));
-    await tester.tap(find.byKey(const ValueKey('save-profile-name')));
-    await tester.pumpAndSettle();
-    expect(controller.fullName, 'Иванова Анна Сергеевна');
-    expect(find.text('Какой спорт?'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('sports-continue')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('home-screen')), findsOneWidget);
-    expect(controller.isSignedIn, isTrue);
-    expect(controller.email, 'sportvenue@gmail.com');
-    controller.logout();
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('email-sign-in')));
-    await tester.pumpAndSettle();
-    await _enter(tester, 'email-field', 'sportvenue@gmail.com');
-    await tester.tap(find.byKey(const ValueKey('email-consent-toggle')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('send-email-code')));
-    await tester.pumpAndSettle();
-    await _enter(tester, 'email-code-field', '012345');
-    await tester.tap(find.byKey(const ValueKey('verify-email-code')));
-    await tester.pumpAndSettle();
-    expect(find.text('Давайте познакомимся'), findsNothing);
-    expect(controller.fullName, 'Иванова Анна Сергеевна');
-    expect(find.byKey(const ValueKey('home-screen')), findsOneWidget);
-  });
+  testWidgets(
+    'registered player signs in by email without repeating registration',
+    (tester) async {
+      _phoneSize(tester);
+      final fixture = EmailAuthFixture();
+      final controller = AppController(api: fixture.client);
+      addTearDown(controller.dispose);
+      addTearDown(fixture.client.close);
+      await tester.pumpWidget(SportVenueApp(controller: controller));
+      await tester.pump(const Duration(milliseconds: 2700));
+      await tester.pumpAndSettle();
+      expect(find.text('По телефону'), findsOneWidget);
+      expect(find.text('По логину'), findsOneWidget);
+      expect(find.text('По почте'), findsOneWidget);
+      expect(find.text('Войти по почте'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('email-sign-in')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('login-method-selector')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('phone-field')), findsNothing);
+      expect(find.byKey(const ValueKey('login-field')), findsNothing);
+      await _enter(tester, 'email-field', 'sportvenue@gmail.com');
+      await tester.tap(find.byKey(const ValueKey('email-consent-toggle')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('send-email-code')));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Отправили код на sportvenue@gmail.com'),
+        findsOneWidget,
+      );
+      expect(controller.isSignedIn, isFalse);
+      await _enter(tester, 'email-code-field', '012345');
+      await tester.tap(find.byKey(const ValueKey('verify-email-code')));
+      await tester.pumpAndSettle();
+      expect(find.text('Давайте познакомимся'), findsNothing);
+      expect(find.text('Какой спорт?'), findsNothing);
+      expect(controller.fullName, 'Иванова Анна Сергеевна');
+      expect(find.byKey(const ValueKey('home-screen')), findsOneWidget);
+      expect(controller.isSignedIn, isTrue);
+      expect(controller.email, 'sportvenue@gmail.com');
+      controller.logout();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('email-sign-in')));
+      await tester.pumpAndSettle();
+      await _enter(tester, 'email-field', 'sportvenue@gmail.com');
+      await tester.tap(find.byKey(const ValueKey('email-consent-toggle')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('send-email-code')));
+      await tester.pumpAndSettle();
+      await _enter(tester, 'email-code-field', '012345');
+      await tester.tap(find.byKey(const ValueKey('verify-email-code')));
+      await tester.pumpAndSettle();
+      expect(find.text('Давайте познакомимся'), findsNothing);
+      expect(controller.fullName, 'Иванова Анна Сергеевна');
+      expect(find.byKey(const ValueKey('home-screen')), findsOneWidget);
+    },
+  );
 
   testWidgets('email validation and consent precede sending', (tester) async {
     _phoneSize(tester);

@@ -25,11 +25,12 @@ class EmailAuthFixture {
   Future<void> Function()? beforeCatalog;
   final profile = <String, dynamic>{
     'id': 'email-user',
-    'phone': null,
+    'phone': '+79991234567',
+    'login': 'anna',
     'email': 'sportvenue@gmail.com',
-    'name': null,
-    'last_name': null,
-    'middle_name': null,
+    'name': 'Анна',
+    'last_name': 'Иванова',
+    'middle_name': 'Сергеевна',
     'preferred_sports': [],
   };
 

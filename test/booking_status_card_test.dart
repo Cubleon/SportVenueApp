@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sport_venue_app/l10n/l10n.dart';
 import 'package:sport_venue_app/src/data/app_controller.dart';
+import 'package:sport_venue_app/src/data/formatters.dart';
 import 'package:sport_venue_app/src/data/mock_data.dart';
 import 'package:sport_venue_app/src/models/sport_venue_models.dart';
 import 'package:sport_venue_app/src/theme/app_theme.dart';
@@ -66,6 +67,53 @@ void main() {
     expect(find.text('Бронь подтверждена'), findsOneWidget);
     expect(find.textContaining('Время за вами'), findsOneWidget);
     expect(find.byType(LinearProgressIndicator), findsNothing);
+  });
+
+  testWidgets('paid shares show that the club still has to confirm', (
+    tester,
+  ) async {
+    final booking = await booked();
+    await show(
+      tester,
+      Booking(
+        id: booking.id,
+        draft: booking.draft,
+        createdAt: booking.createdAt,
+        statusCode: 'awaiting_confirmation',
+        clubStatus: 'pending',
+        shares: [
+          for (final share in booking.shares)
+            share.copyWith(status: ShareStatus.paid),
+        ],
+      ),
+    );
+    expect(find.text('Ждём подтверждения клуба'), findsOneWidget);
+    expect(find.text('Бронь подтверждена'), findsNothing);
+  });
+
+  testWidgets('cancelled booking shows the calculated refund', (tester) async {
+    final booking = await booked();
+    await show(
+      tester,
+      booking.copyWith(
+        statusCode: 'cancelled',
+        shares: [
+          BookingShare(
+            id: booking.myShareId,
+            name: 'Вы',
+            initial: 'В',
+            amount: 850,
+            refundAmount: 600,
+            status: ShareStatus.refundDue,
+            isCurrentUser: true,
+          ),
+        ],
+      ),
+    );
+    expect(
+      find.text('К возврату ${AppFormatters.money(600)}.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('expired with money owed promises the refund', (tester) async {

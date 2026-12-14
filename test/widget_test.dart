@@ -28,7 +28,7 @@ void main() {
   setUpAll(() {});
 
   testWidgets(
-    'registration, confirmed call and sport onboarding reach main screen',
+    'registered player signs in by phone without repeating registration',
     (tester) async {
       _setPhoneSize(tester);
       final auth = CallAuthFixture();
@@ -40,7 +40,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 2700));
       await tester.pumpAndSettle();
 
-      expect(find.textContaining('зарегистрироваться'), findsOneWidget);
+      expect(find.byKey(const ValueKey('open-registration')), findsOneWidget);
 
       await tester.enterText(
         find.byKey(const ValueKey('phone-field')),
@@ -58,25 +58,9 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('check-call')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Давайте познакомимся'), findsOneWidget);
-      await tester.enterText(
-        find.byKey(const ValueKey('profile-last-name')),
-        'Иванов',
-      );
-      await tester.enterText(
-        find.byKey(const ValueKey('profile-first-name')),
-        'Иван',
-      );
-      await tester.ensureVisible(
-        find.byKey(const ValueKey('save-profile-name')),
-      );
-      await tester.tap(find.byKey(const ValueKey('save-profile-name')));
-      await tester.pumpAndSettle();
+      expect(find.text('Давайте познакомимся'), findsNothing);
+      expect(find.text('Какой спорт?'), findsNothing);
       expect(controller.fullName, 'Иванов Иван');
-      expect(find.text('Какой спорт?'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('sports-continue')));
-      await tester.pumpAndSettle();
-
       expect(find.byKey(const ValueKey('home-screen')), findsOneWidget);
       expect(controller.isSignedIn, isTrue);
     },
@@ -762,6 +746,16 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('delete-account')));
     await tester.pumpAndSettle();
     expect(find.text('Удалить аккаунт?'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('confirm-yes')));
+    await tester.pumpAndSettle();
+    expect(controller.isSignedIn, isTrue);
+    expect(loggedOut, isFalse);
+    await tester.enterText(
+      find.byKey(const ValueKey('action-confirmation-field')),
+      'УДАЛИТЬ',
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('confirm-yes')));
     await tester.tap(find.byKey(const ValueKey('confirm-yes')));
     await tester.pumpAndSettle();
 

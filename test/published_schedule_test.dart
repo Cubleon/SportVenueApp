@@ -59,9 +59,11 @@ void main() {
       'share_price': 375,
       'organizer_id': 'player-1',
       'created_at': '2026-10-18T10:00:00Z',
+      'deadline_at': '2026-10-18T19:30:00Z',
     }, venue: _venue);
     expect(booking.draft.date, DateTime(2026, 10, 19));
     expect(booking.draft.timeRange, '00:30–02:00');
+    expect(booking.deadline, DateTime(2026, 10, 18, 22, 30));
     expect(
       booking.startsAt.isAtSameMomentAs(DateTime.utc(2026, 10, 18, 21, 30)),
       isTrue,
@@ -80,17 +82,39 @@ void main() {
         'gender_filter': 'any',
         'participants': <Object?>[],
         'organizer_id': 'player-1',
+        'deadline_at': '2026-10-18T13:30:00Z',
       },
       venue: _venue,
       currentUserId: null,
     );
     expect(game.timeRange, '18:30–20:00');
+    expect(game.deadline, DateTime(2026, 10, 18, 16, 30));
     expect(game.copyWith(participants: []).startMinute, 30);
     expect(game.copyWith(participants: []).apiStartsAt, game.apiStartsAt);
     expect(
       game.startsAt.isAtSameMomentAs(DateTime.utc(2026, 10, 18, 15, 30)),
       isTrue,
     );
+  });
+
+  test('payment queue uses the venue clock for starts and deadlines', () {
+    final row = <String, dynamic>{
+      'share_id': 'share-1',
+      'code': 'SV-1234',
+      'amount': 375,
+      'status': 'pending_confirmation',
+      'user': {'id': 'player-1', 'name': 'Игрок'},
+      'booking': {'id': 'booking-1', 'deadline_at': '2026-10-18T13:30:00Z'},
+      'venue': {'id': 'venue-1', 'name': 'Площадка', 'managed_schedule': true},
+      'starts_at': '2026-10-18T15:30:00Z',
+    };
+    final managed = PaymentQueueItem.fromJson(row);
+    expect(managed.startsAt, DateTime(2026, 10, 18, 18, 30));
+    expect(managed.deadlineAt, DateTime(2026, 10, 18, 16, 30));
+    row['venue'] = {'id': 'venue-1', 'name': 'Площадка'};
+    final legacy = PaymentQueueItem.fromJson(row);
+    expect(legacy.startsAt, DateTime(2026, 10, 18, 15, 30));
+    expect(legacy.deadlineAt, DateTime(2026, 10, 18, 13, 30));
   });
 
   testWidgets(

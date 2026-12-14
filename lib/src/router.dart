@@ -9,6 +9,7 @@ import 'data/api_client.dart';
 import 'labels.dart';
 import 'models/sport_venue_models.dart';
 import 'screens/auth_screens.dart';
+import 'screens/account_registration_screen.dart';
 import 'screens/email_auth_screens.dart';
 import 'screens/booking_screens.dart';
 import 'screens/booking_success_screen.dart';
@@ -16,11 +17,9 @@ import 'screens/games_screens.dart';
 import 'screens/history_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/club_dashboard_screen.dart';
-import 'screens/club_login_screen.dart';
 import 'screens/moderator_dashboard_screen.dart';
 import 'screens/venue_submissions_screen.dart';
 import 'screens/club_name_setup_screen.dart';
-import 'screens/profile_edit_screen.dart';
 import 'screens/notifications_screen.dart';
 import 'screens/payment_admin_screen.dart';
 import 'screens/share_payment_screen.dart';
@@ -39,6 +38,8 @@ import 'widgets/shared_widgets.dart';
 abstract final class Routes {
   static const splash = '/splash';
   static const signIn = '/signin';
+  static const passwordSignIn = '/signin?method=password';
+  static const register = '/register';
   static const call = '/signin/call';
   static const email = '/signin/email';
   static const emailCode = '/signin/email/code';
@@ -133,10 +134,13 @@ class AppBoot {
   bool onboarded = false;
   String? _parked;
   String pendingPhone = '';
-  AccountType loginAccountType = AccountType.player;
-  String get signInLocation => loginAccountType == AccountType.player
-      ? Routes.signIn
-      : '${Routes.signIn}?account=${loginAccountType.name}';
+  String get signInLocation => switch (_parked) {
+    Routes.clubDashboard ||
+    Routes.clubNameSetup ||
+    Routes.moderatorDashboard ||
+    Routes.passwordSignIn => Routes.passwordSignIn,
+    _ => Routes.signIn,
+  };
 
   void park(String location) {
     if (location == Routes.splash) {
@@ -191,12 +195,18 @@ GoRouter buildRouter({
     refreshListenable: _AuthChanges(controller),
     redirect: (context, state) {
       final here = state.uri.path;
+      final legacyRole = state.uri.queryParameters['account'];
+      if (here == Routes.signIn &&
+          (legacyRole == 'club' || legacyRole == 'moderator')) {
+        return Routes.passwordSignIn;
+      }
       if (!boot.ready) {
         boot.park(state.uri.toString());
         return here == Routes.splash ? null : Routes.splash;
       }
       final authArea =
           here == Routes.signIn ||
+          here == Routes.register ||
           here == Routes.call ||
           here == Routes.email ||
           here == Routes.emailCode ||
@@ -205,21 +215,12 @@ GoRouter buildRouter({
           here == Routes.clubNameSetup ||
           here == Routes.splash;
       if (!controller.isSignedIn) {
-        if (here == Routes.moderatorDashboard) {
-          boot.loginAccountType = AccountType.moderator;
-          return boot.signInLocation;
-        }
-        if (here == Routes.clubDashboard || here == Routes.clubNameSetup) {
-          boot.loginAccountType = AccountType.club;
-          return boot.signInLocation;
+        if (here == Routes.clubDashboard ||
+            here == Routes.clubNameSetup ||
+            here == Routes.moderatorDashboard) {
+          return Routes.passwordSignIn;
         }
         if (here == Routes.profileSetup) return Routes.signIn;
-        if (boot.loginAccountType != AccountType.player &&
-            (here == Routes.email ||
-                here == Routes.emailCode ||
-                here == Routes.call)) {
-          return boot.signInLocation;
-        }
         if (here == Routes.call && controller.phoneChallenge == null) {
           return Routes.signIn;
         }
@@ -243,10 +244,6 @@ GoRouter buildRouter({
             ? Routes.clubNameSetup
             : Routes.clubDashboard;
         return here == destination ? null : destination;
-      }
-      if (controller.needsProfileName) {
-        if (!authArea) boot.park(state.uri.toString());
-        return here == Routes.profileSetup ? null : Routes.profileSetup;
       }
       if (here == Routes.clubDashboard || here == Routes.clubNameSetup) {
         return Routes.home;
@@ -280,7 +277,6 @@ GoRouter buildRouter({
             // A session that came back is an account that answered the
             // sports question long ago.
             boot.onboarded = restored;
-            if (restored) boot.loginAccountType = controller.accountType;
             if (!context.mounted) {
               return;
             }
@@ -292,156 +288,92 @@ GoRouter buildRouter({
                         ? controller.needsClubName
                               ? Routes.clubNameSetup
                               : Routes.clubDashboard
-                        : controller.needsProfileName
-                        ? Routes.profileSetup
                         : boot.take()
-                  : Routes.signIn,
+                  : boot.signInLocation,
             );
           },
         ),
       ),
       appRoute(
         path: Routes.signIn,
-        builder: (context, state) {
-          boot.loginAccountType =
-              switch (state.uri.queryParameters['account']) {
-                'club' => AccountType.club,
-                'moderator' => AccountType.moderator,
-                _ => AccountType.player,
-              };
-          if (boot.loginAccountType == AccountType.moderator) {
-            return ClubLoginScreen(
-              key: const ValueKey('moderator-login'),
-              moderator: true,
-              onBack: () {
-                controller.cancelClubLogin();
-                context.go(Routes.signIn);
-              },
-              onLogin: (login, password) async {
-                final l10n = context.l10n;
-                try {
-                  await controller.loginModerator(login, password);
-                  if (!context.mounted || !controller.isSignedIn) return null;
-                  boot.onboarded = true;
-                  context.go(Routes.moderatorDashboard);
-                  return null;
-                } catch (error) {
-                  if (error is ApiException &&
-                      (error.statusCode == 401 || error.statusCode == 422)) {
-                    return 'Неверный логин или пароль.';
-                  }
-                  if (error is ApiException && error.statusCode == 429) {
-                    return 'Слишком много попыток. Попробуйте позже.';
-                  }
-                  return errorTextFor(l10n, error);
-                }
-              },
-            );
-          }
-          if (boot.loginAccountType == AccountType.club) {
-            return ClubLoginScreen(
-              onBack: () {
-                controller.cancelClubLogin();
-                context.go(Routes.signIn);
-              },
-              onLogin: (login, password) async {
-                final l10n = context.l10n;
-                try {
-                  await controller.loginClub(login, password);
-                  if (!context.mounted || !controller.isSignedIn) return null;
-                  boot.onboarded = true;
-                  context.go(
-                    controller.needsClubName
-                        ? Routes.clubNameSetup
-                        : Routes.clubDashboard,
-                  );
-                  return null;
-                } catch (error) {
-                  if (error is ApiException &&
-                      (error.statusCode == 401 || error.statusCode == 422)) {
-                    return l10n.invalidClubCredentials;
-                  }
-                  if (error is ApiException && error.statusCode == 429) {
-                    return l10n.clubLoginTooManyAttempts;
-                  }
-                  return errorTextFor(l10n, error);
-                }
-              },
-            );
-          }
-          return RegistrationScreen(
-            key: ValueKey(boot.loginAccountType),
-            onAccountTypeChanged: (club) => context.go(
-              club ? '${Routes.signIn}?account=club' : Routes.signIn,
-            ),
-            onModeratorLogin: () =>
-                context.go('${Routes.signIn}?account=moderator'),
-            onEmail: () => context.go(Routes.email),
-            onDeveloperLogin: controller.canDeveloperLogin
-                ? () async {
-                    final l10n = context.l10n;
-                    try {
-                      await controller.developerLogin(
-                        accountType: boot.loginAccountType,
-                      );
-                      if (!context.mounted || !controller.isSignedIn) {
-                        return null;
-                      }
-                      boot.onboarded = true;
-                      context.go(
-                        controller.needsProfileName
-                            ? Routes.profileSetup
-                            : controller.isClubAccount
-                            ? Routes.clubDashboard
-                            : boot.take(),
-                      );
-                      return null;
-                    } catch (error) {
-                      return errorTextFor(l10n, error);
-                    }
-                  }
-                : null,
-            onContinue: (phone) async {
-              final l10n = context.l10n;
-              if (controller.isDemo) {
-                controller.signInDemo(phone: phone);
-                return null;
-              }
-              try {
-                await controller.startPhoneVerification(
-                  phone,
-                  accountType: boot.loginAccountType,
-                );
-                if (!context.mounted) return null;
-                boot.pendingPhone = phone;
-                context.go(Routes.call);
-                return null;
-              } catch (error) {
-                return errorTextFor(l10n, error);
-              }
-            },
-          );
-        },
-      ),
-      appRoute(
-        path: Routes.email,
-        builder: (context, state) => EmailSignInScreen(
-          onBack: () {
-            controller.cancelEmailVerification();
-            context.go(boot.signInLocation);
+        builder: (context, state) => RegistrationScreen(
+          loginMethod: switch (state.uri.queryParameters['method']) {
+            'password' => SignInMethod.password,
+            'email' => SignInMethod.email,
+            _ => SignInMethod.phone,
           },
-          onContinue: (email) async {
+          onLoginMethodChanged: (method) {
+            controller.cancelClubLogin();
+            controller.cancelPhoneVerification();
+            controller.cancelEmailVerification();
+            context.go(switch (method) {
+              SignInMethod.phone => Routes.signIn,
+              SignInMethod.password => Routes.passwordSignIn,
+              SignInMethod.email => '${Routes.signIn}?method=email',
+            });
+          },
+          onEmailContinue: (email) async {
             final l10n = context.l10n;
             if (controller.isDemo) {
               controller.signInDemo(email: email);
               return null;
             }
             try {
-              await controller.startEmailVerification(
-                email,
-                accountType: boot.loginAccountType,
-              );
+              await controller.startEmailVerification(email);
+              boot.onboarded = true;
               if (context.mounted) context.go(Routes.emailCode);
+              return null;
+            } catch (error) {
+              return errorTextFor(l10n, error);
+            }
+          },
+          onRegister: () {
+            controller.cancelClubLogin();
+            controller.cancelPhoneVerification();
+            controller.cancelEmailVerification();
+            context.go(Routes.register);
+          },
+          onPasswordLogin: (login, password) async {
+            final l10n = context.l10n;
+            try {
+              await controller.loginWithPassword(login, password);
+              if (!context.mounted || !controller.isSignedIn) {
+                return null;
+              }
+              boot.onboarded = true;
+              context.go(
+                controller.isModeratorAccount
+                    ? Routes.moderatorDashboard
+                    : controller.isClubAccount
+                    ? controller.needsClubName
+                          ? Routes.clubNameSetup
+                          : Routes.clubDashboard
+                    : boot.take(),
+              );
+              return null;
+            } catch (error) {
+              if (error is ApiException &&
+                  (error.statusCode == 401 || error.statusCode == 422)) {
+                return 'Неверный логин или пароль.';
+              }
+              if (error is ApiException && error.statusCode == 429) {
+                return 'Слишком много попыток. Попробуйте позже.';
+              }
+              return errorTextFor(l10n, error);
+            }
+          },
+          onContinue: (phone) async {
+            final l10n = context.l10n;
+            if (controller.isDemo) {
+              controller.signInDemo(phone: phone);
+              return null;
+            }
+            try {
+              await controller.startPhoneVerification(phone);
+              boot.onboarded = true;
+              if (!context.mounted) return null;
+              boot.pendingPhone = phone;
+              context.go(Routes.call);
               return null;
             } catch (error) {
               return errorTextFor(l10n, error);
@@ -450,15 +382,58 @@ GoRouter buildRouter({
         ),
       ),
       appRoute(
+        path: Routes.register,
+        builder: (context, state) => AccountRegistrationScreen(
+          onBack: () {
+            controller.cancelClubLogin();
+            context.go(Routes.passwordSignIn);
+          },
+          onRegister: (registration) async {
+            final l10n = context.l10n;
+            boot.onboarded = false;
+            try {
+              await controller.registerAccount(registration);
+              if (context.mounted && controller.isSignedIn) {
+                context.go(Routes.onboarding);
+              }
+              return null;
+            } catch (error) {
+              if (error is ApiException) {
+                if (error.statusCode == 409) {
+                  return switch (error.message) {
+                    'login already registered' =>
+                      'Этот логин уже занят. Выберите другой.',
+                    'phone already registered' =>
+                      'Этот телефон уже зарегистрирован. Войдите в свой аккаунт.',
+                    'email already registered' =>
+                      'Эта почта уже зарегистрирована. Войдите в свой аккаунт.',
+                    _ =>
+                      'Аккаунт с такими данными уже существует. Войдите в него.',
+                  };
+                }
+                if (error.statusCode == 422) {
+                  return 'Проверьте логин, пароль и контактные данные.';
+                }
+                if (error.statusCode == 429) {
+                  return 'Слишком много попыток регистрации. Попробуйте позже.';
+                }
+              }
+              return errorTextFor(l10n, error);
+            }
+          },
+        ),
+      ),
+      GoRoute(
+        path: Routes.email,
+        redirect: (context, state) => '${Routes.signIn}?method=email',
+      ),
+      appRoute(
         path: Routes.emailCode,
         builder: (context, state) => EmailVerificationScreen(
           email: controller.email,
           challenge: controller.emailChallenge!,
           onVerify: controller.verifyEmailCode,
-          onResend: () => controller.startEmailVerification(
-            controller.email,
-            accountType: boot.loginAccountType,
-          ),
+          onResend: () => controller.startEmailVerification(controller.email),
           onBack: () => context.go(Routes.email),
           onCancel: controller.cancelEmailVerification,
           codeAccepted: () => controller.emailCodeAccepted,
@@ -469,33 +444,15 @@ GoRouter buildRouter({
         builder: (context, state) => CallVerificationScreen(
           phone: boot.pendingPhone,
           challenge: controller.phoneChallenge!,
-          onBack: () => context.go(boot.signInLocation),
+          onBack: () => context.go(Routes.signIn),
           onCheck: controller.checkPhoneVerification,
           onCancel: controller.cancelPhoneVerification,
-          onRestart: () => controller.startPhoneVerification(
-            boot.pendingPhone,
-            accountType: boot.loginAccountType,
-          ),
+          onRestart: () => controller.startPhoneVerification(boot.pendingPhone),
         ),
       ),
-      appRoute(
+      GoRoute(
         path: Routes.profileSetup,
-        builder: (context, state) => ProfileEditScreen(
-          controller: controller,
-          initialSetup: true,
-          onSaved: () => context.go(
-            controller.isClubAccount
-                ? Routes.clubDashboard
-                : boot.onboarded
-                ? boot.take()
-                : Routes.onboarding,
-          ),
-          onLogout: () {
-            controller.logout();
-            boot.onboarded = false;
-            context.go(boot.signInLocation);
-          },
-        ),
+        redirect: (context, state) => Routes.home,
       ),
       appRoute(
         path: Routes.onboarding,
@@ -535,7 +492,7 @@ GoRouter buildRouter({
           onLogout: () {
             controller.logout();
             boot.onboarded = false;
-            context.go(boot.signInLocation);
+            context.go(Routes.passwordSignIn);
           },
         ),
       ),
@@ -547,7 +504,7 @@ GoRouter buildRouter({
           onLogout: () {
             controller.logout();
             boot.onboarded = false;
-            context.go(boot.signInLocation);
+            context.go(Routes.passwordSignIn);
           },
         ),
       ),
@@ -559,7 +516,7 @@ GoRouter buildRouter({
           onLogout: () {
             controller.logout();
             boot.onboarded = false;
-            context.go('${Routes.signIn}?account=moderator');
+            context.go(Routes.passwordSignIn);
           },
         ),
       ),

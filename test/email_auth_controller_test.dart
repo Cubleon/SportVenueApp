@@ -49,7 +49,7 @@ void main() {
       expect(controller.isSignedIn, isTrue);
       expect(controller.userId, 'email-user');
       expect(controller.email, 'sportvenue@gmail.com');
-      expect(controller.phone, isEmpty);
+      expect(controller.phone, '+79991234567');
       expect(fixture.client.tokens!.accessToken, 'email-access');
       expect(jsonDecode(fixture.requests[1].body), {
         'challenge_id': 'email-challenge-1',
@@ -150,30 +150,33 @@ void main() {
     expect(controller.isSignedIn, isTrue);
   });
 
-  test('email tokens persist and restore an account without a phone', () async {
-    final store = _MemoryStore();
-    void changed(ApiTokenPair? tokens) {
-      tokens == null ? store.clear() : store.write(tokens);
-    }
-
-    final loginFixture = EmailAuthFixture(onTokensChanged: changed);
-    final login = AppController(api: loginFixture.client, session: store);
-    addTearDown(loginFixture.client.close);
-    addTearDown(login.dispose);
-    await login.startEmailVerification('sportvenue@gmail.com');
-    await login.verifyEmailCode('012345');
-    expect(store.tokens?.accessToken, 'email-access');
-    final restoreFixture = EmailAuthFixture(onTokensChanged: changed);
-    final restored = AppController(api: restoreFixture.client, session: store);
-    addTearDown(restoreFixture.client.close);
-    addTearDown(restored.dispose);
-    expect(await restored.restoreSession(), isTrue);
-    expect(restored.email, 'sportvenue@gmail.com');
-    expect(restored.phone, isEmpty);
-    expect(restoreFixture.verifications, 0);
-    restored.logout();
-    expect(store.tokens, isNull);
-  });
+  test(
+    'email tokens persist and restore the registered account identity',
+    () async {
+      final store = _MemoryStore();
+      final loginFixture = EmailAuthFixture();
+      final login = AppController(api: loginFixture.client, session: store);
+      addTearDown(loginFixture.client.close);
+      addTearDown(login.dispose);
+      await login.startEmailVerification('sportvenue@gmail.com');
+      await login.verifyEmailCode('012345');
+      expect(store.tokens?.accessToken, 'email-access');
+      final restoreFixture = EmailAuthFixture();
+      final restored = AppController(
+        api: restoreFixture.client,
+        session: store,
+      );
+      addTearDown(restoreFixture.client.close);
+      addTearDown(restored.dispose);
+      expect(await restored.restoreSession(), isTrue);
+      expect(restored.email, 'sportvenue@gmail.com');
+      expect(restored.phone, '+79991234567');
+      expect(restored.login, 'anna');
+      expect(restoreFixture.verifications, 0);
+      await restored.logout();
+      expect(store.tokens, isNull);
+    },
+  );
 
   test('offline mode cannot authenticate using an email code', () async {
     final offline = AppController();

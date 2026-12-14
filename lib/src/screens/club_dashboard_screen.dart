@@ -4,6 +4,7 @@ import 'package:maplibre/maplibre.dart' as maplibre;
 import '../data/api_client.dart';
 import '../theme/app_theme.dart';
 import '../widgets/shared_widgets.dart';
+import 'club_bookings_screen.dart';
 
 /// Club accounts manage their own catalogue and published availability here.
 class ClubDashboardScreen extends StatefulWidget {
@@ -209,6 +210,17 @@ class _ClubDashboardScreenState extends State<ClubDashboardScreen> {
       appBar: AppBar(
         title: const Text('Кабинет клуба'),
         actions: [
+          IconButton(
+            tooltip: 'Бронирования клуба',
+            onPressed: _managing
+                ? null
+                : () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => ClubBookingsScreen(api: widget.api),
+                    ),
+                  ),
+            icon: const Icon(Icons.event_available_outlined),
+          ),
           IconButton(
             tooltip: 'Обновить',
             onPressed: _loading || _managing ? null : _load,
@@ -502,6 +514,10 @@ class _ClubEditorState extends State<_ClubEditor> {
   late final _description = TextEditingController(
     text: widget.club?['description'] as String?,
   );
+  late int _freeCancelHours = widget.club?['free_cancel_hours'] as int? ?? 24;
+  late final _confirmationCutoff = TextEditingController(
+    text: (widget.club?['confirmation_cutoff_minutes'] ?? 60).toString(),
+  );
   late maplibre.Geographic? _point = widget.club == null
       ? null
       : maplibre.Geographic(
@@ -517,6 +533,7 @@ class _ClubEditorState extends State<_ClubEditor> {
     _name.dispose();
     _address.dispose();
     _description.dispose();
+    _confirmationCutoff.dispose();
     super.dispose();
   }
 
@@ -537,6 +554,10 @@ class _ClubEditorState extends State<_ClubEditor> {
         'geo_lat': _point!.lat,
         'geo_lng': _point!.lon,
         'city_id': widget.club?['city_id'] ?? 'moscow',
+        'free_cancel_hours': _freeCancelHours,
+        'confirmation_cutoff_minutes': int.parse(
+          _confirmationCutoff.text.trim(),
+        ),
       };
       final club = widget.club == null
           ? await widget.api.createManagedClub(data: data)
@@ -626,6 +647,37 @@ class _ClubEditorState extends State<_ClubEditor> {
             ),
           ),
           const SizedBox(height: 20),
+          DropdownButtonFormField<int>(
+            initialValue: _freeCancelHours,
+            decoration: const InputDecoration(
+              labelText: 'Бесплатная отмена до начала',
+            ),
+            items: [
+              for (final hours in [2, 24, 48])
+                DropdownMenuItem(value: hours, child: Text('$hours ч')),
+            ],
+            onChanged: _saving
+                ? null
+                : (value) {
+                    if (value != null) setState(() => _freeCancelHours = value);
+                  },
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _confirmationCutoff,
+            enabled: !_saving,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Подтверждение за сколько минут до начала',
+            ),
+            validator: (value) {
+              final minutes = int.tryParse(value?.trim() ?? '');
+              return minutes == null || minutes < 0 || minutes > 10080
+                  ? 'Введите число от 0 до 10 080'
+                  : null;
+            },
+          ),
+          const SizedBox(height: 12),
           TextFormField(
             controller: _description,
             enabled: !_saving,

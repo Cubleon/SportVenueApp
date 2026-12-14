@@ -7,18 +7,9 @@ import '../theme/app_theme.dart';
 import '../widgets/shared_widgets.dart';
 
 class ProfileEditScreen extends StatefulWidget {
-  const ProfileEditScreen({
-    super.key,
-    required this.controller,
-    this.initialSetup = false,
-    this.onSaved,
-    this.onLogout,
-  });
+  const ProfileEditScreen({super.key, required this.controller});
 
   final AppController controller;
-  final bool initialSetup;
-  final VoidCallback? onSaved;
-  final VoidCallback? onLogout;
 
   @override
   State<ProfileEditScreen> createState() => _ProfileEditScreenState();
@@ -36,6 +27,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     text: widget.controller.middleName ?? '',
   );
   bool _saving = false;
+  late bool _publicProfile = widget.controller.showPublicProfile;
   String? _error;
 
   @override
@@ -66,15 +58,14 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         firstName: _firstName.text,
         lastName: _lastName.text,
         middleName: _middleName.text,
+        publicProfile: _publicProfile == widget.controller.showPublicProfile
+            ? null
+            : _publicProfile,
       );
-      if (!mounted || (widget.initialSetup && !widget.controller.isSignedIn)) {
+      if (!mounted) {
         return;
       }
-      if (widget.onSaved != null) {
-        widget.onSaved!();
-      } else {
-        Navigator.of(context).pop(true);
-      }
+      Navigator.of(context).pop(true);
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -87,116 +78,97 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return PopScope(
-      canPop: !widget.initialSetup,
-      child: Scaffold(
-        appBar: AppBar(
-          automaticallyImplyLeading: !widget.initialSetup,
-          title: Text(
-            widget.initialSetup ? l10n.introduceYourself : l10n.personalData,
-          ),
-          actions: [
-            if (widget.initialSetup && widget.onLogout != null)
-              TextButton(
-                key: const ValueKey('profile-setup-logout'),
-                onPressed: _saving ? null : widget.onLogout,
-                child: Text(l10n.logoutConfirm),
-              ),
-          ],
-        ),
-        body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Form(
-              key: _formKey,
-              child: AutofillGroup(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      widget.initialSetup
-                          ? l10n.firstLoginNameHint
-                          : l10n.profileNameHint,
-                      style: context.text.titleMedium,
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.personalData)),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Form(
+            key: _formKey,
+            child: AutofillGroup(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(l10n.profileNameHint, style: context.text.titleMedium),
+                  const SizedBox(height: 24),
+                  TextFormField(
+                    key: const ValueKey('profile-last-name'),
+                    controller: _lastName,
+                    enabled: !_saving,
+                    keyboardType: TextInputType.name,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.familyName],
+                    decoration: InputDecoration(labelText: l10n.lastNameLabel),
+                    validator: (value) => _validate(
+                      value,
+                      requiredMessage: l10n.lastNameRequired,
                     ),
-                    const SizedBox(height: 24),
-                    TextFormField(
-                      key: const ValueKey('profile-last-name'),
-                      controller: _lastName,
-                      enabled: !_saving,
-                      keyboardType: TextInputType.name,
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.familyName],
-                      decoration: InputDecoration(
-                        labelText: l10n.lastNameLabel,
-                      ),
-                      validator: (value) => _validate(
-                        value,
-                        requiredMessage: l10n.lastNameRequired,
-                      ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    key: const ValueKey('profile-first-name'),
+                    controller: _firstName,
+                    enabled: !_saving,
+                    keyboardType: TextInputType.name,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const [AutofillHints.givenName],
+                    decoration: InputDecoration(labelText: l10n.firstNameLabel),
+                    validator: (value) => _validate(
+                      value,
+                      requiredMessage: l10n.firstNameRequired,
                     ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      key: const ValueKey('profile-first-name'),
-                      controller: _firstName,
-                      enabled: !_saving,
-                      keyboardType: TextInputType.name,
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.givenName],
-                      decoration: InputDecoration(
-                        labelText: l10n.firstNameLabel,
-                      ),
-                      validator: (value) => _validate(
-                        value,
-                        requiredMessage: l10n.firstNameRequired,
-                      ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    key: const ValueKey('profile-middle-name'),
+                    controller: _middleName,
+                    enabled: !_saving,
+                    keyboardType: TextInputType.name,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const [AutofillHints.middleName],
+                    decoration: InputDecoration(
+                      labelText: l10n.middleNameLabel,
+                      helperText: l10n.middleNameOptional,
                     ),
-                    const SizedBox(height: 16),
-                    TextFormField(
-                      key: const ValueKey('profile-middle-name'),
-                      controller: _middleName,
-                      enabled: !_saving,
-                      keyboardType: TextInputType.name,
-                      textCapitalization: TextCapitalization.words,
-                      textInputAction: TextInputAction.done,
-                      autofillHints: const [AutofillHints.middleName],
-                      decoration: InputDecoration(
-                        labelText: l10n.middleNameLabel,
-                        helperText: l10n.middleNameOptional,
-                      ),
-                      validator: _validate,
-                      onFieldSubmitted: (_) => _save(),
+                    validator: _validate,
+                    onFieldSubmitted: (_) => _save(),
+                  ),
+                  SwitchListTile(
+                    key: const ValueKey('show-public-profile'),
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l10n.showPublicProfile),
+                    subtitle: Text(l10n.showPublicProfileHint),
+                    value: _publicProfile,
+                    onChanged: _saving
+                        ? null
+                        : (value) => setState(() => _publicProfile = value),
+                  ),
+                  const SizedBox(height: 24),
+                  PrimaryButton(
+                    key: const ValueKey('save-profile-name'),
+                    label: _saving ? l10n.savingProfile : l10n.saveProfile,
+                    onPressed: _saving ? null : _save,
+                  ),
+                  if (_saving)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 16),
+                      child: Center(child: CircularProgressIndicator()),
                     ),
-                    const SizedBox(height: 24),
-                    PrimaryButton(
-                      key: const ValueKey('save-profile-name'),
-                      label: _saving
-                          ? l10n.savingProfile
-                          : widget.initialSetup
-                          ? l10n.continueLabel
-                          : l10n.saveProfile,
-                      onPressed: _saving ? null : _save,
-                    ),
-                    if (_saving)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 16),
-                        child: Center(child: CircularProgressIndicator()),
-                      ),
-                    if (_error != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 16),
-                        child: Text(
-                          _error!,
-                          key: const ValueKey('profile-save-error'),
-                          style: context.text.bodyMedium?.copyWith(
-                            color: context.colors.error,
-                          ),
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: Text(
+                        _error!,
+                        key: const ValueKey('profile-save-error'),
+                        style: context.text.bodyMedium?.copyWith(
+                          color: context.colors.error,
                         ),
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
             ),
           ),

@@ -50,6 +50,10 @@ class ClubDashboardFixture {
         }
         if (path.endsWith('/club/clubs')) return _json(clubs);
         if (path.endsWith('/club/venues')) return _json(venues);
+        if (path.endsWith('/club/bookings')) return _json(bookings);
+        if (path.endsWith('/club/refund-expenses')) {
+          return _json(refundExpenses);
+        }
         if (path.endsWith('/availability')) return _json(windows);
       }
       if (request.method == 'DELETE') {
@@ -85,6 +89,19 @@ class ClubDashboardFixture {
         return _json({'detail': 'Save failed'}, saveStatus);
       }
       final body = jsonDecode(request.body) as Map<String, dynamic>;
+      final segments = request.url.pathSegments;
+      if (path.endsWith('/decision')) {
+        bookings.removeWhere(
+          (row) => row['id'] == segments[segments.length - 2],
+        );
+        return _json(body);
+      }
+      if (path.endsWith('/expenses')) {
+        refundExpenses.removeWhere(
+          (row) => row['share_id'] == segments[segments.length - 2],
+        );
+        return http.Response('', 204);
+      }
       if (path.endsWith('/availability')) {
         final window = <String, dynamic>{'id': 'window-new', ...body};
         windows.add(window);
@@ -115,6 +132,8 @@ class ClubDashboardFixture {
   final clubs = <Map<String, dynamic>>[];
   final venues = <Map<String, dynamic>>[];
   final windows = <Map<String, dynamic>>[];
+  final bookings = <Map<String, dynamic>>[];
+  final refundExpenses = <Map<String, dynamic>>[];
   final requests = <http.Request>[];
   bool loadFails = false;
   bool deletionConflicts = false;

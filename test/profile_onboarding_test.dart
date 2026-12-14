@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sport_venue_app/l10n/l10n.dart';
@@ -8,6 +6,7 @@ import 'package:sport_venue_app/src/data/api_client.dart';
 import 'package:sport_venue_app/src/data/app_controller.dart';
 import 'package:sport_venue_app/src/data/session_store.dart';
 import 'package:sport_venue_app/src/router.dart';
+import 'package:sport_venue_app/src/screens/profile_screen.dart';
 import 'package:sport_venue_app/src/theme/app_theme.dart';
 
 import 'support/profile_fixture.dart';
@@ -27,20 +26,29 @@ void main() {
     fixture.client.close();
   });
 
+  testWidgets('restored account with missing names opens home directly', (
+    tester,
+  ) async {
+    _phoneSize(tester);
+    await _launch(tester, controller, 'incomplete');
+    expect(find.byKey(const ValueKey('home-screen')), findsOneWidget);
+    expect(find.text('Давайте познакомимся'), findsNothing);
+    expect(find.byKey(const ValueKey('profile-first-name')), findsNothing);
+    expect(fixture.updates, isEmpty);
+  });
+
   testWidgets(
-    'incomplete restored account asks once and keeps names across launches',
+    'registration names are reused across launches without another form',
     (tester) async {
       _phoneSize(tester);
+      fixture.profile.addAll({
+        'name': 'Анна',
+        'last_name': 'Иванова',
+        'middle_name': 'Сергеевна',
+      });
       await _launch(tester, controller, 'first');
-      expect(find.text('Давайте познакомимся'), findsOneWidget);
-      expect(find.byType(BackButton), findsNothing);
-      expect(find.byKey(const ValueKey('home-screen')), findsNothing);
-      await _fill(tester);
-      await _save(tester);
       expect(find.byKey(const ValueKey('home-screen')), findsOneWidget);
-      expect(controller.fullName, 'Иванова Анна');
-      expect(fixture.profile['last_name'], 'Иванова');
-
+      expect(controller.fullName, 'Иванова Анна Сергеевна');
       final restored = AppController(
         api: fixture.client,
         session: _SavedSession(fixture.client.tokens!),
@@ -48,51 +56,20 @@ void main() {
       addTearDown(restored.dispose);
       await _launch(tester, restored, 'second');
       expect(find.byKey(const ValueKey('home-screen')), findsOneWidget);
-      expect(find.text('Давайте познакомимся'), findsNothing);
-      expect(restored.fullName, 'Иванова Анна');
-      expect(restored.needsProfileName, isFalse);
-      expect(fixture.updates.length, 1);
+      expect(restored.fullName, 'Иванова Анна Сергеевна');
+      expect(find.byKey(const ValueKey('profile-first-name')), findsNothing);
+      expect(fixture.updates, isEmpty);
     },
   );
 
-  testWidgets('validation, failed save and repeated taps keep setup pending', (
-    tester,
-  ) async {
-    _phoneSize(tester);
-    await _launch(tester, controller, 'validation');
-    await _save(tester);
-    expect(find.text('Введите фамилию'), findsOneWidget);
-    expect(find.text('Введите имя'), findsOneWidget);
-    expect(fixture.updates, isEmpty);
-    await _fill(tester);
-    fixture.updateStatus = 503;
-    await _save(tester);
-    expect(find.byKey(const ValueKey('profile-save-error')), findsOneWidget);
-    expect(controller.needsProfileName, isTrue);
-    expect(find.byKey(const ValueKey('home-screen')), findsNothing);
-
-    fixture.updateStatus = 200;
-    final gate = Completer<void>();
-    fixture.beforeUpdate = () => gate.future;
-    await tester.tap(find.byKey(const ValueKey('save-profile-name')));
-    await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('save-profile-name')));
-    await tester.pump();
-    expect(fixture.updates.length, 2);
-    gate.complete();
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('home-screen')), findsOneWidget);
-  });
-
   testWidgets(
-    'route guard prevents skipping setup and preserves the requested link',
+    'missing names never intercept links and the retired setup URL opens home',
     (tester) async {
       _phoneSize(tester);
       await controller.restoreSession();
       final boot = AppBoot()
         ..ready = true
-        ..onboarded = true
-        ..park('/game/shared-game');
+        ..onboarded = true;
       final router = buildRouter(
         controller: controller,
         boot: boot,
@@ -108,36 +85,54 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        Routes.profileSetup,
-      );
-      router.go('/game/shared-game');
+      router.go(Routes.history);
       await tester.pumpAndSettle();
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        Routes.profileSetup,
-      );
-      await _fill(tester);
-      await _save(tester);
-      expect(
-        router.routeInformationProvider.value.uri.path,
-        '/game/shared-game',
-      );
+      expect(router.routeInformationProvider.value.uri.path, Routes.history);
       router.go(Routes.profileSetup);
       await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, Routes.home);
       expect(find.text('Давайте познакомимся'), findsNothing);
+      expect(fixture.updates, isEmpty);
     },
   );
 
-  testWidgets('signing out from setup returns to sign-in', (tester) async {
+  testWidgets('names can still be edited voluntarily from the profile', (
+    tester,
+  ) async {
     _phoneSize(tester);
-    await _launch(tester, controller, 'logout');
-    await tester.tap(find.byKey(const ValueKey('profile-setup-logout')));
+    await controller.restoreSession();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        localizationsDelegates: L.localizationsDelegates,
+        supportedLocales: L.supportedLocales,
+        home: Scaffold(
+          body: ProfileScreen(controller: controller, onLogout: () {}),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
-    expect(controller.isSignedIn, isFalse);
-    expect(fixture.client.tokens, isNull);
-    expect(find.byKey(const ValueKey('phone-field')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('edit-profile-name')));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey('save-profile-name')));
+    await tester.tap(find.byKey(const ValueKey('save-profile-name')));
+    await tester.pumpAndSettle();
+    expect(find.text('Введите фамилию'), findsOneWidget);
+    expect(find.text('Введите имя'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('profile-last-name')),
+      'Иванова',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('profile-first-name')),
+      'Анна',
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('save-profile-name')));
+    await tester.tap(find.byKey(const ValueKey('save-profile-name')));
+    await tester.pumpAndSettle();
+    expect(controller.fullName, 'Иванова Анна');
+    expect(find.byKey(const ValueKey('profile-screen')), findsOneWidget);
+    expect(fixture.updates, hasLength(1));
   });
 }
 
@@ -150,24 +145,6 @@ Future<void> _launch(
     SportVenueApp(key: ValueKey(key), controller: controller),
   );
   await tester.pump(const Duration(milliseconds: 2700));
-  await tester.pumpAndSettle();
-}
-
-Future<void> _fill(WidgetTester tester) async {
-  await tester.enterText(
-    find.byKey(const ValueKey('profile-last-name')),
-    '  Иванова  ',
-  );
-  await tester.enterText(
-    find.byKey(const ValueKey('profile-first-name')),
-    ' Анна ',
-  );
-  await tester.ensureVisible(find.byKey(const ValueKey('save-profile-name')));
-}
-
-Future<void> _save(WidgetTester tester) async {
-  await tester.ensureVisible(find.byKey(const ValueKey('save-profile-name')));
-  await tester.tap(find.byKey(const ValueKey('save-profile-name')));
   await tester.pumpAndSettle();
 }
 

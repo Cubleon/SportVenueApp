@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 
 typedef ApiJsonObject = Map<String, dynamic>;
 typedef ApiJsonList = List<ApiJsonObject>;
-typedef ApiTokensChanged = void Function(ApiTokenPair? tokens);
+typedef ApiTokensChanged = FutureOr<void> Function(ApiTokenPair? tokens);
 
 const String _configuredApiBaseUrl = String.fromEnvironment('API_BASE_URL');
 
@@ -33,6 +33,42 @@ String resolveApiBaseUrl({
 }
 
 enum ApiExceptionKind { authentication, http, invalidResponse, network }
+
+class ApiRegistration {
+  const ApiRegistration({
+    required this.login,
+    required this.password,
+    required this.phone,
+    required this.email,
+    required this.firstName,
+    required this.lastName,
+    this.middleName = '',
+    required this.consentAccepted,
+    required this.termsAccepted,
+  });
+
+  final String login;
+  final String password;
+  final String phone;
+  final String email;
+  final String firstName;
+  final String lastName;
+  final String middleName;
+  final bool consentAccepted;
+  final bool termsAccepted;
+
+  ApiJsonObject toJson() => {
+    'login': login.trim(),
+    'password': password,
+    'phone': phone.trim(),
+    'email': email.trim(),
+    'name': firstName.trim(),
+    'last_name': lastName.trim(),
+    'middle_name': middleName.trim().isEmpty ? null : middleName.trim(),
+    'consent_accepted': consentAccepted,
+    'terms_accepted': termsAccepted,
+  };
+}
 
 /// A failure reported by the API transport layer.
 class ApiException implements Exception {
@@ -217,6 +253,20 @@ class SportVenueApiClient {
   final ApiTokensChanged? onTokensChanged;
   final Duration requestTimeout;
 
+  final Set<ApiTokensChanged> _tokenListeners = {};
+  Future<void>? _tokensPersisted;
+
+  /// Completes when all preceding token changes have reached device storage.
+  Future<void> get tokensPersisted => _tokensPersisted ?? Future<void>.value();
+
+  void addTokensListener(ApiTokensChanged listener) {
+    _tokenListeners.add(listener);
+  }
+
+  void removeTokensListener(ApiTokensChanged listener) {
+    _tokenListeners.remove(listener);
+  }
+
   ApiTokenPair? _tokens;
   Future<ApiTokenPair>? _refreshInFlight;
   int _tokenGeneration = 0;
@@ -325,6 +375,29 @@ class SportVenueApiClient {
     });
   }
 
+  Future<ApiTokenPair> login({
+    required String login,
+    required String password,
+  }) async => ApiTokenPair.fromJson(
+    _parseObject(
+      await _send(
+        'POST',
+        const ['auth', 'login'],
+        body: {'login': login, 'password': password},
+      ),
+    ),
+  );
+
+  Future<ApiTokenPair> register(ApiRegistration registration) async =>
+      ApiTokenPair.fromJson(
+        _parseObject(
+          await _send('POST', const [
+            'auth',
+            'register',
+          ], body: registration.toJson()),
+        ),
+      );
+
   Future<ApiTokenPair> loginClub({
     required String login,
     required String password,
@@ -396,6 +469,39 @@ class SportVenueApiClient {
   Future<ApiJsonList> listManagedClubs() async => _parseObjectList(
     await _send('GET', const ['club', 'clubs'], authenticated: true),
   );
+
+  Future<ApiJsonList> listClubBookings() async => _parseObjectList(
+    await _send('GET', const ['club', 'bookings'], authenticated: true),
+  );
+
+  Future<void> decideClubBooking(
+    String bookingId, {
+    required bool confirm,
+  }) async {
+    await _send(
+      'POST',
+      ['club', 'bookings', bookingId, 'decision'],
+      body: {'status': confirm ? 'confirmed' : 'rejected'},
+      authenticated: true,
+    );
+  }
+
+  Future<ApiJsonList> listClubRefundExpenses() async => _parseObjectList(
+    await _send('GET', const ['club', 'refund-expenses'], authenticated: true),
+  );
+
+  Future<void> reportClubRefundExpenses(
+    String bookingId,
+    String shareId,
+    int expenses,
+  ) async {
+    await _send(
+      'POST',
+      ['club', 'bookings', bookingId, 'shares', shareId, 'expenses'],
+      body: {'expenses': expenses},
+      authenticated: true,
+    );
+  }
 
   Future<ApiJsonObject> createManagedClub({
     required Map<String, Object?> data,
@@ -567,6 +673,7 @@ class SportVenueApiClient {
     double? latitude,
     double? longitude,
     Iterable<String>? preferredSportIds,
+    bool? showPublicProfile,
   }) async {
     final body = <String, Object?>{
       'name': ?name,
@@ -578,6 +685,7 @@ class SportVenueApiClient {
       'city_id': ?cityId,
       'geo_lat': ?latitude,
       'geo_lng': ?longitude,
+      'show_public_profile': ?showPublicProfile,
       if (preferredSportIds != null)
         'preferred_sport_ids': preferredSportIds.toList(growable: false),
     };
@@ -682,6 +790,17 @@ class SportVenueApiClient {
     ], authenticated: true);
     return _parseObject(response);
   }
+
+  Future<ApiJsonObject> refuseShare(String bookingId, String shareId) async =>
+      _parseObject(
+        await _send('POST', [
+          'bookings',
+          bookingId,
+          'shares',
+          shareId,
+          'refuse',
+        ], authenticated: true),
+      );
 
   /// Where the money for a share goes: the SBP link and the QR to show.
   Future<ApiJsonObject> getPaymentInfo() async {
@@ -899,6 +1018,13 @@ class SportVenueApiClient {
         throw _supersededAuthentication();
       }
       _replaceTokens(pair, refreshed: true);
+      // Keep concurrent requests on the same rotation until it is durable.
+      generation = _tokenGeneration;
+      _refreshGeneration = generation;
+      await tokensPersisted;
+      if (generation != _tokenGeneration) {
+        throw _supersededAuthentication();
+      }
       return pair;
     } on ApiException catch (error) {
       if (generation != _tokenGeneration) {
@@ -906,6 +1032,7 @@ class SportVenueApiClient {
       }
       if (error.isUnauthorized) {
         _replaceTokens(null);
+        await tokensPersisted;
       }
       rethrow;
     }
@@ -1146,11 +1273,23 @@ class SportVenueApiClient {
     _tokenGeneration++;
     if (!refreshed) {
       _sessionGeneration++;
+      _refreshInFlight = null;
+      _refreshGeneration = null;
     }
-    _refreshInFlight = null;
-    _refreshGeneration = null;
     _tokens = tokens;
-    onTokensChanged?.call(tokens);
+    final listeners = [?onTokensChanged, ..._tokenListeners];
+    // A slow write must finish before a rotation or logout can replace it.
+    // Recover the queue after failures so the next sign-in can retry storage.
+    _tokensPersisted = tokensPersisted
+        .then<void>((_) {}, onError: (Object error, StackTrace stack) {})
+        .then((_) async {
+          for (final listener in listeners) {
+            await listener(tokens);
+          }
+        });
+    // Synchronous setTokens/clearTokens callers may not await persistence.
+    // The original future still exposes failures to authentication callers.
+    _tokensPersisted!.ignore();
   }
 
   ApiException _supersededAuthentication({Uri? uri}) => ApiException(

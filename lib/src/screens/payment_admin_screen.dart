@@ -191,14 +191,20 @@ class _PaymentAdminScreenState extends State<PaymentAdminScreen> {
   }
 
   Future<void> _refunded(PaymentQueueItem item) async {
+    if (item.awaitingExpenses) return;
+    final zeroRefund = item.amountToRefund == 0;
     final ok = await confirmAction(
       context,
       title: context.l10n.adminRefundTitle,
-      message: context.l10n.adminRefundMessage(
-        item.userName,
-        AppFormatters.money(item.amount),
-      ),
-      confirmLabel: context.l10n.adminRefunded,
+      message: zeroRefund
+          ? context.l10n.refundCoveredByExpenses
+          : context.l10n.adminRefundMessage(
+              item.userName,
+              AppFormatters.money(item.amountToRefund),
+            ),
+      confirmLabel: zeroRefund
+          ? context.l10n.closeWithoutRefund
+          : context.l10n.adminRefunded,
       tone: ButtonTone.commit,
     );
     if (!ok || !mounted) {
@@ -344,7 +350,11 @@ class _QueueCard extends StatelessWidget {
                 ),
               ),
               Text(
-                AppFormatters.money(item.amount),
+                item.awaitingExpenses
+                    ? '—'
+                    : AppFormatters.money(
+                        refund ? item.amountToRefund : item.amount,
+                      ),
                 style: context.text.titleMedium?.copyWith(color: colors.accent),
               ),
             ],
@@ -399,10 +409,14 @@ class _QueueCard extends StatelessWidget {
             ),
           if (note != null && note.isNotEmpty) Text(note, style: muted),
           const SizedBox(height: 12),
-          if (refund)
+          if (refund && item.awaitingExpenses)
+            Text(l10n.refundAwaitingClubExpenses, style: muted)
+          else if (refund)
             PrimaryButton(
               key: ValueKey('admin-refunded-${item.shareId}'),
-              label: l10n.adminRefunded,
+              label: item.amountToRefund == 0
+                  ? l10n.closeWithoutRefund
+                  : l10n.adminRefunded,
               tone: ButtonTone.commit,
               isLoading: busy,
               onPressed: busy ? null : onRefunded,

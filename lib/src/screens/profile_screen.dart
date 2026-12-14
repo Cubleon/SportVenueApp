@@ -256,6 +256,7 @@ Future<void> _confirmLogout(BuildContext context, VoidCallback onLogout) async {
     message: context.l10n.logoutMessage,
     confirmLabel: context.l10n.logoutConfirm,
     cancelLabel: context.l10n.logoutCancel,
+    tone: ButtonTone.neutral,
   );
   if (confirmed) {
     onLogout();
@@ -272,6 +273,7 @@ Future<void> _confirmDelete(
     title: context.l10n.deleteAccountQuestion,
     message: context.l10n.deleteAccountMessage,
     confirmLabel: context.l10n.deleteAccountConfirm,
+    confirmationText: 'УДАЛИТЬ',
   );
   if (!confirmed || !context.mounted) {
     return;

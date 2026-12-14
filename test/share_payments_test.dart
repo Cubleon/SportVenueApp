@@ -55,7 +55,7 @@ void main() {
   }
 
   test('a total splits into whole roubles that add up to it exactly', () {
-    expect(splitIntoShares(1700, 3), [567, 567, 566]);
+    expect(splitIntoShares(1700, 3), [568, 566, 566]);
     expect(splitIntoShares(1600, 4), [400, 400, 400, 400]);
     expect(splitIntoShares(1601, 4).reduce((a, b) => a + b), 1601);
     expect(splitIntoShares(100, 0), isEmpty);

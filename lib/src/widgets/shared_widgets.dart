@@ -733,9 +733,16 @@ class VenueHero extends StatelessWidget {
 String venueHeroTag(Venue venue) => 'venue-picture-${venue.id}';
 
 class BookingSummaryRows extends StatelessWidget {
-  const BookingSummaryRows({super.key, required this.draft});
+  const BookingSummaryRows({
+    super.key,
+    required this.draft,
+    this.viewerShareAmount,
+    this.showSharePrice = true,
+  });
 
   final BookingDraft draft;
+  final int? viewerShareAmount;
+  final bool showSharePrice;
 
   @override
   Widget build(BuildContext context) {
@@ -756,7 +763,9 @@ class BookingSummaryRows extends StatelessWidget {
           label: draft.mode == PaymentMode.split
               ? context.l10n.summaryShares
               : context.l10n.summaryPlayers,
-          value: draft.mode == PaymentMode.split
+          value:
+              draft.mode == PaymentMode.split &&
+                  draft.totalPrice % draft.players == 0
               ? context.l10n.sharesTimesPrice(
                   draft.players,
                   AppFormatters.money(draft.sharePrice),
@@ -768,11 +777,12 @@ class BookingSummaryRows extends StatelessWidget {
           value: AppFormatters.money(draft.totalPrice),
           highlight: true,
         ),
-        SummaryRow(
-          label: context.l10n.summaryYourShare,
-          value: AppFormatters.money(draft.sharePrice),
-          accent: true,
-        ),
+        if (showSharePrice)
+          SummaryRow(
+            label: context.l10n.summaryYourShare,
+            value: AppFormatters.money(viewerShareAmount ?? draft.sharePrice),
+            accent: true,
+          ),
       ]),
     );
   }
@@ -1335,10 +1345,13 @@ Future<bool> confirmAction(
   required String confirmLabel,
   String? cancelLabel,
   ButtonTone tone = ButtonTone.danger,
+  String? confirmationText,
 }) async {
+  var typedConfirmation = '';
   final answer = await showModalBottomSheet<bool>(
     context: context,
     backgroundColor: context.colors.surface,
+    isScrollControlled: confirmationText != null,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
@@ -1346,10 +1359,15 @@ Future<bool> confirmAction(
     // outlives the tap that opened it: cancel a booking and the screen
     // underneath goes away while the sheet is still on screen, and a theme
     // looked up through a dead element takes the whole frame down with it.
-    builder: (sheetContext) {
-      return SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+    builder: (sheetContext) => StatefulBuilder(
+      builder: (sheetContext, setSheetState) => SafeArea(
+        child: SingleChildScrollView(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            20 + MediaQuery.viewInsetsOf(sheetContext).bottom,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1380,11 +1398,28 @@ Future<bool> confirmAction(
                 ),
               ),
               const SizedBox(height: 20),
+              if (confirmationText != null) ...[
+                TextField(
+                  key: const ValueKey('action-confirmation-field'),
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: InputDecoration(
+                    labelText: 'Введите «$confirmationText» для подтверждения',
+                  ),
+                  onChanged: (value) =>
+                      setSheetState(() => typedConfirmation = value),
+                ),
+                const SizedBox(height: 20),
+              ],
               PrimaryButton(
                 key: const ValueKey('confirm-yes'),
                 label: confirmLabel,
                 tone: tone,
-                onPressed: () => Navigator.pop(sheetContext, true),
+                onPressed:
+                    confirmationText == null ||
+                        typedConfirmation == confirmationText
+                    ? () => Navigator.pop(sheetContext, true)
+                    : null,
               ),
               const SizedBox(height: 10),
               // Second, and neutral: the reader arrived here by accident far
@@ -1398,8 +1433,8 @@ Future<bool> confirmAction(
             ],
           ),
         ),
-      );
-    },
+      ),
+    ),
   );
   return answer ?? false;
 }

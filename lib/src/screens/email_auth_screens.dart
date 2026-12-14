@@ -16,15 +16,67 @@ class EmailSignInScreen extends StatefulWidget {
     super.key,
     required this.onContinue,
     required this.onBack,
+    this.onRegister,
   });
   final Future<String?> Function(String email) onContinue;
   final VoidCallback onBack;
+  final VoidCallback? onRegister;
 
   @override
   State<EmailSignInScreen> createState() => _EmailSignInScreenState();
 }
 
 class _EmailSignInScreenState extends State<EmailSignInScreen> {
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(
+      leading: BackButton(onPressed: widget.onBack),
+      title: Text(context.l10n.signInWithEmail),
+    ),
+    body: SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Center(child: AppLogo(size: 52)),
+            const SizedBox(height: 28),
+            EmailSignInForm(
+              onContinue: widget.onContinue,
+              onBusyChanged: (busy) => setState(() => _busy = busy),
+            ),
+            if (widget.onRegister != null)
+              TextButton(
+                key: const ValueKey('email-open-registration'),
+                onPressed: _busy ? null : widget.onRegister,
+                child: const Text('Нет аккаунта? Зарегистрироваться'),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class EmailSignInForm extends StatefulWidget {
+  const EmailSignInForm({
+    super.key,
+    required this.onContinue,
+    this.onBusyChanged,
+    this.showTitle = true,
+  });
+
+  final Future<String?> Function(String email) onContinue;
+  final ValueChanged<bool>? onBusyChanged;
+  final bool showTitle;
+
+  @override
+  State<EmailSignInForm> createState() => _EmailSignInFormState();
+}
+
+class _EmailSignInFormState extends State<EmailSignInForm> {
   final _email = TextEditingController();
   bool _accepted = false;
   bool _consentMissing = false;
@@ -51,103 +103,92 @@ class _EmailSignInScreenState extends State<EmailSignInScreen> {
       _busy = true;
       _error = null;
     });
+    widget.onBusyChanged?.call(true);
     final error = await widget.onContinue(_email.text.trim());
     if (!mounted) return;
     setState(() {
       _busy = false;
       _error = error;
     });
+    widget.onBusyChanged?.call(false);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(onPressed: widget.onBack),
-        title: Text(l10n.signInWithEmail),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Center(child: AppLogo(size: 52)),
-              const SizedBox(height: 28),
-              Text(l10n.emailSignInTitle, style: context.text.headlineSmall),
-              const SizedBox(height: 12),
-              Text(
-                l10n.emailSignInHint,
-                style: context.text.bodyMedium?.copyWith(
-                  color: context.colors.muted,
-                ),
-              ),
-              const SizedBox(height: 24),
-              TextField(
-                key: const ValueKey('email-field'),
-                controller: _email,
-                enabled: !_busy,
-                autofocus: true,
-                keyboardType: TextInputType.emailAddress,
-                textInputAction: TextInputAction.done,
-                autocorrect: false,
-                enableSuggestions: false,
-                autofillHints: const [AutofillHints.email],
-                inputFormatters: [LengthLimitingTextInputFormatter(254)],
-                decoration: InputDecoration(
-                  labelText: l10n.emailLabel,
-                  hintText: 'you@example.com',
-                ),
-                onChanged: (_) => setState(() => _error = null),
-                onSubmitted: (_) => _continue(),
-              ),
-              const SizedBox(height: 14),
-              CheckboxListTile(
-                key: const ValueKey('email-consent-toggle'),
-                contentPadding: EdgeInsets.zero,
-                controlAffinity: ListTileControlAffinity.leading,
-                value: _accepted,
-                onChanged: _busy
-                    ? null
-                    : (value) => setState(() {
-                        _accepted = value ?? false;
-                        if (_accepted) _consentMissing = false;
-                      }),
-                title: Text(l10n.consent, style: context.text.bodySmall),
-              ),
-              if (_consentMissing)
-                Text(
-                  l10n.consentRequired,
-                  style: context.text.bodySmall?.copyWith(
-                    color: context.colors.error,
-                  ),
-                ),
-              const SizedBox(height: 16),
-              PrimaryButton(
-                key: const ValueKey('send-email-code'),
-                label: l10n.sendEmailCode,
-                onPressed: _valid && !_busy ? _continue : null,
-              ),
-              if (_busy)
-                const Padding(
-                  padding: EdgeInsets.only(top: 16),
-                  child: Center(child: CircularProgressIndicator()),
-                ),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 16),
-                  child: Text(
-                    _error!,
-                    style: context.text.bodySmall?.copyWith(
-                      color: context.colors.error,
-                    ),
-                  ),
-                ),
-            ],
-          ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (widget.showTitle) ...[
+          Text(l10n.emailSignInTitle, style: context.text.headlineSmall),
+          const SizedBox(height: 12),
+        ],
+        Text(
+          l10n.emailSignInHint,
+          style: context.text.bodyMedium?.copyWith(color: context.colors.muted),
         ),
-      ),
+        const SizedBox(height: 24),
+        TextField(
+          key: const ValueKey('email-field'),
+          controller: _email,
+          enabled: !_busy,
+          autofocus: true,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.done,
+          autocorrect: false,
+          enableSuggestions: false,
+          autofillHints: const [AutofillHints.email],
+          inputFormatters: [LengthLimitingTextInputFormatter(254)],
+          decoration: InputDecoration(
+            labelText: l10n.emailLabel,
+            hintText: 'you@example.com',
+          ),
+          onChanged: (_) => setState(() => _error = null),
+          onSubmitted: (_) => _continue(),
+        ),
+        const SizedBox(height: 14),
+        CheckboxListTile(
+          key: const ValueKey('email-consent-toggle'),
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          value: _accepted,
+          onChanged: _busy
+              ? null
+              : (value) => setState(() {
+                  _accepted = value ?? false;
+                  if (_accepted) _consentMissing = false;
+                }),
+          title: Text(l10n.consent, style: context.text.bodySmall),
+        ),
+        if (_consentMissing)
+          Text(
+            l10n.consentRequired,
+            style: context.text.bodySmall?.copyWith(
+              color: context.colors.error,
+            ),
+          ),
+        const SizedBox(height: 16),
+        PrimaryButton(
+          key: const ValueKey('send-email-code'),
+          label: l10n.sendEmailCode,
+          onPressed: _valid && !_busy ? _continue : null,
+        ),
+        if (_busy)
+          const Padding(
+            padding: EdgeInsets.only(top: 16),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Text(
+              _error!,
+              style: context.text.bodySmall?.copyWith(
+                color: context.colors.error,
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

@@ -498,9 +498,11 @@ class _BookingScreenState extends State<BookingScreen> {
                 SliverToBoxAdapter(
                   child: RevealStep(
                     visible: _timeChosen,
-                    child: const Padding(
-                      padding: EdgeInsets.fromLTRB(20, 12, 20, 12),
-                      child: _CancellationTermsCard(),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+                      child: _CancellationTermsCard(
+                        hours: _venue?.freeCancelHours,
+                      ),
                     ),
                   ),
                 ),
@@ -842,7 +844,9 @@ class _BookingConfirmationScreenState extends State<BookingConfirmationScreen> {
                 const SizedBox(height: 12),
                 _BookingDetailsCard(draft: widget.draft),
                 const SizedBox(height: 12),
-                const _CancellationTermsCard(),
+                _CancellationTermsCard(
+                  hours: widget.draft.venue.freeCancelHours,
+                ),
               ],
             ),
             Positioned(
@@ -967,6 +971,12 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     final canCancel =
         booking.isActive && widget.controller.canCancelBooking(booking);
     final mine = booking.myShare;
+    final canRefuse =
+        booking.isActive &&
+        !canCancel &&
+        mine?.isPaid == true &&
+        booking.freeCancelUntil != null &&
+        !booking.hasStarted(widget.controller.now);
     // The reader's own share is the one thing on this screen they can do
     // something about; it gets the button, and the cancel goes under it.
     final canPay =
@@ -1005,7 +1015,11 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                 BookingStatusCard(booking: booking),
                 const SizedBox(height: 12),
                 // The state is said once, by the card above.
-                _BookingDetailsCard(draft: booking.draft),
+                _BookingDetailsCard(
+                  draft: booking.draft,
+                  viewerShareAmount: mine?.amount,
+                  showSharePrice: mine != null,
+                ),
                 if (booking.isActive) ...[
                   const SizedBox(height: 12),
                   PlanActions(
@@ -1022,7 +1036,17 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                   _SharesCard(booking: booking),
                 ],
                 const SizedBox(height: 12),
-                const _CancellationTermsCard(),
+                _CancellationTermsCard(until: booking.freeCancelDisplayTime),
+                for (final refund in booking.myRefunds) ...[
+                  const SizedBox(height: 12),
+                  AppCard(child: Text(bookingRefundMessage(context, refund))),
+                ],
+                if (canRefuse)
+                  TextButton(
+                    key: const ValueKey('refuse-paid-share'),
+                    onPressed: _loading ? null : () => _refuse(booking),
+                    child: Text(context.l10n.refusePaidShare),
+                  ),
                 if (canCancel) ...[
                   const SizedBox(height: 8),
                   Center(
@@ -1051,7 +1075,10 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
                     ),
                   ),
                 ],
-                if (!canCancel && !canTake) ...[
+                if (!canCancel &&
+                    !canTake &&
+                    !canRefuse &&
+                    booking.myRefunds.isEmpty) ...[
                   const SizedBox(height: 12),
                   AppCard(
                     child: Text(
@@ -1141,15 +1168,22 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
   }
 
   Future<void> _cancel() async {
-    final draft = _booking.draft;
+    final booking = _booking;
+    final draft = booking.draft;
+    final l10n = context.l10n;
+    final late =
+        booking.statusCode == 'confirmed' &&
+        booking.isPastFreeCancellation(widget.controller.now);
     final confirmed = await confirmAction(
       context,
       title: context.l10n.cancelBookingQuestion,
-      message: context.l10n.cancelBookingMessage(
-        draft.venue.name.capitalized,
-        AppFormatters.dateFull(draft.date),
-        draft.timeRange,
-      ),
+      message:
+          l10n.cancelBookingMessage(
+            draft.venue.name.capitalized,
+            AppFormatters.dateFull(draft.date),
+            draft.timeRange,
+          ) +
+          (late ? '\n\n${l10n.lateOrganizerCancellation}' : ''),
       confirmLabel: context.l10n.cancelBooking,
       cancelLabel: context.l10n.keepBooking,
     );
@@ -1178,16 +1212,56 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
       showAppSnack(context, errorText(context, error), tone: SnackTone.failed);
     }
   }
+
+  Future<void> _refuse(Booking booking) async {
+    final l10n = context.l10n;
+    final confirmed = await confirmAction(
+      context,
+      title: l10n.refusePaidShareQuestion,
+      message: booking.isPastFreeCancellation(widget.controller.now)
+          ? l10n.refusePaidShareLate
+          : l10n.refusePaidShareFree,
+      confirmLabel: l10n.refusePaidShare,
+      cancelLabel: l10n.stay,
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _loading = true);
+    try {
+      await widget.controller.refusePaidShare(booking);
+    } catch (error) {
+      if (mounted) {
+        showAppSnack(
+          context,
+          errorText(context, error),
+          tone: SnackTone.failed,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 }
 
 class _BookingDetailsCard extends StatelessWidget {
-  const _BookingDetailsCard({required this.draft});
+  const _BookingDetailsCard({
+    required this.draft,
+    this.viewerShareAmount,
+    this.showSharePrice = true,
+  });
 
   final BookingDraft draft;
+  final int? viewerShareAmount;
+  final bool showSharePrice;
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(child: BookingSummaryRows(draft: draft));
+    return AppCard(
+      child: BookingSummaryRows(
+        draft: draft,
+        viewerShareAmount: viewerShareAmount,
+        showSharePrice: showSharePrice,
+      ),
+    );
   }
 }
 
@@ -1265,7 +1339,11 @@ class _SharesCard extends StatelessWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      share.isOpen ? context.l10n.shareOpenSeat : share.name,
+                      share.isOpen
+                          ? context.l10n.shareOpenSeat
+                          : share.nameHidden
+                          ? context.l10n.seatOccupied
+                          : share.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: context.text.bodyMedium?.copyWith(
@@ -1341,12 +1419,24 @@ int _owing(Booking booking) => booking.shares
 
 Future<void> _copyReminder(BuildContext context, Booking booking) async {
   final l10n = context.l10n;
+  final amounts = booking.shares
+      .where(
+        (share) =>
+            !share.isCurrentUser &&
+            (share.status == ShareStatus.unpaid ||
+                share.status == ShareStatus.notFound),
+      )
+      .map((share) => share.amount)
+      .toSet();
+  final venue = booking.draft.venue.name.capitalized;
+  final when =
+      '${AppFormatters.dateShort(booking.draft.date)}, ${booking.draft.timeRange}';
+  final amount = amounts.length == 1 ? amounts.single : null;
   final text = [
-    l10n.payReminderText(
-      AppFormatters.money(booking.draft.sharePrice),
-      booking.draft.venue.name.capitalized,
-      '${AppFormatters.dateShort(booking.draft.date)}, ${booking.draft.timeRange}',
-    ),
+    if (amount != null)
+      l10n.payReminderText(AppFormatters.money(amount), venue, when)
+    else
+      l10n.payReminderWithoutAmount(venue, when),
     l10n.payReminderDeadline(AppFormatters.moment(booking.deadline)),
     if (canShareLinks) shareLink(Routes.booking(booking.id)),
   ].join(' ');
@@ -1426,7 +1516,10 @@ class _ExplainerRow extends StatelessWidget {
 }
 
 class _CancellationTermsCard extends StatelessWidget {
-  const _CancellationTermsCard();
+  const _CancellationTermsCard({this.hours, this.until});
+
+  final int? hours;
+  final DateTime? until;
 
   @override
   Widget build(BuildContext context) {
@@ -1439,6 +1532,14 @@ class _CancellationTermsCard extends StatelessWidget {
             style: AppTheme.sectionLabel(context),
           ),
           const SizedBox(height: 12),
+          if (until case final cutoff?)
+            _Bullet(
+              text: context.l10n.freeCancellationUntil(
+                AppFormatters.moment(cutoff),
+              ),
+            )
+          else if (hours case final limit?)
+            _Bullet(text: context.l10n.freeCancellationHours(limit)),
           _Bullet(text: context.l10n.cancellationTermAuto),
           _Bullet(text: context.l10n.cancellationTermRefund),
         ],

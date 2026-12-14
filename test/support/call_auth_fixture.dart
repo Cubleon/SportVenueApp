@@ -21,8 +21,10 @@ class CallAuthFixture {
   final profile = <String, dynamic>{
     'id': 'user-1',
     'phone': '+79000000000',
-    'name': null,
-    'last_name': null,
+    'name': 'Иван',
+    'login': 'ivan',
+    'email': 'ivan@example.test',
+    'last_name': 'Иванов',
     'middle_name': null,
     'preferred_sports': [],
   };

@@ -25,7 +25,7 @@ void main() {
   test(
     'club credentials establish a separate session without personal names',
     () async {
-      await controller.loginClub('  club  ', ' password ');
+      await controller.loginWithPassword('  club  ', ' password ');
       expect(jsonDecode(fixture.requests.first.body), {
         'login': 'club',
         'password': ' password ',
@@ -34,7 +34,7 @@ void main() {
       expect(controller.isClubAccount, isTrue);
       expect(controller.userId, 'club-account');
       expect(controller.needsClubName, isTrue);
-      expect(controller.needsProfileName, isFalse);
+
       expect(fixture.store.tokens?.accessToken, 'club-access');
       expect(
         fixture.requests.any(
@@ -50,11 +50,11 @@ void main() {
   test(
     'club name is normalized, persisted and reused on session restore',
     () async {
-      await controller.loginClub('club', 'password');
+      await controller.loginWithPassword('club', 'password');
       await controller.updateClubName('  Арена \n   Север  ');
       expect(controller.clubName, 'Арена Север');
       expect(controller.needsClubName, isFalse);
-      expect(controller.needsProfileName, isFalse);
+
       final update = fixture.requests.singleWhere(
         (request) =>
             request.method == 'PATCH' &&
@@ -75,7 +75,7 @@ void main() {
       expect(await restored.restoreSession(), isTrue);
       expect(restored.clubName, 'Арена Север');
       expect(restored.needsClubName, isFalse);
-      expect(restored.needsProfileName, isFalse);
+
       expect(
         nextFixture.requests.any(
           (request) => request.url.path.endsWith('/login'),
@@ -88,7 +88,7 @@ void main() {
   test('wrong credentials leave no authenticated or stored session', () async {
     fixture.loginStatus = 401;
     await expectLater(
-      controller.loginClub('club', 'wrong'),
+      controller.loginWithPassword('club', 'wrong'),
       throwsA(isA<ApiException>()),
     );
     expect(controller.isSignedIn, isFalse);
@@ -100,7 +100,7 @@ void main() {
   test(
     'club name cannot be blank and failed saving retains onboarding',
     () async {
-      await controller.loginClub('club', 'password');
+      await controller.loginWithPassword('club', 'password');
       await expectLater(
         controller.updateClubName('  \n  '),
         throwsArgumentError,
@@ -126,7 +126,7 @@ void main() {
       started.complete();
       await finish.future;
     };
-    final login = controller.loginClub('club', 'password');
+    final login = controller.loginWithPassword('club', 'password');
     await started.future;
     controller.logout();
     finish.complete();
@@ -147,7 +147,7 @@ void main() {
       started.complete();
       await finish.future;
     };
-    final login = controller.loginClub('club', 'password');
+    final login = controller.loginWithPassword('club', 'password');
     await started.future;
     controller.logout();
     finish.complete();
@@ -160,7 +160,7 @@ void main() {
   });
 
   test('logout ignores a late club name response', () async {
-    await controller.loginClub('club', 'password');
+    await controller.loginWithPassword('club', 'password');
     final started = Completer<void>();
     final finish = Completer<void>();
     fixture.beforeName = () async {
@@ -196,7 +196,7 @@ void main() {
             ? controller.checkPhoneVerification()
             : controller.verifyEmailCode('012345');
         await started.future;
-        await controller.loginClub('club', 'password');
+        await controller.loginWithPassword('club', 'password');
         finish.complete();
         await pending;
         expect(controller.isSignedIn, isTrue);
@@ -218,7 +218,7 @@ void main() {
         started.complete();
         await finish.future;
       };
-      final pending = controller.loginClub('club', 'password');
+      final pending = controller.loginWithPassword('club', 'password');
       await started.future;
       await controller.startPhoneVerification('+79000000000');
       finish.complete();
@@ -235,11 +235,14 @@ void main() {
   ) async {
     _phone(tester);
     await _launch(tester, controller);
-    await _openClubLogin(tester);
+    await _openPasswordLogin(tester);
     expect(find.byKey(const ValueKey('phone-field')), findsNothing);
-    expect(find.byKey(const ValueKey('email-sign-in')), findsNothing);
+    expect(find.byKey(const ValueKey('email-field')), findsNothing);
     await _enterCredentials(tester);
     expect(controller.isSignedIn, isTrue);
+    final request = fixture.requests.first;
+    expect(request.url.path, '/api/v1/auth/login');
+    expect(jsonDecode(request.body), {'login': 'club', 'password': 'password'});
     expect(find.byKey(const ValueKey('club-name-field')), findsOneWidget);
     _expectNoPlayerOnboarding();
     await tester.enterText(
@@ -254,25 +257,53 @@ void main() {
     _expectNoPlayerOnboarding();
     await tester.tap(find.byKey(const ValueKey('club-logout')));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('club-login-field')), findsOneWidget);
+    expect(find.byKey(const ValueKey('login-field')), findsOneWidget);
     expect(find.byKey(const ValueKey('home-screen')), findsNothing);
     expect(fixture.store.tokens, isNull);
   });
 
-  testWidgets('wrong credentials keep the club login form without a session', (
+  testWidgets('wrong club credentials keep the shared password form open', (
     tester,
   ) async {
     _phone(tester);
     fixture.loginStatus = 401;
     await _launch(tester, controller);
-    await _openClubLogin(tester);
+    await _openPasswordLogin(tester);
     await _enterCredentials(tester, password: 'wrong');
     expect(controller.isSignedIn, isFalse);
     expect(fixture.store.tokens, isNull);
-    expect(find.byKey(const ValueKey('club-login-field')), findsOneWidget);
+    expect(find.text('Неверный логин или пароль.'), findsOneWidget);
+    expect(find.byKey(const ValueKey('login-field')), findsOneWidget);
     expect(find.byKey(const ValueKey('club-name-field')), findsNothing);
     expect(find.byKey(const ValueKey('club-dashboard')), findsNothing);
   });
+
+  testWidgets('returning club opens its dashboard from shared password login', (
+    tester,
+  ) async {
+    _phone(tester);
+    fixture.profile['club_name'] = 'Арена';
+    await _launch(tester, controller);
+    await _openPasswordLogin(tester);
+    await _enterCredentials(tester);
+    expect(find.byKey(const ValueKey('club-dashboard')), findsOneWidget);
+    expect(find.byKey(const ValueKey('club-name-field')), findsNothing);
+    _expectNoPlayerOnboarding();
+  });
+
+  for (final location in ['/club', '/signin?account=club']) {
+    testWidgets('opening $location uses the shared password form', (
+      tester,
+    ) async {
+      _phone(tester);
+      tester.platformDispatcher.defaultRouteNameTestValue = location;
+      addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+      await _launch(tester, controller);
+      expect(find.byKey(const ValueKey('login-field')), findsOneWidget);
+      expect(find.byKey(const ValueKey('account-type-selector')), findsNothing);
+      expect(fixture.requests, isEmpty);
+    });
+  }
 
   for (final named in [false, true]) {
     testWidgets(
@@ -283,7 +314,7 @@ void main() {
         fixture.profile['club_name'] = named ? 'Сохранённый клуб' : '  ';
         await _launch(tester, controller);
         expect(controller.isClubAccount, isTrue);
-        expect(controller.needsProfileName, isFalse);
+
         _expectNoPlayerOnboarding();
         expect(
           find.byKey(ValueKey(named ? 'club-dashboard' : 'club-name-field')),
@@ -292,10 +323,7 @@ void main() {
         if (!named) {
           await tester.tap(find.byKey(const ValueKey('club-name-logout')));
           await tester.pumpAndSettle();
-          expect(
-            find.byKey(const ValueKey('club-login-field')),
-            findsOneWidget,
-          );
+          expect(find.byKey(const ValueKey('login-field')), findsOneWidget);
         }
       },
     );
@@ -309,26 +337,24 @@ void _expectNoPlayerOnboarding() {
   expect(find.text('Давайте познакомимся'), findsNothing);
 }
 
-Future<void> _openClubLogin(WidgetTester tester) async {
-  await tester.tap(find.text('Я клуб'));
+Future<void> _openPasswordLogin(WidgetTester tester) async {
+  expect(find.byKey(const ValueKey('account-type-selector')), findsNothing);
+  await tester.tap(find.text('По логину'));
   await tester.pumpAndSettle();
-  expect(find.byKey(const ValueKey('club-login-field')), findsOneWidget);
+  expect(find.byKey(const ValueKey('login-field')), findsOneWidget);
 }
 
 Future<void> _enterCredentials(
   WidgetTester tester, {
   String password = 'password',
 }) async {
+  await tester.enterText(find.byKey(const ValueKey('login-field')), 'club');
   await tester.enterText(
-    find.byKey(const ValueKey('club-login-field')),
-    'club',
-  );
-  await tester.enterText(
-    find.byKey(const ValueKey('club-password-field')),
+    find.byKey(const ValueKey('password-field')),
     password,
   );
-  await tester.ensureVisible(find.byKey(const ValueKey('club-login-submit')));
-  await tester.tap(find.byKey(const ValueKey('club-login-submit')));
+  await tester.ensureVisible(find.byKey(const ValueKey('login-submit')));
+  await tester.tap(find.byKey(const ValueKey('login-submit')));
   await tester.pumpAndSettle();
 }
 
@@ -396,7 +422,7 @@ class _ClubAuthFixture {
             ? _json({'status': 'confirmed', 'tokens': playerTokens})
             : _json(playerTokens);
       }
-      if (path.endsWith('/auth/club/login')) {
+      if (path.endsWith('/auth/login')) {
         await beforeLogin?.call();
         return loginStatus == 200
             ? _json(_tokens)

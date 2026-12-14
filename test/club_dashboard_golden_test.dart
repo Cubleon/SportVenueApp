@@ -8,7 +8,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sport_venue_app/l10n/l10n.dart';
 import 'package:sport_venue_app/src/screens/club_dashboard_screen.dart';
-import 'package:sport_venue_app/src/screens/club_login_screen.dart';
 import 'package:sport_venue_app/src/screens/club_name_setup_screen.dart';
 import 'package:sport_venue_app/src/theme/app_theme.dart';
 
@@ -68,33 +67,29 @@ void main() {
         await tester.pumpWidget(const SizedBox());
       });
     }
-    for (final view in ['login', 'name']) {
-      testWidgets('$theme club $view', (tester) async {
-        tester.view.physicalSize = const Size(430, 932);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        await tester.pumpWidget(
-          MaterialApp(
-            debugShowCheckedModeBanner: false,
-            theme: dark ? AppTheme.dark() : AppTheme.light(),
-            localizationsDelegates: L.localizationsDelegates,
-            supportedLocales: L.supportedLocales,
-            home: view == 'login'
-                ? ClubLoginScreen(onLogin: (_, _) async => null, onBack: () {})
-                : ClubNameSetupScreen(
-                    onContinue: (_) async => null,
-                    onLogout: () {},
-                  ),
+    testWidgets('$theme club name', (tester) async {
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: dark ? AppTheme.dark() : AppTheme.light(),
+          localizationsDelegates: L.localizationsDelegates,
+          supportedLocales: L.supportedLocales,
+          home: ClubNameSetupScreen(
+            onContinue: (_) async => null,
+            onLogout: () {},
           ),
-        );
-        await tester.pumpAndSettle();
-        await expectLater(
-          find.byType(MaterialApp),
-          matchesGoldenFile('goldens/$theme-club-$view.png'),
-        );
-        await tester.pumpWidget(const SizedBox());
-      });
-    }
+        ),
+      );
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(MaterialApp),
+        matchesGoldenFile('goldens/$theme-club-name.png'),
+      );
+      await tester.pumpWidget(const SizedBox());
+    });
   }
 }

@@ -38,7 +38,8 @@ class BookingStatusCard extends StatelessWidget {
     final l10n = context.l10n;
     final title = switch (state) {
       _BookingState.collecting => l10n.bookingStateCollectingTitle,
-      _BookingState.awaiting => l10n.payPendingTitle,
+      _BookingState.awaiting =>
+        booking.awaitingClub ? l10n.bookingAwaitsClub : l10n.payPendingTitle,
       _BookingState.confirmed => l10n.bookingStateConfirmedTitle,
       _BookingState.expired => l10n.bookingStateExpiredTitle,
       _BookingState.cancelled => l10n.bookingStateCancelledTitle,
@@ -49,13 +50,18 @@ class BookingStatusCard extends StatelessWidget {
       _BookingState.collecting => l10n.bookingStateCollectingBody(
         AppFormatters.moment(booking.deadline),
       ),
-      _BookingState.awaiting => l10n.bookingStateAwaitingBody,
+      _BookingState.awaiting =>
+        booking.awaitingClub
+            ? l10n.bookingAwaitsClubBody
+            : l10n.bookingStateAwaitingBody,
       _BookingState.confirmed => l10n.bookingStateConfirmedBody(
         '${AppFormatters.dateFull(booking.draft.date)}, '
         '${booking.draft.timeRange}',
       ),
       _BookingState.expired => l10n.bookingStateExpiredBody,
-      _BookingState.cancelled || _BookingState.unknown => null,
+      _BookingState.cancelled =>
+        booking.clubStatus == 'rejected' ? l10n.bookingClubRejected : null,
+      _BookingState.unknown => null,
     };
     final refund =
         state == _BookingState.expired || state == _BookingState.cancelled
@@ -148,9 +154,9 @@ class BookingStatusCard extends StatelessWidget {
     if (mine != null) {
       return switch (mine.status) {
         ShareStatus.refundDue ||
+        ShareStatus.refunded => bookingRefundMessage(context, mine),
         ShareStatus.paid ||
         ShareStatus.pendingConfirmation => l10n.bookingStateRefundDue,
-        ShareStatus.refunded => l10n.bookingStateRefunded,
         _ => l10n.bookingStateYouDidNotPay,
       };
     }
@@ -166,6 +172,23 @@ class BookingStatusCard extends StatelessWidget {
     }
     return l10n.bookingStateNoMoney;
   }
+}
+
+String bookingRefundMessage(BuildContext context, BookingShare share) {
+  final l10n = context.l10n;
+  final amount = share.refundAmount;
+  if (amount == null && share.expenseReportUntil != null) {
+    return l10n.refundAwaitingClubExpenses;
+  }
+  if (amount == 0) return l10n.refundCoveredByExpenses;
+  if (share.status == ShareStatus.refunded) {
+    return amount == null
+        ? l10n.bookingStateRefunded
+        : l10n.refundAmountReturned(AppFormatters.money(amount));
+  }
+  return amount == null
+      ? l10n.bookingStateRefundDue
+      : l10n.refundAmountDue(AppFormatters.money(amount));
 }
 
 enum _BookingState {

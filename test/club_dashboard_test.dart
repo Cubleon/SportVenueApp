@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sport_venue_app/l10n/l10n.dart';
+import 'package:sport_venue_app/src/data/formatters.dart';
 import 'package:sport_venue_app/src/screens/club_dashboard_screen.dart';
 import 'package:sport_venue_app/src/theme/app_theme.dart';
 import 'package:sport_venue_app/src/widgets/shared_widgets.dart';
@@ -14,6 +15,60 @@ void main() {
   late ClubDashboardFixture fixture;
   setUp(() => fixture = ClubDashboardFixture());
   tearDown(() => fixture.client.close());
+
+  testWidgets(
+    'the club confirms a time and reports the cost of a late refusal',
+    (tester) async {
+      fixture.bookings.add({
+        'id': 'booking-1',
+        'organizer_id': 'player-1',
+        'players_count': 2,
+        'status': 'awaiting_confirmation',
+        'payment_mode': 'split',
+        'created_at': '2027-01-03T10:00:00Z',
+        'club_status': 'pending',
+        'club_response_deadline_at': '2027-01-05T16:00:00Z',
+        'total_price': 2500,
+        'share_price': 1250,
+        'time_slot': {
+          'starts_at': '2027-01-05T17:00:00Z',
+          'duration_minutes': 60,
+        },
+        'venue': {
+          ...fixture.venues.first,
+          'address': 'Москва',
+          'geo_lat': 55.715,
+          'geo_lng': 37.555,
+          'rating': 0,
+          'managed_schedule': true,
+        },
+      });
+      fixture.refundExpenses.add({
+        'booking_id': 'booking-2',
+        'share_id': 'share-2',
+        'venue_name': 'Теннисный корт №2',
+        'amount': 850,
+        'expense_report_until': '2027-01-05T13:00:00Z',
+      });
+      await _pump(tester, fixture);
+      await _tap(tester, find.byTooltip('Бронирования клуба'));
+      await _tap(tester, find.text('Подтвердить время'));
+      expect(find.text('Нет новых броней'), findsOneWidget);
+      final decision = fixture.requests.singleWhere(
+        (request) => request.url.path.endsWith('/decision'),
+      );
+      expect(jsonDecode(decision.body), {'status': 'confirmed'});
+      await _tap(tester, find.text('Указать'));
+      await tester.enterText(find.byType(TextField), '250');
+      await tester.pump();
+      await _tap(tester, find.text('Вернуть ${AppFormatters.money(600)}'));
+      final expense = fixture.requests.singleWhere(
+        (request) => request.url.path.endsWith('/expenses'),
+      );
+      expect(jsonDecode(expense.body), {'expenses': 250});
+      expect(find.text('Клубу не нужно сообщать расходы'), findsOneWidget);
+    },
+  );
 
   testWidgets('first club requires name, address and a point on the map', (
     tester,

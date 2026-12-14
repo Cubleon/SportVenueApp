@@ -15,8 +15,13 @@ class _DeveloperFixture {
     httpClient: MockClient((request) async {
       requests.add(request);
       final path = request.url.path;
-      if (path.endsWith('/auth/dev')) {
+      if (path.endsWith('/auth/login')) {
         await beforeLogin?.call();
+        final credentials = jsonDecode(request.body) as Map<String, dynamic>;
+        if (credentials['login'] != 'admin' ||
+            credentials['password'] != 'password') {
+          return _json({'detail': 'invalid login or password'}, 401);
+        }
         if (disabled) return _json({'detail': 'Not Found'}, 404);
         return _json({
           'access_token': 'dev-access',
@@ -69,75 +74,63 @@ void main() {
     fixture.client.close();
   });
 
-  testWidgets('one click without phone or consent opens home', (tester) async {
-    tester.view.physicalSize = const Size(430, 932);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(SportVenueApp(controller: controller));
-    await tester.pump(const Duration(milliseconds: 2700));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('developer-sign-in')));
-    await tester.tap(find.byKey(const ValueKey('developer-sign-in')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('home-screen')), findsOneWidget);
-    expect(controller.isSignedIn, isTrue);
-    expect(controller.userName, 'Разработчик Тестовый');
-    expect(fixture.requests.where((r) => r.method == 'POST').length, 1);
-    controller.logout();
-    await tester.pumpAndSettle();
-    expect(fixture.client.tokens, isNull);
-    expect(find.byKey(const ValueKey('developer-sign-in')), findsOneWidget);
-  });
+  testWidgets(
+    'standard password form signs in the developer without role buttons',
+    (tester) async {
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(SportVenueApp(controller: controller));
+      await tester.pump(const Duration(milliseconds: 2700));
+      await tester.pumpAndSettle();
+      await _signIn(tester);
+      expect(find.byKey(const ValueKey('home-screen')), findsOneWidget);
+      expect(controller.isSignedIn, isTrue);
+      expect(controller.userName, 'Разработчик Тестовый');
+      expect(fixture.requests.where((r) => r.method == 'POST').length, 1);
+      controller.logout();
+      await tester.pumpAndSettle();
+      expect(fixture.client.tokens, isNull);
+      expect(find.byKey(const ValueKey('developer-sign-in')), findsNothing);
+      expect(find.byKey(const ValueKey('moderator-sign-in')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('login-method-selector')),
+        findsOneWidget,
+      );
+    },
+  );
 
-  testWidgets('developer fills missing name once before opening home', (
-    tester,
-  ) async {
-    fixture.profile['last_name'] = null;
-    tester.view.physicalSize = const Size(430, 932);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(SportVenueApp(controller: controller));
-    await tester.pump(const Duration(milliseconds: 2700));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('developer-sign-in')));
-    await tester.tap(find.byKey(const ValueKey('developer-sign-in')));
-    await tester.pumpAndSettle();
-    expect(find.text('Давайте познакомимся'), findsOneWidget);
-    expect(
-      tester
-          .widget<TextFormField>(
-            find.byKey(const ValueKey('profile-first-name')),
-          )
-          .controller!
-          .text,
-      'Разработчик',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('profile-last-name')),
-      'Тестовый',
-    );
-    await tester.ensureVisible(find.byKey(const ValueKey('save-profile-name')));
-    await tester.tap(find.byKey(const ValueKey('save-profile-name')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('home-screen')), findsOneWidget);
-    expect(find.text('Какой спорт?'), findsNothing);
-    controller.logout();
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('developer-sign-in')));
-    await tester.tap(find.byKey(const ValueKey('developer-sign-in')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('home-screen')), findsOneWidget);
-    expect(find.text('Давайте познакомимся'), findsNothing);
-  });
+  testWidgets(
+    'developer with an incomplete name opens home without profile onboarding',
+    (tester) async {
+      fixture.profile['last_name'] = null;
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(SportVenueApp(controller: controller));
+      await tester.pump(const Duration(milliseconds: 2700));
+      await tester.pumpAndSettle();
+      await _signIn(tester);
+      expect(find.text('Давайте познакомимся'), findsNothing);
+      expect(find.byKey(const ValueKey('profile-first-name')), findsNothing);
+      expect(find.byKey(const ValueKey('home-screen')), findsOneWidget);
+      expect(find.text('Какой спорт?'), findsNothing);
+      controller.logout();
+      await tester.pumpAndSettle();
+      await _signIn(tester);
+      expect(find.byKey(const ValueKey('home-screen')), findsOneWidget);
+      expect(find.text('Давайте познакомимся'), findsNothing);
+    },
+  );
 
   test(
     'server denial and catalog failure leave no session, retry works',
     () async {
       fixture.disabled = true;
       await expectLater(
-        controller.developerLogin(),
+        controller.loginWithPassword('admin', 'password'),
         throwsA(isA<ApiException>()),
       );
       expect(controller.isSignedIn, isFalse);
@@ -145,21 +138,50 @@ void main() {
       fixture.disabled = false;
       fixture.catalogFails = true;
       await expectLater(
-        controller.developerLogin(),
+        controller.loginWithPassword('admin', 'password'),
         throwsA(isA<ApiException>()),
       );
       expect(controller.isSignedIn, isFalse);
       expect(fixture.client.tokens, isNull);
       fixture.catalogFails = false;
-      await controller.developerLogin();
+      await controller.loginWithPassword('admin', 'password');
       expect(controller.isSignedIn, isTrue);
     },
   );
 
+  testWidgets('wrong developer password stays in the standard form', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(SportVenueApp(controller: controller));
+    await tester.pump(const Duration(milliseconds: 2700));
+    await tester.pumpAndSettle();
+    await _signIn(tester, password: 'wrong');
+    expect(find.text('Неверный логин или пароль.'), findsOneWidget);
+    expect(controller.isSignedIn, isFalse);
+    expect(fixture.client.tokens, isNull);
+    expect(fixture.requests.single.url.path, '/api/v1/auth/login');
+    expect(jsonDecode(fixture.requests.single.body), {
+      'login': 'admin',
+      'password': 'wrong',
+    });
+    await tester.enterText(
+      find.byKey(const ValueKey('password-field')),
+      'password',
+    );
+    await tester.ensureVisible(find.byKey(const ValueKey('login-submit')));
+    await tester.tap(find.byKey(const ValueKey('login-submit')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('home-screen')), findsOneWidget);
+  });
+
   test('logout ignores a late developer login response', () async {
     final gate = Completer<void>();
     fixture.beforeLogin = () => gate.future;
-    final login = controller.developerLogin();
+    final login = controller.loginWithPassword('admin', 'password');
     controller.logout();
     gate.complete();
     await login;
@@ -171,6 +193,27 @@ void main() {
     final offline = AppController();
     addTearDown(offline.dispose);
     expect(offline.canDeveloperLogin, isFalse);
-    await expectLater(offline.developerLogin(), throwsStateError);
+    await expectLater(
+      offline.loginWithPassword('admin', 'password'),
+      throwsStateError,
+    );
   });
+}
+
+Future<void> _signIn(
+  WidgetTester tester, {
+  String password = 'password',
+}) async {
+  expect(find.byKey(const ValueKey('developer-sign-in')), findsNothing);
+  expect(find.byKey(const ValueKey('moderator-sign-in')), findsNothing);
+  await tester.tap(find.text('По логину'));
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byKey(const ValueKey('login-field')), 'admin');
+  await tester.enterText(
+    find.byKey(const ValueKey('password-field')),
+    password,
+  );
+  await tester.ensureVisible(find.byKey(const ValueKey('login-submit')));
+  await tester.tap(find.byKey(const ValueKey('login-submit')));
+  await tester.pumpAndSettle();
 }

@@ -36,7 +36,7 @@ void main() {
       await controller.loginModerator('  moderator  ', ' password ');
       expect(controller.isModeratorAccount, isTrue);
       expect(controller.isSignedIn, isTrue);
-      expect(controller.needsProfileName, isFalse);
+
       expect(controller.needsClubName, isFalse);
       expect(controller.venues, isEmpty);
       expect(controller.bookings, isEmpty);
@@ -82,43 +82,41 @@ void main() {
     expect(fixture.store.tokens, isNull);
   });
 
-  testWidgets(
-    'separate moderator entry opens only the request queue and enforces routing',
-    (tester) async {
-      _phone(tester);
-      await tester.pumpWidget(SportVenueApp(controller: controller));
-      await tester.pump(const Duration(milliseconds: 2700));
-      await tester.pumpAndSettle();
-      await _tap(tester, find.byKey(const ValueKey('moderator-sign-in')));
-      expect(find.text('Вход для модераторов'), findsOneWidget);
-      expect(find.byKey(const ValueKey('phone-field')), findsNothing);
-      await tester.enterText(
-        find.byKey(const ValueKey('moderator-login-field')),
-        'moderator',
-      );
-      await tester.enterText(
-        find.byKey(const ValueKey('moderator-password-field')),
-        'password',
-      );
-      await _tap(tester, find.byKey(const ValueKey('moderator-login-submit')));
-      expect(find.byKey(const ValueKey('moderator-dashboard')), findsOneWidget);
-      expect(find.byKey(const ValueKey('profile-first-name')), findsNothing);
-      expect(find.byKey(const ValueKey('club-name-field')), findsNothing);
-      expect(find.byKey(const ValueKey('home-screen')), findsNothing);
-      final context = tester.element(
-        find.byKey(const ValueKey('moderator-dashboard')),
-      );
-      GoRouter.of(context).go('/');
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('moderator-dashboard')), findsOneWidget);
-      await _tap(tester, find.byKey(const ValueKey('moderator-logout')));
-      expect(controller.isSignedIn, isFalse);
-      expect(
-        find.byKey(const ValueKey('moderator-login-field')),
-        findsOneWidget,
-      );
-    },
-  );
+  testWidgets('standard password form opens moderation and enforces routing', (
+    tester,
+  ) async {
+    _phone(tester);
+    await tester.pumpWidget(SportVenueApp(controller: controller));
+    await tester.pump(const Duration(milliseconds: 2700));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('moderator-sign-in')), findsNothing);
+    expect(find.byKey(const ValueKey('developer-sign-in')), findsNothing);
+    await _tap(tester, find.text('По логину'));
+    expect(find.text('Вход для модераторов'), findsNothing);
+    expect(find.byKey(const ValueKey('phone-field')), findsNothing);
+    await tester.enterText(
+      find.byKey(const ValueKey('login-field')),
+      'moderator',
+    );
+    await tester.enterText(
+      find.byKey(const ValueKey('password-field')),
+      'password',
+    );
+    await _tap(tester, find.byKey(const ValueKey('login-submit')));
+    expect(find.byKey(const ValueKey('moderator-dashboard')), findsOneWidget);
+    expect(find.byKey(const ValueKey('profile-first-name')), findsNothing);
+    expect(find.byKey(const ValueKey('club-name-field')), findsNothing);
+    expect(find.byKey(const ValueKey('home-screen')), findsNothing);
+    final context = tester.element(
+      find.byKey(const ValueKey('moderator-dashboard')),
+    );
+    GoRouter.of(context).go('/');
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('moderator-dashboard')), findsOneWidget);
+    await _tap(tester, find.byKey(const ValueKey('moderator-logout')));
+    expect(controller.isSignedIn, isFalse);
+    expect(find.byKey(const ValueKey('login-field')), findsOneWidget);
+  });
 
   testWidgets(
     'a restored moderator goes directly to moderation without onboarding',
@@ -462,7 +460,8 @@ class _Fixture {
           request.headers['Authorization'] != 'Bearer moderator-access') {
         return _json({'detail': 'Authentication required'}, 401);
       }
-      if (path.endsWith('/auth/moderator/login')) {
+      if ((path.endsWith('/auth/moderator/login') ||
+          path.endsWith('/auth/login'))) {
         await beforeLogin?.call();
         return _json(
           loginStatus == 200 ? _tokens : {'detail': 'Invalid credentials'},

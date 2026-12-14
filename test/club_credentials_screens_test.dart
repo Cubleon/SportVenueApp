@@ -3,95 +3,91 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sport_venue_app/l10n/l10n.dart';
-import 'package:sport_venue_app/src/screens/club_login_screen.dart';
+import 'package:sport_venue_app/src/screens/password_login_form.dart';
 import 'package:sport_venue_app/src/screens/club_name_setup_screen.dart';
 import 'package:sport_venue_app/src/theme/app_theme.dart';
 
 void main() {
-  testWidgets('club login validates credentials and has no public signup', (
+  testWidgets('shared password form validates both credentials', (
     tester,
   ) async {
     var attempts = 0;
     await _pump(
       tester,
-      ClubLoginScreen(
+      PasswordLoginForm(
         onLogin: (_, _) async {
           attempts++;
           return null;
         },
-        onBack: () {},
+        onBusyChanged: (_) {},
       ),
     );
-    await _tap(tester, 'club-login-submit');
+    await _tap(tester, 'login-submit');
     expect(find.text('Введите логин'), findsOneWidget);
     expect(find.text('Введите пароль'), findsOneWidget);
     expect(attempts, 0);
     expect(find.byType(TextFormField), findsNWidgets(2));
-    expect(find.text('Регистрация'), findsNothing);
-    expect(find.byKey(const ValueKey('developer-sign-in')), findsNothing);
-    expect(find.byKey(const ValueKey('email-field')), findsNothing);
-  });
-
-  testWidgets('club login trims login, preserves password and allows retry', (
-    tester,
-  ) async {
-    final calls = <(String, String)>[];
-    await _pump(
-      tester,
-      ClubLoginScreen(
-        onLogin: (login, password) async {
-          calls.add((login, password));
-          return calls.length == 1 ? 'Неверный логин или пароль.' : null;
-        },
-        onBack: () {},
-      ),
-    );
-    await _enter(tester, 'club-login-field', '  club  ');
-    await _enter(tester, 'club-password-field', '  password  ');
-    expect(_passwordField(tester).obscureText, isTrue);
-    await _tap(tester, 'club-password-visibility');
-    expect(_passwordField(tester).obscureText, isFalse);
-    await _tap(tester, 'club-login-submit');
-    expect(calls, [('club', '  password  ')]);
-    expect(find.text('Неверный логин или пароль.'), findsOneWidget);
-    expect(_passwordField(tester).controller!.text, '  password  ');
-    await _tap(tester, 'club-login-submit');
-    expect(calls.length, 2);
-    expect(find.text('Неверный логин или пароль.'), findsNothing);
   });
 
   testWidgets(
-    'club login blocks duplicate requests and navigation while busy',
+    'shared password form trims login, preserves password and allows retry',
     (tester) async {
-      final gate = Completer<String?>();
-      var attempts = 0;
-      var back = 0;
+      final calls = <(String, String)>[];
       await _pump(
         tester,
-        ClubLoginScreen(
-          onLogin: (_, _) {
-            attempts++;
-            return gate.future;
+        PasswordLoginForm(
+          onLogin: (login, password) async {
+            calls.add((login, password));
+            return calls.length == 1 ? 'Неверный логин или пароль.' : null;
           },
-          onBack: () => back++,
+          onBusyChanged: (_) {},
         ),
       );
-      await _enter(tester, 'club-login-field', 'club');
-      await _enter(tester, 'club-password-field', 'password');
-      await tester.tap(find.byKey(const ValueKey('club-login-submit')));
-      await tester.pump();
-      await tester.tap(find.byKey(const ValueKey('club-login-submit')));
-      await tester.tap(find.byTooltip('Назад'));
-      await tester.pump();
-      expect(attempts, 1);
-      expect(back, 0);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      gate.complete();
+      await _enter(tester, 'login-field', '  club  ');
+      await _enter(tester, 'password-field', '  password  ');
+      expect(_passwordField(tester).obscureText, isTrue);
+      await tester.tap(find.byTooltip('Показать пароль'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Назад'));
-      expect(back, 1);
+      expect(_passwordField(tester).obscureText, isFalse);
+      await _tap(tester, 'login-submit');
+      expect(calls, [('club', '  password  ')]);
+      expect(find.text('Неверный логин или пароль.'), findsOneWidget);
+      expect(_passwordField(tester).controller!.text, '  password  ');
+      await _tap(tester, 'login-submit');
+      expect(calls.length, 2);
+      expect(find.text('Неверный логин или пароль.'), findsNothing);
     },
   );
+
+  testWidgets('shared password form blocks duplicate requests while busy', (
+    tester,
+  ) async {
+    final gate = Completer<String?>();
+    var attempts = 0;
+    final busy = <bool>[];
+    await _pump(
+      tester,
+      PasswordLoginForm(
+        onLogin: (_, _) {
+          attempts++;
+          return gate.future;
+        },
+        onBusyChanged: busy.add,
+      ),
+    );
+    await _enter(tester, 'login-field', 'club');
+    await _enter(tester, 'password-field', 'password');
+    await tester.tap(find.byKey(const ValueKey('login-submit')));
+    await tester.pump();
+    await tester.tap(find.byKey(const ValueKey('login-submit')));
+    await tester.pump();
+    expect(attempts, 1);
+    expect(busy, [true]);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(busy, [true, false]);
+  });
 
   testWidgets('club name setup requests only club name and cannot be skipped', (
     tester,
@@ -186,7 +182,7 @@ void main() {
 
 TextField _passwordField(WidgetTester tester) => tester.widget<TextField>(
   find.descendant(
-    of: find.byKey(const ValueKey('club-password-field')),
+    of: find.byKey(const ValueKey('password-field')),
     matching: find.byType(TextField),
   ),
 );
@@ -201,7 +197,7 @@ Future<void> _pump(WidgetTester tester, Widget screen) async {
       theme: AppTheme.light(),
       localizationsDelegates: L.localizationsDelegates,
       supportedLocales: L.supportedLocales,
-      home: screen,
+      home: Material(child: screen),
     ),
   );
   await tester.pumpAndSettle();

@@ -10,9 +10,11 @@ import 'mock_data.dart';
 
 /// The kinds of failure the app has words for.
 enum AppErrorKind {
+  registrationRequired,
   network,
   invalidResponse,
   sessionExpired,
+  sessionStorage,
   slotTaken,
   gameFull,
   sharePaid,
@@ -68,6 +70,7 @@ class AppController extends ChangeNotifier {
     this._session = const NoSessionStore(),
     this.isDemo = false,
   }) : _now = now ?? DateTime.now() {
+    _api?.addTokensListener(_persistTokens);
     sports = List<Sport>.from(MockData.sports);
     // Clubs come from the server when there is one. The fixtures used to
     // stay in place until the first load succeeded, so a launch without a
@@ -93,18 +96,9 @@ class AppController extends ChangeNotifier {
     SportVenueApiClient? api,
     SessionStore session = const SecureSessionStore(),
   }) {
-    // The client already knew how to hand its tokens over — nothing was
-    // catching them, so every launch started from the phone number again.
-    late final SportVenueApiClient client;
-    client =
-        api ??
-        SportVenueApiClient(
-          onTokensChanged: (tokens) =>
-              tokens == null ? session.clear() : session.write(tokens),
-        );
     return AppController(
       now: now,
-      api: client,
+      api: api ?? SportVenueApiClient(),
       closeApiOnDispose: api == null,
       session: session,
     );
@@ -115,11 +109,15 @@ class AppController extends ChangeNotifier {
   final bool _closeApiOnDispose;
   final SessionStore _session;
 
+  Future<void> _persistTokens(ApiTokenPair? tokens) =>
+      tokens == null ? _session.clear() : _session.write(tokens);
+
   /// Whether this is the demo build, which signs in without a server.
   final bool isDemo;
 
   String phone = '';
   String email = '';
+  String? login;
   String? userId;
   String? userName;
   String? firstName;
@@ -132,6 +130,7 @@ class AppController extends ChangeNotifier {
   /// Whether the reader checks transfers and makes refunds. Only the
   /// owner of the service, on the pilot; the server says who.
   bool isPaymentAdmin = false;
+  bool showPublicProfile = false;
 
   /// Where shares are paid to, once asked for. See [loadPaymentInfo].
   PaymentInfo? paymentInfo;
@@ -170,11 +169,6 @@ class AppController extends ChangeNotifier {
   bool get isClubAccount => accountType == AccountType.club;
   bool get needsClubName =>
       isConnected && isClubAccount && clubName?.trim().isNotEmpty != true;
-  bool get needsProfileName =>
-      isConnected &&
-      accountType == AccountType.player &&
-      (firstName?.trim().isNotEmpty != true ||
-          lastName?.trim().isNotEmpty != true);
   bool get canDeveloperLogin =>
       kDebugMode &&
       const bool.fromEnvironment('DEV_AUTH_ENABLED', defaultValue: true) &&
@@ -249,20 +243,47 @@ class AppController extends ChangeNotifier {
     _pendingClubTokens = null;
   }
 
+  Future<void> loginWithPassword(String login, String password) =>
+      _loginPassword(login, password);
+
   Future<void> loginClub(String login, String password) =>
-      _loginPassword(login, password, moderator: false);
+      _loginPassword(login, password, expectedRole: AccountType.club);
 
   Future<void> loginModerator(String login, String password) =>
-      _loginPassword(login, password, moderator: true);
+      _loginPassword(login, password, expectedRole: AccountType.moderator);
+
+  Future<void> registerAccount(ApiRegistration registration) =>
+      _authenticateWithCredentials(
+        (api) => api.register(registration),
+        expectedRole: AccountType.player,
+      );
 
   Future<void> _loginPassword(
     String login,
     String password, {
-    required bool moderator,
+    AccountType? expectedRole,
+  }) => _authenticateWithCredentials(
+    (api) => switch (expectedRole) {
+      AccountType.moderator => api.loginModerator(
+        login: login.trim(),
+        password: password,
+      ),
+      AccountType.club => api.loginClub(
+        login: login.trim(),
+        password: password,
+      ),
+      _ => api.login(login: login.trim(), password: password),
+    },
+    expectedRole: expectedRole,
+  );
+
+  Future<void> _authenticateWithCredentials(
+    Future<ApiTokenPair> Function(SportVenueApiClient api) authenticate, {
+    AccountType? expectedRole,
   }) async {
     final api = _api;
     if (api == null) {
-      throw StateError('Club login requires a server connection');
+      throw StateError('Password login requires a server connection');
     }
     cancelClubLogin();
     cancelPhoneVerification();
@@ -270,16 +291,15 @@ class AppController extends ChangeNotifier {
     final version = _clubAuthenticationVersion;
     bool stillCurrent() => version == _clubAuthenticationVersion;
     try {
-      final tokens = moderator
-          ? await api.loginModerator(login: login.trim(), password: password)
-          : await api.loginClub(login: login.trim(), password: password);
+      final tokens = await authenticate(api);
       if (!stillCurrent()) return;
       _pendingClubTokens = tokens;
       api.setTokens(tokens);
+      await api.tokensPersisted;
+      if (!stillCurrent()) return;
       await _loadRemoteState(api, stillCurrent: stillCurrent);
       if (!stillCurrent()) return;
-      if (accountType !=
-          (moderator ? AccountType.moderator : AccountType.club)) {
+      if (expectedRole != null && accountType != expectedRole) {
         throw StateError('Password login returned an unexpected account role');
       }
       isSignedIn = true;
@@ -340,6 +360,8 @@ class AppController extends ChangeNotifier {
       final tokens = await api.developerLogin(accountType: accountType.name);
       if (!stillCurrent()) return;
       api.setTokens(tokens);
+      await api.tokensPersisted;
+      if (!stillCurrent()) return;
       await _loadRemoteState(api, stillCurrent: stillCurrent);
       if (!stillCurrent()) return;
       isSignedIn = true;
@@ -399,7 +421,13 @@ class AppController extends ChangeNotifier {
       }
       api.setTokens(result.tokens!);
       _confirmedChallengeId = challenge.id;
+    } else if (api.tokens != null) {
+      // A confirmed challenge is single-use. Retry saving its tokens when
+      // storage recovers instead of asking the server to confirm it again.
+      api.setTokens(api.tokens!);
     }
+    await api.tokensPersisted;
+    if (!stillCurrent()) return PhoneCallStatus.pending;
     // A failed catalog load can retry with the issued tokens; the server
     // challenge is single-use and must not be redeemed a second time.
     await _loadRemoteState(api, stillCurrent: stillCurrent);
@@ -474,7 +502,11 @@ class AppController extends ChangeNotifier {
       if (!stillCurrent()) return;
       api.setTokens(tokens);
       _confirmedEmailChallengeId = challenge.id;
+    } else if (api.tokens != null) {
+      api.setTokens(api.tokens!);
     }
+    await api.tokensPersisted;
+    if (!stillCurrent()) return;
     // Catalog failures retry with the issued tokens; the code is single-use.
     await _loadRemoteState(api, stillCurrent: stillCurrent);
     if (!stillCurrent()) return;
@@ -535,8 +567,10 @@ class AppController extends ChangeNotifier {
     accountType = nextAccountType;
     clubName = isClub ? user['club_name'] as String? : null;
     _applyProfileName(user);
+    showPublicProfile = user['show_public_profile'] == true;
     phone = user['phone'] as String? ?? '';
     email = user['email'] as String? ?? '';
+    login = user['login'] as String?;
     isPaymentAdmin = user['is_payment_admin'] == true;
     selectedSportIds = nextSelectedIds;
     bookings = bookingRows
@@ -620,6 +654,7 @@ class AppController extends ChangeNotifier {
     required String firstName,
     required String lastName,
     String middleName = '',
+    bool? publicProfile,
   }) async {
     String normalize(String value) =>
         value.trim().replaceAll(RegExp(r'\s+'), ' ');
@@ -650,9 +685,15 @@ class AppController extends ChangeNotifier {
             lastName: nextLastName,
             // An empty string explicitly clears the optional field.
             middleName: nextMiddleName,
+            showPublicProfile: publicProfile,
           );
     if (userId != accountId) return;
     _applyProfileName(profile);
+    if (publicProfile != null) {
+      showPublicProfile = api == null
+          ? publicProfile
+          : profile['show_public_profile'] == true;
+    }
     notifyListeners();
   }
 
@@ -985,7 +1026,7 @@ class AppController extends ChangeNotifier {
         capacity: capacity,
         pricePerPerson: payment == GamePayment.organizer
             ? 0
-            : booking.shares.first.amount ?? draft.sharePrice,
+            : booking.shares.skip(1).firstOrNull?.amount ?? draft.sharePrice,
         type: type,
         genderFilter: genderFilter,
         organizer: const Participant(
@@ -1181,6 +1222,28 @@ class AppController extends ChangeNotifier {
       throw _refusal('not in booking', 409);
     }
     return _storeBooking(await api.releaseShare(booking.id, share!.id!));
+  }
+
+  Future<Booking> refusePaidShare(Booking booking) async {
+    final share = booking.myShare;
+    final api = _api;
+    if (share?.id == null || api == null) {
+      throw _refusal('Отказ от этой доли недоступен', 409);
+    }
+    final row = await api.refuseShare(booking.id, share!.id!);
+    games = [
+      for (final game in games)
+        if (game.id == booking.gameId)
+          game.copyWith(
+            participants: [
+              for (final participant in game.participants)
+                if (!participant.isCurrentUser) participant,
+            ],
+          )
+        else
+          game,
+    ];
+    return _storeBooking(row);
   }
 
   /// «Я оплатил»: the reader says the transfer has gone, and the share joins
@@ -1613,6 +1676,8 @@ class AppController extends ChangeNotifier {
   /// is not an error to report: an expired or withdrawn session simply means
   /// signing in again, which is what the screen behind the splash is for.
   Future<bool> restoreSession() async {
+    final version = _clubAuthenticationVersion;
+    bool stillCurrent() => version == _clubAuthenticationVersion;
     final api = _api;
     if (api == null) {
       // The demo opens already signed in, the way a returning reader's
@@ -1625,20 +1690,27 @@ class AppController extends ChangeNotifier {
       }
       return false;
     }
+    await api.tokensPersisted;
     final tokens = await _session.read();
-    if (tokens == null) {
+    if (tokens == null || !stillCurrent()) {
       return false;
     }
     api.setTokens(tokens);
     try {
-      await _loadRemoteState(api);
+      await api.tokensPersisted;
+      if (!stillCurrent()) return false;
+      await _loadRemoteState(api, stillCurrent: stillCurrent);
+      if (!stillCurrent()) return false;
       loadFailed = false;
     } catch (error) {
+      if (!stillCurrent()) return false;
+      if (error is SessionStorageException) rethrow;
       // Only the server saying the session is over ends it. No connection,
       // a timeout or a server error used to wipe the stored session too,
       // and a launch on the metro meant confirming the phone by call again.
       if (kindOf(error) == AppErrorKind.sessionExpired) {
         api.clearTokens();
+        await api.tokensPersisted;
         return false;
       }
       loadFailed = true;
@@ -1672,13 +1744,15 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void logout() {
+  /// Clears account state immediately and completes when storage is cleared.
+  Future<void> logout() {
     cancelClubLogin();
     cancelPhoneVerification();
     cancelEmailVerification();
     _api?.clearTokens();
     phone = '';
     email = '';
+    login = null;
     userId = null;
     userName = null;
     firstName = null;
@@ -1688,6 +1762,7 @@ class AppController extends ChangeNotifier {
     isSignedIn = false;
     accountType = AccountType.player;
     isPaymentAdmin = isDemo;
+    showPublicProfile = false;
     paymentInfo = null;
     loadFailed = false;
     notifications = _api == null ? MockData.notifications(_now) : [];
@@ -1701,6 +1776,7 @@ class AppController extends ChangeNotifier {
       games = [];
     }
     notifyListeners();
+    return _api?.tokensPersisted ?? Future<void>.value();
   }
 
   /// What went wrong, in terms a screen can put into words.
@@ -1709,8 +1785,12 @@ class AppController extends ChangeNotifier {
   /// reader's language is known. It used to return Russian sentences from
   /// the data layer, which meant the app could never speak anything else.
   static AppErrorKind kindOf(Object error) {
+    if (error is SessionStorageException) return AppErrorKind.sessionStorage;
     if (error is ApiException) {
       final message = error.message.toLowerCase();
+      if (message == 'registration required') {
+        return AppErrorKind.registrationRequired;
+      }
       if (error.kind == ApiExceptionKind.network) {
         return AppErrorKind.network;
       }
@@ -1782,6 +1862,7 @@ class AppController extends ChangeNotifier {
     cancelClubLogin();
     cancelPhoneVerification();
     cancelEmailVerification();
+    _api?.removeTokensListener(_persistTokens);
     if (_closeApiOnDispose) {
       _api?.close();
     }

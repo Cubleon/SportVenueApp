@@ -15,19 +15,6 @@ class LRu extends L {
   String get addPublicVenue => 'Добавить площадку';
 
   @override
-  String get playerAccount => 'Я игрок';
-
-  @override
-  String get clubAccount => 'Я клуб';
-
-  @override
-  String get invalidClubCredentials => 'Неверный логин или пароль';
-
-  @override
-  String get clubLoginTooManyAttempts =>
-      'Слишком много попыток входа. Попробуйте позже.';
-
-  @override
   String get signInAsDeveloper => 'Войти как разработчик';
 
   @override
@@ -273,6 +260,11 @@ class LRu extends L {
   }
 
   @override
+  String payReminderWithoutAmount(String venue, String when) {
+    return 'Напоминание: оплатите свою долю за $venue, $when.';
+  }
+
+  @override
   String payReminderDeadline(String deadline) {
     return 'Срок — $deadline, иначе бронь снимется.';
   }
@@ -459,7 +451,7 @@ class LRu extends L {
 
   @override
   String get logoutMessage =>
-      'Брони и игры останутся на месте — чтобы вернуться к ним, придётся снова подтвердить номер телефона.';
+      'Аккаунт, брони и игры сохранятся. Вернуться можно по логину и паролю, телефону или почте.';
 
   @override
   String get logoutConfirm => 'Выйти';
@@ -616,7 +608,7 @@ class LRu extends L {
   String get skipSplash => 'Пропустить заставку';
 
   @override
-  String get signInTitle => 'Войти или\nзарегистрироваться';
+  String get signInTitle => 'Вход';
 
   @override
   String get signInWithEmail => 'Войти по почте';
@@ -652,7 +644,7 @@ class LRu extends L {
 
   @override
   String get emailSignInHint =>
-      'Введите вашу электронную почту. Мы отправим шестизначный код для входа.';
+      'Введите почту, указанную при регистрации. Мы отправим шестизначный код для входа.';
 
   @override
   String get emailLabel => 'Электронная почта';
@@ -719,6 +711,33 @@ class LRu extends L {
   @override
   String get consent =>
       'Согласен с обработкой персональных данных и условиями сервиса';
+
+  @override
+  String get registrationDataConsent =>
+      'Согласен на обработку персональных данных';
+
+  @override
+  String get registrationTermsConsent => 'Принимаю условия оферты';
+
+  @override
+  String get registrationTermsLink => 'Открыть оферту';
+
+  @override
+  String get registrationConsentLink => 'Открыть согласие';
+
+  @override
+  String get registrationConsentsRequired =>
+      'Примите оферту и согласитесь на обработку персональных данных.';
+
+  @override
+  String get registrationDocumentUnavailable => 'Не удалось открыть документ.';
+
+  @override
+  String get showPublicProfile => 'Показывать имя другим игрокам';
+
+  @override
+  String get showPublicProfileHint =>
+      'Имя будет видно в списках участников игр и броней.';
 
   @override
   String get consentRequired => 'Отметьте согласие, чтобы продолжить';
@@ -968,6 +987,34 @@ class LRu extends L {
   String get cancellationTerms => 'Условия отмены';
 
   @override
+  String freeCancellationHours(int hours) {
+    return 'Бесплатная отмена — не позднее чем за $hours ч до начала';
+  }
+
+  @override
+  String freeCancellationUntil(String time) {
+    return 'Бесплатная отмена до $time (мск)';
+  }
+
+  @override
+  String get lateOrganizerCancellation =>
+      'Другим игрокам вернём всю сумму. Из вашей доли вычтем расходы клуба, если он сообщит их в срок.';
+
+  @override
+  String get refusePaidShare => 'Отказаться от места';
+
+  @override
+  String get refusePaidShareQuestion => 'Отказаться от оплаченного места?';
+
+  @override
+  String get refusePaidShareFree =>
+      'Место освободится. Вам вернут полную стоимость доли.';
+
+  @override
+  String get refusePaidShareLate =>
+      'Место освободится. Из возврата могут вычесть расходы клуба по вашей доле.';
+
+  @override
   String get cancellationTermAuto =>
       'Если за 2 часа до начала оплачены не все доли, бронь отменяется автоматически';
 
@@ -1133,6 +1180,10 @@ class LRu extends L {
   String get errorSessionExpired => 'Вход устарел — войдите снова.';
 
   @override
+  String get errorSessionStorage =>
+      'Не удалось сохранить вход на устройстве. Попробуйте ещё раз.';
+
+  @override
   String get errorSlotTaken => 'Это время уже заняли. Выберите другое.';
 
   @override
@@ -1288,6 +1339,9 @@ class LRu extends L {
 
   @override
   String get shareOpenSeat => 'Свободное место';
+
+  @override
+  String get seatOccupied => 'Место занято';
 
   @override
   String get shareStatusOpen => 'Свободно';
@@ -1550,6 +1604,36 @@ class LRu extends L {
   String get bookingStateRefunded => 'Деньги вернули.';
 
   @override
+  String get bookingAwaitsClub => 'Ждём подтверждения клуба';
+
+  @override
+  String get bookingAwaitsClubBody =>
+      'Все доли оплачены. Бронь вступит в силу после подтверждения времени клубом.';
+
+  @override
+  String get bookingClubRejected => 'Клуб не подтвердил время.';
+
+  @override
+  String get refundAwaitingClubExpenses =>
+      'Ждём сведения о расходах клуба, чтобы рассчитать сумму возврата.';
+
+  @override
+  String get refundCoveredByExpenses => 'Расходы клуба покрыли всю сумму доли.';
+
+  @override
+  String refundAmountDue(String amount) {
+    return 'К возврату $amount.';
+  }
+
+  @override
+  String refundAmountReturned(String amount) {
+    return 'Вернули $amount.';
+  }
+
+  @override
+  String get closeWithoutRefund => 'Закрыть без перевода';
+
+  @override
   String get bookingStateNoMoney => 'Оплат не было, возвращать нечего.';
 
   @override
@@ -1677,7 +1761,7 @@ class LRu extends L {
 
   @override
   String get deleteAccountMessage =>
-      'Имя, телефон и почта удалятся. Неоплаченные места в будущих бронях освободятся, а деньги за оплаченные вернём в течение 1 рабочего дня. Отменить удаление нельзя.';
+      'Это навсегда удалит аккаунт, логин, пароль, ФИО, телефон и почту. Войти в него больше не получится ни одним способом. Если хотите сохранить аккаунт, отмените удаление и выберите «Выйти из аккаунта». Неоплаченные места в будущих бронях освободятся, а деньги за оплаченные вернём в течение 1 рабочего дня.';
 
   @override
   String get deleteAccountConfirm => 'Удалить навсегда';

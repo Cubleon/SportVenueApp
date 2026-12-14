@@ -10,6 +10,7 @@ import 'package:sport_venue_app/src/data/app_controller.dart';
 import 'package:sport_venue_app/src/data/api_client.dart';
 import 'package:sport_venue_app/src/data/mock_data.dart';
 import 'package:sport_venue_app/src/screens/auth_screens.dart';
+import 'package:sport_venue_app/src/screens/account_registration_screen.dart';
 import 'package:sport_venue_app/src/screens/email_auth_screens.dart';
 import 'package:sport_venue_app/src/screens/booking_screens.dart';
 import 'package:sport_venue_app/src/screens/games_screens.dart';
@@ -53,16 +54,51 @@ void main() {
         'sign-in',
         theme,
         now: fixedNow,
-        build: (_) =>
-            RegistrationScreen(onContinue: (_) async => null, onEmail: () {}),
+        build: (_) => RegistrationScreen(
+          onContinue: (_) async => null,
+          onEmailContinue: (_) async => null,
+          onPasswordLogin: (_, _) async => null,
+          onLoginMethodChanged: (_) {},
+          onRegister: () {},
+        ),
+      );
+
+      _golden(
+        'password-sign-in',
+        theme,
+        now: fixedNow,
+        build: (_) => RegistrationScreen(
+          onContinue: (_) async => null,
+          onEmailContinue: (_) async => null,
+          loginMethod: SignInMethod.password,
+          onPasswordLogin: (_, _) async => null,
+          onLoginMethodChanged: (_) {},
+          onRegister: () {},
+        ),
+      );
+
+      _golden(
+        'registration',
+        theme,
+        now: fixedNow,
+        build: (_) => AccountRegistrationScreen(
+          onRegister: (_) async => null,
+          onBack: () {},
+        ),
       );
 
       _golden(
         'email-sign-in',
         theme,
         now: fixedNow,
-        build: (_) =>
-            EmailSignInScreen(onContinue: (_) async => null, onBack: () {}),
+        build: (_) => RegistrationScreen(
+          onContinue: (_) async => null,
+          onEmailContinue: (_) async => null,
+          onPasswordLogin: (_, _) async => null,
+          loginMethod: SignInMethod.email,
+          onLoginMethodChanged: (_) {},
+          onRegister: () {},
+        ),
       );
 
       _golden(
@@ -112,18 +148,6 @@ void main() {
           sports: MockData.sports,
           initialSelection: const {'football', 'padel'},
           onContinue: (_) async {},
-        ),
-      );
-
-      _golden(
-        'profile-setup',
-        theme,
-        now: fixedNow,
-        build: (controller) => ProfileEditScreen(
-          controller: controller,
-          initialSetup: true,
-          onSaved: () {},
-          onLogout: () {},
         ),
       );
 

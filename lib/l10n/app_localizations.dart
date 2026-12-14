@@ -105,30 +105,6 @@ abstract class L {
   /// **'Добавить площадку'**
   String get addPublicVenue;
 
-  /// No description provided for @playerAccount.
-  ///
-  /// In ru, this message translates to:
-  /// **'Я игрок'**
-  String get playerAccount;
-
-  /// No description provided for @clubAccount.
-  ///
-  /// In ru, this message translates to:
-  /// **'Я клуб'**
-  String get clubAccount;
-
-  /// No description provided for @invalidClubCredentials.
-  ///
-  /// In ru, this message translates to:
-  /// **'Неверный логин или пароль'**
-  String get invalidClubCredentials;
-
-  /// No description provided for @clubLoginTooManyAttempts.
-  ///
-  /// In ru, this message translates to:
-  /// **'Слишком много попыток входа. Попробуйте позже.'**
-  String get clubLoginTooManyAttempts;
-
   /// No description provided for @signInAsDeveloper.
   ///
   /// In ru, this message translates to:
@@ -513,6 +489,12 @@ abstract class L {
   /// **'Напоминание: оплатите свою долю {amount} — {venue}, {when}.'**
   String payReminderText(String amount, String venue, String when);
 
+  /// No description provided for @payReminderWithoutAmount.
+  ///
+  /// In ru, this message translates to:
+  /// **'Напоминание: оплатите свою долю за {venue}, {when}.'**
+  String payReminderWithoutAmount(String venue, String when);
+
   /// No description provided for @payReminderDeadline.
   ///
   /// In ru, this message translates to:
@@ -828,7 +810,7 @@ abstract class L {
   /// No description provided for @logoutMessage.
   ///
   /// In ru, this message translates to:
-  /// **'Брони и игры останутся на месте — чтобы вернуться к ним, придётся снова подтвердить номер телефона.'**
+  /// **'Аккаунт, брони и игры сохранятся. Вернуться можно по логину и паролю, телефону или почте.'**
   String get logoutMessage;
 
   /// No description provided for @logoutConfirm.
@@ -1038,7 +1020,7 @@ abstract class L {
   /// No description provided for @signInTitle.
   ///
   /// In ru, this message translates to:
-  /// **'Войти или\nзарегистрироваться'**
+  /// **'Вход'**
   String get signInTitle;
 
   /// No description provided for @signInWithEmail.
@@ -1098,7 +1080,7 @@ abstract class L {
   /// No description provided for @emailSignInHint.
   ///
   /// In ru, this message translates to:
-  /// **'Введите вашу электронную почту. Мы отправим шестизначный код для входа.'**
+  /// **'Введите почту, указанную при регистрации. Мы отправим шестизначный код для входа.'**
   String get emailSignInHint;
 
   /// No description provided for @emailLabel.
@@ -1208,6 +1190,54 @@ abstract class L {
   /// In ru, this message translates to:
   /// **'Согласен с обработкой персональных данных и условиями сервиса'**
   String get consent;
+
+  /// No description provided for @registrationDataConsent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Согласен на обработку персональных данных'**
+  String get registrationDataConsent;
+
+  /// No description provided for @registrationTermsConsent.
+  ///
+  /// In ru, this message translates to:
+  /// **'Принимаю условия оферты'**
+  String get registrationTermsConsent;
+
+  /// No description provided for @registrationTermsLink.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть оферту'**
+  String get registrationTermsLink;
+
+  /// No description provided for @registrationConsentLink.
+  ///
+  /// In ru, this message translates to:
+  /// **'Открыть согласие'**
+  String get registrationConsentLink;
+
+  /// No description provided for @registrationConsentsRequired.
+  ///
+  /// In ru, this message translates to:
+  /// **'Примите оферту и согласитесь на обработку персональных данных.'**
+  String get registrationConsentsRequired;
+
+  /// No description provided for @registrationDocumentUnavailable.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось открыть документ.'**
+  String get registrationDocumentUnavailable;
+
+  /// No description provided for @showPublicProfile.
+  ///
+  /// In ru, this message translates to:
+  /// **'Показывать имя другим игрокам'**
+  String get showPublicProfile;
+
+  /// No description provided for @showPublicProfileHint.
+  ///
+  /// In ru, this message translates to:
+  /// **'Имя будет видно в списках участников игр и броней.'**
+  String get showPublicProfileHint;
 
   /// No description provided for @consentRequired.
   ///
@@ -1599,6 +1629,48 @@ abstract class L {
   /// **'Условия отмены'**
   String get cancellationTerms;
 
+  /// No description provided for @freeCancellationHours.
+  ///
+  /// In ru, this message translates to:
+  /// **'Бесплатная отмена — не позднее чем за {hours} ч до начала'**
+  String freeCancellationHours(int hours);
+
+  /// No description provided for @freeCancellationUntil.
+  ///
+  /// In ru, this message translates to:
+  /// **'Бесплатная отмена до {time} (мск)'**
+  String freeCancellationUntil(String time);
+
+  /// No description provided for @lateOrganizerCancellation.
+  ///
+  /// In ru, this message translates to:
+  /// **'Другим игрокам вернём всю сумму. Из вашей доли вычтем расходы клуба, если он сообщит их в срок.'**
+  String get lateOrganizerCancellation;
+
+  /// No description provided for @refusePaidShare.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отказаться от места'**
+  String get refusePaidShare;
+
+  /// No description provided for @refusePaidShareQuestion.
+  ///
+  /// In ru, this message translates to:
+  /// **'Отказаться от оплаченного места?'**
+  String get refusePaidShareQuestion;
+
+  /// No description provided for @refusePaidShareFree.
+  ///
+  /// In ru, this message translates to:
+  /// **'Место освободится. Вам вернут полную стоимость доли.'**
+  String get refusePaidShareFree;
+
+  /// No description provided for @refusePaidShareLate.
+  ///
+  /// In ru, this message translates to:
+  /// **'Место освободится. Из возврата могут вычесть расходы клуба по вашей доле.'**
+  String get refusePaidShareLate;
+
   /// No description provided for @cancellationTermAuto.
   ///
   /// In ru, this message translates to:
@@ -1869,6 +1941,12 @@ abstract class L {
   /// **'Вход устарел — войдите снова.'**
   String get errorSessionExpired;
 
+  /// No description provided for @errorSessionStorage.
+  ///
+  /// In ru, this message translates to:
+  /// **'Не удалось сохранить вход на устройстве. Попробуйте ещё раз.'**
+  String get errorSessionStorage;
+
   /// No description provided for @errorSlotTaken.
   ///
   /// In ru, this message translates to:
@@ -2138,6 +2216,12 @@ abstract class L {
   /// In ru, this message translates to:
   /// **'Свободное место'**
   String get shareOpenSeat;
+
+  /// No description provided for @seatOccupied.
+  ///
+  /// In ru, this message translates to:
+  /// **'Место занято'**
+  String get seatOccupied;
 
   /// No description provided for @shareStatusOpen.
   ///
@@ -2487,6 +2571,54 @@ abstract class L {
   /// **'Деньги вернули.'**
   String get bookingStateRefunded;
 
+  /// No description provided for @bookingAwaitsClub.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ждём подтверждения клуба'**
+  String get bookingAwaitsClub;
+
+  /// No description provided for @bookingAwaitsClubBody.
+  ///
+  /// In ru, this message translates to:
+  /// **'Все доли оплачены. Бронь вступит в силу после подтверждения времени клубом.'**
+  String get bookingAwaitsClubBody;
+
+  /// No description provided for @bookingClubRejected.
+  ///
+  /// In ru, this message translates to:
+  /// **'Клуб не подтвердил время.'**
+  String get bookingClubRejected;
+
+  /// No description provided for @refundAwaitingClubExpenses.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ждём сведения о расходах клуба, чтобы рассчитать сумму возврата.'**
+  String get refundAwaitingClubExpenses;
+
+  /// No description provided for @refundCoveredByExpenses.
+  ///
+  /// In ru, this message translates to:
+  /// **'Расходы клуба покрыли всю сумму доли.'**
+  String get refundCoveredByExpenses;
+
+  /// No description provided for @refundAmountDue.
+  ///
+  /// In ru, this message translates to:
+  /// **'К возврату {amount}.'**
+  String refundAmountDue(String amount);
+
+  /// No description provided for @refundAmountReturned.
+  ///
+  /// In ru, this message translates to:
+  /// **'Вернули {amount}.'**
+  String refundAmountReturned(String amount);
+
+  /// No description provided for @closeWithoutRefund.
+  ///
+  /// In ru, this message translates to:
+  /// **'Закрыть без перевода'**
+  String get closeWithoutRefund;
+
   /// No description provided for @bookingStateNoMoney.
   ///
   /// In ru, this message translates to:
@@ -2706,7 +2838,7 @@ abstract class L {
   /// No description provided for @deleteAccountMessage.
   ///
   /// In ru, this message translates to:
-  /// **'Имя, телефон и почта удалятся. Неоплаченные места в будущих бронях освободятся, а деньги за оплаченные вернём в течение 1 рабочего дня. Отменить удаление нельзя.'**
+  /// **'Это навсегда удалит аккаунт, логин, пароль, ФИО, телефон и почту. Войти в него больше не получится ни одним способом. Если хотите сохранить аккаунт, отмените удаление и выберите «Выйти из аккаунта». Неоплаченные места в будущих бронях освободятся, а деньги за оплаченные вернём в течение 1 рабочего дня.'**
   String get deleteAccountMessage;
 
   /// No description provided for @deleteAccountConfirm.

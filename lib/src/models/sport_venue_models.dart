@@ -79,15 +79,14 @@ enum ShareStatus {
 }
 
 /// The amounts a booking's total splits into, in whole roubles, adding up
-/// to the total exactly: every share gets the floor, and the roubles left
-/// over go one each to the first shares. 1700 over three is 567, 567, 566.
+/// to the total exactly. The organizer's first share gets the entire remainder.
 List<int> splitIntoShares(int total, int count) {
   if (count <= 0) {
     return const [];
   }
   final base = total ~/ count;
   final rest = total - base * count;
-  return [for (var i = 0; i < count; i++) base + (i < rest ? 1 : 0)];
+  return [base + rest, for (var i = 1; i < count; i++) base];
 }
 
 /// Where the money for a share goes, as the server tells it.
@@ -144,6 +143,8 @@ class PaymentQueueItem {
     this.phone,
     this.claimedAt,
     this.note,
+    this.refundAmount,
+    this.expenseReportUntil,
   });
 
   factory PaymentQueueItem.fromJson(Map<String, dynamic> json) {
@@ -159,11 +160,19 @@ class PaymentQueueItem {
       userName: _optionalString(user, 'name') ?? 'Игрок',
       phone: _optionalString(user, 'phone'),
       venueName: _requiredString(venue, 'name'),
-      startsAt: _wallClock(_requiredDateTime(json, 'starts_at')),
-      deadlineAt: _wallClock(_requiredDateTime(booking, 'deadline_at')),
+      startsAt: _wallClock(
+        _requiredDateTime(json, 'starts_at'),
+        useMoscowTime: venue['managed_schedule'] == true,
+      ),
+      deadlineAt: _wallClock(
+        _requiredDateTime(booking, 'deadline_at'),
+        useMoscowTime: venue['managed_schedule'] == true,
+      ),
       payerName: _optionalString(json, 'payer_name'),
       claimedAt: _optionalDateTime(json, 'claimed_at'),
       note: _optionalString(json, 'note'),
+      refundAmount: _optionalInt(json, 'refund_amount'),
+      expenseReportUntil: _optionalDateTime(json, 'expense_report_until'),
     );
   }
 
@@ -182,6 +191,12 @@ class PaymentQueueItem {
   final DateTime deadlineAt;
   final DateTime? claimedAt;
   final String? note;
+  final int? refundAmount;
+  final DateTime? expenseReportUntil;
+
+  bool get awaitingExpenses =>
+      refundAmount == null && expenseReportUntil != null;
+  int get amountToRefund => refundAmount ?? amount;
 }
 
 class Sport {
@@ -244,6 +259,7 @@ class Venue {
     this.isPublic = false,
     this.surface,
     this.hasLighting,
+    this.freeCancelHours = 24,
   });
 
   final String id;
@@ -275,6 +291,7 @@ class Venue {
   final bool isPublic;
   final String? surface;
   final bool? hasLighting;
+  final int freeCancelHours;
 
   factory Venue.fromJson(
     Map<String, dynamic> json, {
@@ -305,6 +322,7 @@ class Venue {
       isPublic: json['venue_kind'] == 'public',
       surface: json['surface'] as String?,
       hasLighting: json['has_lighting'] as bool?,
+      freeCancelHours: _optionalInt(json, 'free_cancel_hours') ?? 24,
     );
   }
 }
@@ -378,7 +396,9 @@ class BookingDraft {
   int get totalPrice =>
       quotedTotalPrice ?? (venue.pricePerHour * durationMinutes / 60).round();
 
-  int get sharePrice => quotedSharePrice ?? (totalPrice / players).ceil();
+  int get sharePrice => mode == PaymentMode.full
+      ? totalPrice
+      : quotedSharePrice ?? (totalPrice ~/ players) + (totalPrice % players);
 
   String get timeRange => _timeRange(startHour, startMinute, durationMinutes);
 
@@ -423,6 +443,11 @@ class Booking {
     this.deadlineAt,
     this.gameId,
     this.myShareId,
+    this.freeCancelUntil,
+    this.clubStatus,
+    this.clubConfirmedAt,
+    this.clubResponseDeadline,
+    this.myRefunds = const [],
   });
 
   /// When the shares must all be paid: two hours before the start, unless
@@ -434,6 +459,39 @@ class Booking {
 
   /// The share that belongs to the reader, if any.
   final String? myShareId;
+  final DateTime? freeCancelUntil;
+  final String? clubStatus;
+  final DateTime? clubConfirmedAt;
+  final DateTime? clubResponseDeadline;
+  final List<BookingShare> myRefunds;
+
+  DateTime? get freeCancelDisplayTime => freeCancelUntil == null
+      ? null
+      : _wallClock(
+          freeCancelUntil!,
+          useMoscowTime: draft.venue.scheduleManaged,
+        );
+
+  bool isPastFreeCancellation(DateTime now) {
+    final cutoff = freeCancelUntil;
+    return cutoff != null && _bookingClock(now).isAfter(cutoff);
+  }
+
+  bool hasStarted(DateTime now) {
+    final start = draft.apiStartsAt;
+    return start == null
+        ? !now.isBefore(startsAt)
+        : !_bookingClock(now).isBefore(start);
+  }
+
+  DateTime _bookingClock(DateTime now) => draft.venue.scheduleManaged
+      ? now.toUtc()
+      : now.toUtc().add(const Duration(hours: 3));
+
+  bool get awaitingClub =>
+      clubStatus == 'pending' &&
+      shares.isNotEmpty &&
+      paidShares == shares.length;
 
   DateTime get deadline =>
       deadlineAt ?? startsAt.subtract(const Duration(hours: 2));
@@ -498,6 +556,7 @@ class Booking {
   Booking copyWith({
     String? statusCode,
     List<BookingShare>? shares,
+    List<BookingShare>? myRefunds,
     String? gameId,
     String? myShareId,
     bool clearMyShare = false,
@@ -512,6 +571,11 @@ class Booking {
       deadlineAt: deadlineAt,
       gameId: gameId ?? this.gameId,
       myShareId: clearMyShare ? null : myShareId ?? this.myShareId,
+      freeCancelUntil: freeCancelUntil,
+      clubStatus: clubStatus,
+      clubConfirmedAt: clubConfirmedAt,
+      clubResponseDeadline: clubResponseDeadline,
+      myRefunds: myRefunds ?? this.myRefunds,
     );
   }
 
@@ -529,6 +593,13 @@ class Booking {
     final players = _requiredInt(json, 'players_count');
     final status = _requiredString(json, 'status');
     final paymentMode = json['payment_mode'];
+    DateTime? bookingTime(String field) {
+      final value = _optionalDateTime(json, field);
+      return value == null
+          ? null
+          : _wallClock(value, useMoscowTime: venue.scheduleManaged);
+    }
+
     return Booking(
       id: _requiredString(json, 'id'),
       draft: BookingDraft(
@@ -561,10 +632,16 @@ class Booking {
               .toList(),
         _ => const [],
       },
-      deadlineAt: switch (_optionalDateTime(json, 'deadline_at')) {
-        final DateTime at => _wallClock(at),
-        null => null,
-      },
+      deadlineAt: bookingTime('deadline_at'),
+      freeCancelUntil: _optionalDateTime(json, 'free_cancel_until'),
+      clubStatus: _optionalString(json, 'club_status'),
+      clubConfirmedAt: _optionalDateTime(json, 'club_confirmed_at'),
+      clubResponseDeadline: bookingTime('club_response_deadline_at'),
+      myRefunds: [
+        if (json['my_refunds'] case final List<dynamic> rows)
+          for (final row in rows.whereType<Map<String, dynamic>>())
+            BookingShare.fromJson(row, currentUserId: currentUserId),
+      ],
       gameId: _optionalString(json, 'game_id'),
       myShareId: _optionalString(json, 'my_share_id'),
     );
@@ -579,6 +656,7 @@ class Participant {
     this.id,
     this.status = 'joined',
     this.isCurrentUser = false,
+    this.nameHidden = false,
   });
 
   /// The player, as the server knows them. Null for a fixture, and for a
@@ -592,6 +670,7 @@ class Participant {
   final double rating;
   final String status;
   final bool isCurrentUser;
+  final bool nameHidden;
 
   bool get hasRating => rating > 0;
 
@@ -606,6 +685,7 @@ class Participant {
     rating: rating,
     status: next,
     isCurrentUser: isCurrentUser,
+    nameHidden: nameHidden,
   );
 
   /// Whether this is the same player as [other], by id where there is one.
@@ -621,13 +701,15 @@ class Participant {
     required String? currentUserId,
   }) {
     final name = json['name'] as String?;
+    final initial = json['initial'] as String?;
     return Participant(
       id: json['user_id'] as String?,
       name: name == null || name.trim().isEmpty ? 'Игрок' : name,
-      initial: _requiredString(json, 'initial'),
+      initial: initial ?? '•',
       rating: (json['rating'] as num?)?.toDouble() ?? 0,
       status: _requiredString(json, 'status'),
       isCurrentUser: json['user_id'] == currentUserId,
+      nameHidden: name == null && initial == null,
     );
   }
 }
@@ -651,6 +733,9 @@ class BookingShare {
     this.refundedAt,
     this.note,
     this.isCurrentUser = false,
+    this.nameHidden = false,
+    this.refundAmount,
+    this.expenseReportUntil,
   });
 
   factory BookingShare.fromJson(
@@ -682,6 +767,9 @@ class BookingShare {
       confirmedAt: _optionalDateTime(json, 'confirmed_at'),
       refundedAt: _optionalDateTime(json, 'refunded_at'),
       note: _optionalString(json, 'note'),
+      nameHidden: name == null && initial == null && status != ShareStatus.open,
+      refundAmount: _optionalInt(json, 'refund_amount'),
+      expenseReportUntil: _optionalDateTime(json, 'expense_report_until'),
       // A free place has no owner, and no owner is not the reader even
       // when the reader's id is unknown too.
       isCurrentUser: userId != null && userId == currentUserId,
@@ -708,6 +796,9 @@ class BookingShare {
   /// The admin's word on a share they could not find, or on a refund.
   final String? note;
   final bool isCurrentUser;
+  final bool nameHidden;
+  final int? refundAmount;
+  final DateTime? expenseReportUntil;
 
   bool get isPaid => status == ShareStatus.paid;
   bool get isOpen => status == ShareStatus.open;
@@ -736,6 +827,9 @@ class BookingShare {
       refundedAt: refundedAt ?? this.refundedAt,
       note: note ?? this.note,
       isCurrentUser: isCurrentUser ?? this.isCurrentUser,
+      nameHidden: nameHidden,
+      refundAmount: refundAmount,
+      expenseReportUntil: expenseReportUntil,
     );
   }
 }
@@ -870,6 +964,8 @@ class Game {
       venue: venue,
       date: date,
       startHour: startHour,
+      startMinute: startMinute,
+      apiStartsAt: apiStartsAt,
       durationMinutes: durationMinutes,
       capacity: capacity,
       pricePerPerson: pricePerPerson,
@@ -937,7 +1033,10 @@ class Game {
         _ => null,
       },
       deadlineAt: switch (_optionalDateTime(json, 'deadline_at')) {
-        final DateTime at => _wallClock(at),
+        final DateTime at => _wallClock(
+          at,
+          useMoscowTime: venue.scheduleManaged,
+        ),
         null => null,
       },
     );
@@ -1138,11 +1237,10 @@ DateTime? _optionalDateTime(Map<String, dynamic> json, String key) {
   return value is String ? DateTime.tryParse(value) : null;
 }
 
-/// The server keeps Moscow hours as UTC wall-clock values, and the app reads
-/// every start that way (see `TimeSlot.fromJson`). A deadline is read the
-/// same way, or it would land three hours off the start it belongs to.
-DateTime _wallClock(DateTime value) {
-  final utc = value.toUtc();
+/// Published schedules use real UTC; legacy demo venues encode Moscow hours
+/// with a UTC suffix. Read payment times in the same system as their venue.
+DateTime _wallClock(DateTime value, {bool useMoscowTime = false}) {
+  final utc = _scheduleTime(value, useMoscowTime: useMoscowTime);
   return DateTime(utc.year, utc.month, utc.day, utc.hour, utc.minute);
 }
 

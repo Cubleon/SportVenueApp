@@ -24,9 +24,12 @@ String errorText(BuildContext context, Object error) =>
 /// no longer has a context it is allowed to touch.
 String errorTextFor(L l10n, Object error) {
   return switch (AppController.kindOf(error)) {
+    AppErrorKind.registrationRequired =>
+      'Аккаунт не найден. Сначала зарегистрируйтесь.',
     AppErrorKind.network => l10n.errorNetwork,
     AppErrorKind.invalidResponse => l10n.errorInvalidResponse,
     AppErrorKind.sessionExpired => l10n.errorSessionExpired,
+    AppErrorKind.sessionStorage => l10n.errorSessionStorage,
     AppErrorKind.slotTaken => l10n.errorSlotTaken,
     AppErrorKind.gameFull => l10n.errorGameFull,
     AppErrorKind.sharePaid => l10n.errorSharePaid,

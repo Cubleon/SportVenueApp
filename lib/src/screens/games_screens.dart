@@ -543,12 +543,14 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                         child: _ParticipantTile(
                           participant: current.organizer,
-                          onTap: () => _openPlayer(
-                            context,
-                            widget.controller,
-                            current.organizer,
-                            isOrganizer: true,
-                          ),
+                          onTap: current.organizer.nameHidden
+                              ? null
+                              : () => _openPlayer(
+                                  context,
+                                  widget.controller,
+                                  current.organizer,
+                                  isOrganizer: true,
+                                ),
                         ),
                       ),
                     ),
@@ -571,7 +573,9 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                                       ? current.players[i]
                                       : null,
                                   isLast: i == current.capacity - 1,
-                                  onTap: i < current.players.length
+                                  onTap:
+                                      i < current.players.length &&
+                                          !current.players[i].nameHidden
                                       ? () => _openPlayer(
                                           context,
                                           widget.controller,
@@ -763,7 +767,21 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
             onPressed: _joining ? null : () => _leave(game),
           )
         : null;
-    return _stack([?pay, ?leave]);
+    final booking = bookingId == null
+        ? null
+        : widget.controller.bookingById(bookingId);
+    final refuse =
+        share?.isPaid == true &&
+            bookingId != null &&
+            booking?.freeCancelUntil != null &&
+            !booking!.hasStarted(widget.controller.now)
+        ? PrimaryButton(
+            label: l10n.refusePaidShare,
+            tone: ButtonTone.neutral,
+            onPressed: () => context.go(Routes.booking(bookingId)),
+          )
+        : null;
+    return _stack([?pay, ?leave, ?refuse]);
   }
 
   Widget? _stack(List<Widget> buttons) {
@@ -813,14 +831,20 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
   }
 
   Future<void> _cancelGame(Game game, Booking booking) async {
+    final l10n = context.l10n;
+    final late =
+        booking.statusCode == 'confirmed' &&
+        booking.isPastFreeCancellation(widget.controller.now);
     final confirmed = await confirmAction(
       context,
       title: context.l10n.cancelGameQuestion,
-      message: context.l10n.cancelGameMessage(
-        game.venue.name.capitalized,
-        AppFormatters.dateShort(game.date),
-        game.timeRange,
-      ),
+      message:
+          l10n.cancelGameMessage(
+            game.venue.name.capitalized,
+            AppFormatters.dateShort(game.date),
+            game.timeRange,
+          ) +
+          (late ? '\n\n${l10n.lateOrganizerCancellation}' : ''),
       confirmLabel: context.l10n.cancelGame,
       cancelLabel: context.l10n.keepGame,
     );
@@ -1237,7 +1261,12 @@ class _ParticipantTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(participant.name, style: context.text.titleSmall),
+                Text(
+                  participant.nameHidden
+                      ? context.l10n.organizer
+                      : participant.name,
+                  style: context.text.titleSmall,
+                ),
                 const SizedBox(height: 4),
                 // No rating: nothing yet says how one is earned, and an
                 // unexplained number beside a person's name reads as a grade.
@@ -1290,7 +1319,11 @@ class _PlayerSlot extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    empty ? context.l10n.freeSlot : participant!.name,
+                    empty
+                        ? context.l10n.freeSlot
+                        : participant!.nameHidden
+                        ? context.l10n.seatOccupied
+                        : participant!.name,
                     style: empty
                         ? context.text.bodyMedium?.copyWith(
                             color: context.colors.muted,
