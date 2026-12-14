@@ -220,6 +220,20 @@ class _SharePaymentScreenState extends State<SharePaymentScreen> {
                   ),
                 ),
               ),
+            // What happens if the others do not pay, said before the money
+            // goes: captains used to explain it in the chat, each in their
+            // own words.
+            if (booking.isActive && needsPayment)
+              Padding(
+                key: const ValueKey('pay-if-not-collected'),
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  context.l10n.payIfNotCollected,
+                  style: context.text.bodySmall?.copyWith(
+                    color: context.colors.muted,
+                  ),
+                ),
+              ),
             FutureBuilder<PaymentInfo>(
               future: _info,
               builder: (context, snapshot) {

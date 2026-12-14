@@ -1263,6 +1263,10 @@ class LRu extends L {
   }
 
   @override
+  String get payIfNotCollected =>
+      'Если к сроку не соберут всю сумму, бронь снимется, а ваша доля вернётся в течение 1 рабочего дня. Доплачивать за других не придётся.';
+
+  @override
   String get payPendingTitle => 'Проверяем оплату';
 
   @override

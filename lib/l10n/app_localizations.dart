@@ -2094,6 +2094,12 @@ abstract class L {
   /// **'Все доли нужно оплатить до {when}'**
   String payDeadline(String when);
 
+  /// No description provided for @payIfNotCollected.
+  ///
+  /// In ru, this message translates to:
+  /// **'Если к сроку не соберут всю сумму, бронь снимется, а ваша доля вернётся в течение 1 рабочего дня. Доплачивать за других не придётся.'**
+  String get payIfNotCollected;
+
   /// No description provided for @payPendingTitle.
   ///
   /// In ru, this message translates to:

@@ -63,6 +63,8 @@ void main() {
     // There is no account yet, and the screen says not to send money.
     expect(find.byKey(const ValueKey('pay-test-banner')), findsOneWidget);
     expect(find.textContaining('до пн 25 мая, 18:00'), findsOneWidget);
+    // What happens if the rest do not pay, before the money goes.
+    expect(find.byKey(const ValueKey('pay-if-not-collected')), findsOneWidget);
 
     await tester.tap(find.byKey(const ValueKey('claim-paid')));
     await tester.pumpAndSettle();
@@ -75,6 +77,7 @@ void main() {
     expect(find.byKey(const ValueKey('pay-pending')), findsOneWidget);
     expect(find.byKey(const ValueKey('claim-paid')), findsNothing);
     expect(find.byKey(const ValueKey('pay-via-bank')), findsNothing);
+    expect(find.byKey(const ValueKey('pay-if-not-collected')), findsNothing);
   });
 
   testWidgets('a booking that fell through asks for no money', (tester) async {
