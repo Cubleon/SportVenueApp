@@ -1122,6 +1122,9 @@ class LRu extends L {
   String get evening => 'Вечер';
 
   @override
+  String get eveningOnly => 'Только вечером';
+
+  @override
   String get anyTime => 'В любое время';
 
   @override

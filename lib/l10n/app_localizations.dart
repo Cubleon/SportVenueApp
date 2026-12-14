@@ -1848,6 +1848,12 @@ abstract class L {
   /// **'Вечер'**
   String get evening;
 
+  /// No description provided for @eveningOnly.
+  ///
+  /// In ru, this message translates to:
+  /// **'Только вечером'**
+  String get eveningOnly;
+
   /// No description provided for @anyTime.
   ///
   /// In ru, this message translates to:

@@ -144,12 +144,17 @@ class ProfileScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: controller.selectedSports
-                            .map((sport) => SportBadge(sport: sport))
-                            .toList(),
+                      // A line of words, as a settings value reads: the
+                      // pills with a picture of each ground in them were
+                      // the heaviest thing on the screen for a list of
+                      // three names.
+                      Text(
+                        controller.selectedSports
+                            .map((sport) => sport.name)
+                            .join(', ')
+                            .capitalized,
+                        key: const ValueKey('profile-sports'),
+                        style: context.text.bodyLarge,
                       ),
                       const SizedBox(height: 16),
                       _Stats(controller: controller),

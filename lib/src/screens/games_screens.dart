@@ -219,9 +219,16 @@ class MiniGameCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    final sport = _sportById(controller.sports, game.sportId);
     final countdown = countdownText(context, game.startsAt, controller.now);
-    final details = [game.timeRange, ?game.level, ?game.format].join(' · ');
+    // When comes first in the line under the name. It used to be one of
+    // three stamps on the picture, beside the sport the picture already
+    // shows; now the picture carries one stamp, the places.
+    final when = countdown ?? AppFormatters.dateShort(game.date);
+    final details = [
+      '$when, ${game.timeRange}',
+      ?game.level,
+      ?game.format,
+    ].join(' · ');
 
     return Pressable(
       child: AppCard(
@@ -244,21 +251,8 @@ class MiniGameCard extends StatelessWidget {
                       padding: const EdgeInsets.all(10),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        mainAxisAlignment: MainAxisAlignment.end,
                         children: [
-                          Flexible(
-                            child: _Marker(
-                              text:
-                                  countdown ??
-                                  AppFormatters.dateShort(game.date),
-                              // One stamp style on the picture: a blue one
-                              // beside two black ones read as three kinds of
-                              // thing.
-                              background: Colors.black.withValues(alpha: 0.5),
-                              foreground: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
                           Flexible(
                             child: _Marker(
                               // Being in a game changes what the card is
@@ -284,15 +278,6 @@ class MiniGameCard extends StatelessWidget {
                             ),
                           ),
                         ],
-                      ),
-                    ),
-                    Positioned(
-                      left: 10,
-                      bottom: 10,
-                      child: _Marker(
-                        text: sport.name.capitalized,
-                        background: Colors.black.withValues(alpha: 0.5),
-                        foreground: Colors.white,
                       ),
                     ),
                   ],
@@ -505,7 +490,7 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                                 children: [
                                   Row(
                                     children: [
-                                      SportBadge(sport: sport, compact: true),
+                                      InfoTag(label: sport.name.capitalized),
                                       if (current.type != GameType.open) ...[
                                         const SizedBox(width: 8),
                                         Flexible(
@@ -1092,34 +1077,53 @@ class _SportFilter extends StatelessWidget {
   final String value;
   final ValueChanged<String> onChanged;
 
-  /// «Вечер» rides at the start of the same row. It had a row of its own
-  /// with «В любое время» beside it: two wide pills for one on/off choice,
-  /// taking room from the list.
+  /// «Только вечером» is a time, not a sport, so it sits under the sports
+  /// as a switch of its own instead of as one more pill in their row.
   final bool evening;
   final ValueChanged<bool> onEveningChanged;
 
   @override
   Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sports(context),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 12, 0),
+          child: MergeSemantics(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    context.l10n.eveningOnly,
+                    style: context.text.bodyMedium,
+                  ),
+                ),
+                // The tab has no Scaffold of its own, and a switch needs a
+                // sheet of material under it.
+                Material(
+                  type: MaterialType.transparency,
+                  child: Switch(
+                    key: const ValueKey('games-evening'),
+                    value: evening,
+                    onChanged: onEveningChanged,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _sports(BuildContext context) {
     return SizedBox(
       height: context.scaled(46),
       child: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         scrollDirection: Axis.horizontal,
         children: [
-          SelectableChip(
-            key: const ValueKey('games-evening'),
-            label: context.l10n.evening,
-            selected: evening,
-            onTap: () => onEveningChanged(!evening),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-            child: VerticalDivider(
-              width: 1,
-              thickness: 1,
-              color: context.colors.faint,
-            ),
-          ),
           SelectableChip(
             label: context.l10n.allFilter,
             selected: value == 'all',
@@ -1132,7 +1136,6 @@ class _SportFilter extends StatelessWidget {
               child: SelectableChip(
                 label: sport.name.capitalized,
                 selected: value == sport.id,
-                color: AppTheme.sportGround(sport.id).last,
                 onTap: () => onChanged(sport.id),
               ),
             ),

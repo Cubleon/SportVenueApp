@@ -469,15 +469,10 @@ class _SkyHeaderState extends State<_SkyHeader> {
     final topInset = MediaQuery.viewPaddingOf(context).top;
     final start = DateUtils.dateOnly(controller.now);
 
+    // One solid blue with a straight bottom edge. It was a gradient that
+    // melted into the page, which said nothing and looked generated.
     return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [colors.skyTop, colors.skyLow, colors.bg],
-          stops: const [0, 0.86, 1],
-        ),
-      ),
+      decoration: BoxDecoration(color: colors.skyTop),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -783,8 +778,12 @@ class _SkyDateCard extends StatelessWidget {
   }
 }
 
-/// The sports, as tiles of their own surfaces. They are the filter — one
-/// control, not a decorative row above a second set of chips.
+/// The sports filter: the same row of pills as on «Поиск» and «Игры».
+///
+/// It used to be a row of square tiles with a drawing of each ground, which
+/// read as app icons on a home screen, in four different drawing styles,
+/// with a blue gradient tile for «Все». One filter now looks the same on
+/// every screen, and a chosen sport is always the same blue.
 class _CategoryRow extends StatelessWidget {
   const _CategoryRow({
     required this.sports,
@@ -799,126 +798,29 @@ class _CategoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: context.scaled(106, max: 1.5),
+      height: context.scaled(46),
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 20),
         itemCount: sports.length + 1,
-        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           if (index == 0) {
-            return _CategoryTile(
+            return SelectableChip(
+              key: const ValueKey('home-sport-all'),
               label: context.l10n.allFilter,
               selected: selected == 'all',
               onTap: () => onSelect('all'),
             );
           }
           final sport = sports[index - 1];
-          return _CategoryTile(
+          return SelectableChip(
+            key: ValueKey('home-sport-${sport.id}'),
             label: sport.name.capitalized,
-            sportId: sport.id,
             selected: selected == sport.id,
             onTap: () => onSelect(sport.id),
           );
         },
-      ),
-    );
-  }
-}
-
-class _CategoryTile extends StatelessWidget {
-  const _CategoryTile({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.sportId,
-  });
-
-  final String label;
-  final String? sportId;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final id = sportId;
-    return Semantics(
-      button: true,
-      selected: selected,
-      child: TapTarget(
-        onTap: withSelectionFeedback(onTap),
-        radius: 20,
-        child: SizedBox(
-          width: context.scaled(74, max: 1.35),
-          child: Column(
-            children: [
-              // The ground fills the tile, corner to corner. Inset inside a
-              // white frame it read as an icon of a pitch; at full bleed it
-              // reads as the pitch.
-              AnimatedContainer(
-                duration: context.motion(const Duration(milliseconds: 180)),
-                curve: Curves.easeOutCubic,
-                width: context.scaled(72, max: 1.3),
-                height: context.scaled(72, max: 1.3),
-                clipBehavior: Clip.antiAlias,
-                decoration: BoxDecoration(
-                  color: colors.surface,
-                  borderRadius: BorderRadius.circular(AppTheme.radius),
-                ),
-                // The ring is painted over the picture, not around it. As a
-                // border it inset the picture by its width even when it was
-                // transparent, and the page showed through in a thin frame
-                // with corners that did not meet the tile's.
-                foregroundDecoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(AppTheme.radius),
-                  border: Border.all(
-                    // The ring is the sport's own colour, so choosing hockey
-                    // and choosing tennis do not look like the same act.
-                    color: selected
-                        ? (id == null
-                              ? colors.accent
-                              : AppTheme.sportGround(id).last)
-                        : Colors.transparent,
-                    width: 2.5,
-                  ),
-                ),
-                // «Все» is a filled tile like its neighbours — the app's own
-                // blue with a white mark — not a white frame with a blue
-                // icon in a row of pictures.
-                child: id == null
-                    ? DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [colors.skyTop, colors.skyLow],
-                          ),
-                        ),
-                        child: Icon(
-                          AppIcons.layoutGrid,
-                          color: context.colors.onSky,
-                        ),
-                      )
-                    : SportSurface(sportId: id),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                // The chosen sport's name in ink: in its own colour it was
-                // 2.4 to 3.7:1 in the dark theme. The ring above keeps the
-                // sport's colour.
-                style: context.text.labelSmall?.copyWith(
-                  color: selected
-                      ? (id == null ? colors.accent : colors.ink)
-                      : colors.muted,
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }

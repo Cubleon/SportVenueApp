@@ -325,7 +325,6 @@ class _SearchScreenState extends State<SearchScreen> {
                         child: SelectableChip(
                           label: sport.name.capitalized,
                           selected: _sportId == sport.id,
-                          color: AppTheme.sportGround(sport.id).last,
                           onTap: () => setState(() => _sportId = sport.id),
                         ),
                       ),

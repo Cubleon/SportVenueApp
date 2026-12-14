@@ -140,6 +140,14 @@ void main() {
     expect(end.difference(start), const Duration(hours: 13));
     fixture.saveStatus = 200;
     await _tap(tester, find.byKey(const ValueKey('save-availability')));
+    // The list of published windows sits under the week; on a day when the
+    // week strip is full it starts below the fold and is built only when
+    // scrolled to.
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('availability-window-new')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(
       find.byKey(const ValueKey('availability-window-new')),
       findsOneWidget,

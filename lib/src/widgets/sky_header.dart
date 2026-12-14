@@ -1,13 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// The top of a tab: the app's colour running under the status bar, the
-/// screen's name at display size on it, and an object breaking out of it.
-///
-/// It draws no colour itself: the screen puts it on a [SkyWash].
+/// The top of a tab: the app's colour running under the status bar, with
+/// the screen's name at display size on it.
 class SkyHeader extends StatelessWidget {
   const SkyHeader({
     super.key,
@@ -36,10 +32,12 @@ class SkyHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final topInset = MediaQuery.viewPaddingOf(context).top;
 
-    // No colour of its own: it sits on a [SkyWash], which runs the blue on
-    // past the header and fades it into the page.
-    return SizedBox(
+    // The blue is the header's own, with a straight edge where the page
+    // starts. It used to be a wash that ran on past the header and melted
+    // into the page, the most generated-looking thing in the app.
+    return Container(
       width: double.infinity,
+      color: context.colors.skyTop,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -114,91 +112,20 @@ class SkyHeader extends StatelessWidget {
   }
 }
 
-/// The blue behind a tab's top. Solid under the title, then lighter and
-/// lighter down to a little under half the screen, where it is the page.
-///
-/// It lies behind the whole screen rather than inside the header, so cards
-/// and the map below are drawn over the fade, and it moves up with the list.
-class SkyWash extends StatefulWidget {
+/// What used to lie behind a tab's top: a blue wash fading into the page.
+/// The header now paints its own solid blue and ends at a straight edge, so
+/// this only passes its child through; it stays so the screens keep one
+/// place to change if the top ever needs a ground again.
+class SkyWash extends StatelessWidget {
   const SkyWash({super.key, required this.child, this.followsScroll = true});
 
   final Widget child;
 
-  /// False where the screen under the header does not scroll as one, such
-  /// as a map with a sheet over it.
+  /// Kept for the callers; nothing moves with the scroll any more.
   final bool followsScroll;
 
   @override
-  State<SkyWash> createState() => _SkyWashState();
-}
-
-class _SkyWashState extends State<SkyWash> {
-  double _offset = 0;
-
-  bool _onScroll(ScrollNotification notification) {
-    if (!widget.followsScroll ||
-        notification.depth != 0 ||
-        notification.metrics.axis != Axis.vertical) {
-      return false;
-    }
-    // Pulling down to refresh keeps the top filled.
-    final offset = math.max(0.0, notification.metrics.pixels);
-    if (offset != _offset) setState(() => _offset = offset);
-    return false;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final topInset = MediaQuery.viewPaddingOf(context).top;
-    final height = math.max(
-      MediaQuery.sizeOf(context).height * 0.45,
-      topInset + 260,
-    );
-    // Solid for the first third, then many stops along an ease-out curve,
-    // so the fade has no visible band.
-    const fadeFrom = 0.32;
-    const steps = 10;
-    final washColors = <Color>[colors.skyTop, colors.skyTop];
-    final stops = <double>[0, fadeFrom];
-    for (var i = 1; i <= steps; i++) {
-      final t = i / steps;
-      final eased = 1 - (1 - t) * (1 - t);
-      final blue = Color.lerp(
-        colors.skyTop,
-        colors.skyLow,
-        math.min(t * 2, 1),
-      )!;
-      washColors.add(Color.lerp(blue, colors.bg, eased)!);
-      stops.add(fadeFrom + (1 - fadeFrom) * t);
-    }
-    return NotificationListener<ScrollNotification>(
-      onNotification: _onScroll,
-      child: Stack(
-        children: [
-          Positioned(
-            top: -_offset,
-            left: 0,
-            right: 0,
-            height: height,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: washColors,
-                    stops: stops,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          widget.child,
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => child;
 }
 
 /// A round button for the colour: the theme's icon buttons are drawn for a

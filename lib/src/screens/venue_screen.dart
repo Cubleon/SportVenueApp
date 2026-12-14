@@ -214,17 +214,15 @@ class _VenueScreenState extends State<VenueScreen> {
                             children: [
                               _Label(text: context.l10n.venueSports),
                               const SizedBox(height: 10),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [
-                                  for (final id in venue.sportIds)
-                                    SportPill(
-                                      sportId: id,
-                                      label:
-                                          _sportOf(id)?.name.capitalized ?? id,
-                                    ),
-                                ],
+                              // Plain words: the picture of each ground is
+                              // already the strip at the top of the page.
+                              Text(
+                                venue.sportIds
+                                    .map((id) => _sportOf(id)?.name ?? id)
+                                    .join(', ')
+                                    .capitalized,
+                                key: const ValueKey('venue-sports'),
+                                style: context.text.bodyLarge,
                               ),
                             ],
                           ),
