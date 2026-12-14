@@ -11,7 +11,6 @@ import '../models/sport_venue_models.dart';
 import '../theme/app_theme.dart';
 import '../widgets/pull_to_refresh.dart';
 import '../router.dart';
-import 'main_shell.dart';
 import '../widgets/shared_widgets.dart';
 import '../widgets/skeleton.dart';
 import '../widgets/sport_surface.dart';
@@ -221,13 +220,9 @@ class _HomeScreenState extends State<HomeScreen> {
         final games = _games;
 
         return AnnotatedRegion<SystemUiOverlayStyle>(
-          // The field runs under the status bar in both themes, and it is
-          // dark enough for light icons either way.
-          value: SystemUiOverlayStyle.light.copyWith(
-            statusBarColor: Colors.transparent,
-            statusBarIconBrightness: Brightness.light,
-            statusBarBrightness: Brightness.dark,
-          ),
+          // The page runs under the status bar, so its icons follow the
+          // theme like every other screen's.
+          value: AppTheme.overlayStyle(colors),
           child: PullToRefresh(
             controller: widget.controller,
             also: _loadSlots,
@@ -469,237 +464,169 @@ class _SkyHeaderState extends State<_SkyHeader> {
     final topInset = MediaQuery.viewPaddingOf(context).top;
     final start = DateUtils.dateOnly(controller.now);
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [colors.skyTop, colors.skyLow, colors.bg],
-          stops: const [0, 0.86, 1],
-        ),
-      ),
-      child: Stack(
-        clipBehavior: Clip.none,
+    // A large title on the page, as iOS opens a tab: the month the strip
+    // below is showing, with the screen's two actions at the trailing end.
+    // The blue field that used to sit here, fading into the page, was the
+    // loudest thing in the app and said nothing; the blue now marks only
+    // the chosen day and the buttons.
+    return Padding(
+      padding: EdgeInsets.fromLTRB(20, topInset + 12, 20, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(20, topInset + 12, 20, 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _HeaderPill(controller: controller),
-                SizedBox(height: context.scaled(22, max: 1.4)),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        context.l10n.whenToPlay,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.text.labelLarge?.copyWith(
-                          color: context.colors.onSky,
-                        ),
-                      ),
-                    ),
-                    // The month sits at the far end, on its own: next to the
-                    // title it read as one phrase, «Когда играете ноябрь».
-                    const SizedBox(width: 12),
-                    Text(
-                      AppFormatters.monthSpan(
-                        start,
-                        start.add(const Duration(days: _days - 1)),
-                      ),
-                      maxLines: 1,
-                      style: context.text.labelLarge?.copyWith(
-                        color: context.colors.onSky.withValues(alpha: 0.82),
-                      ),
-                    ),
-                  ],
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  AppFormatters.monthSpan(
+                    start,
+                    start.add(const Duration(days: _days - 1)),
+                  ).capitalized,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.headlineMedium,
                 ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: context.scaled(98, max: 1.45),
-                  child: ListView.separated(
-                    controller: _strip,
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _days,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (context, index) {
-                      final day = start.add(Duration(days: index));
-                      return _SkyDateCard(
-                        key: ValueKey(
-                          'home-date-${day.toIso8601String().substring(0, 10)}',
-                        ),
-                        date: day,
-                        selected: DateUtils.isSameDay(day, date),
-                        isToday: index == 0,
-                        onTap: withSelectionFeedback(
-                          () => widget.onPickDate(day),
-                        ),
-                      );
-                    },
+              ),
+              const SizedBox(width: 12),
+              _BellButton(controller: controller),
+              const SizedBox(width: 8),
+              _CreateButton(date: date),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: context.scaled(72, max: 2),
+            child: ListView.separated(
+              controller: _strip,
+              scrollDirection: Axis.horizontal,
+              itemCount: _days,
+              separatorBuilder: (_, _) => const SizedBox(width: 8),
+              itemBuilder: (context, index) {
+                final day = start.add(Duration(days: index));
+                return _SkyDateCard(
+                  key: ValueKey(
+                    'home-date-${day.toIso8601String().substring(0, 10)}',
                   ),
-                ),
-                SizedBox(height: context.scaled(14, max: 1.3)),
-                // Only when there is something to count. «0 игр» alone under
-                // the calendar read as an error and led nowhere; an empty
-                // day says nothing here, and the list below says the rest.
-                if (widget.gamesToday > 0) ...[
-                  Text(
-                    context.l10n.gamesCount(widget.gamesToday),
-                    // Left, like every other line on the screen; centred, it
-                    // was the one line that did not line up with anything.
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.labelLarge?.copyWith(
-                      color: context.colors.onSky,
-                    ),
-                  ),
-                  SizedBox(height: context.scaled(16, max: 1.3)),
-                ] else
-                  SizedBox(height: context.scaled(4, max: 1.3)),
-              ],
+                  date: day,
+                  selected: DateUtils.isSameDay(day, date),
+                  isToday: index == 0,
+                  onTap: withSelectionFeedback(() => widget.onPickDate(day)),
+                );
+              },
             ),
           ),
+          // Only when there is something to count. «0 игр» alone under the
+          // calendar read as an error and led nowhere.
+          if (widget.gamesToday > 0) ...[
+            const SizedBox(height: 12),
+            Text(
+              context.l10n.gamesCount(widget.gamesToday),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: context.text.bodyMedium?.copyWith(color: colors.muted),
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
-class _HeaderPill extends StatelessWidget {
-  const _HeaderPill({required this.controller});
+/// «Создать игру или бронь», where iOS puts the action of a screen: at the
+/// trailing end of its title bar. It used to be a blue disc in the middle of
+/// the tab bar, and tabs are for going places, not for doing things.
+class _CreateButton extends StatelessWidget {
+  const _CreateButton({required this.date});
+
+  final DateTime date;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final size = context.scaled(44, max: 1.25);
+    return Semantics(
+      button: true,
+      label: context.l10n.navCreate,
+      child: Tooltip(
+        message: context.l10n.navCreate,
+        child: Material(
+          color: colors.accent,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: const ValueKey('create-fab'),
+            onTap: () => context.go(Routes.create(date: date)),
+            child: SizedBox(
+              width: size,
+              height: size,
+              child: Icon(AppIcons.plus, size: 22, color: colors.onAccent),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The bell, beside the create button at the top of the home.
+class _BellButton extends StatelessWidget {
+  const _BellButton({required this.controller});
 
   final AppController controller;
 
   @override
   Widget build(BuildContext context) {
     final colors = context.colors;
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-      ),
-      child: Row(
+    return Semantics(
+      button: true,
+      label: controller.unreadNotifications == 0
+          ? context.l10n.notifications
+          : context.l10n.notificationsUnread(controller.unreadNotifications),
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          // The pill reads as a button, so it is one: it opens the profile,
-          // which is what the name and the face in it are about.
-          Expanded(
-            child: Semantics(
-              button: true,
-              label: context.l10n.profileOpen,
-              child: InkWell(
-                key: const ValueKey('home-profile'),
-                borderRadius: BorderRadius.circular(AppTheme.radiusPill),
-                onTap: () => MainShell.requestedTab.value = 3,
-                child: Row(
-                  children: [
-                    Container(
-                      width: context.scaled(42, max: 1.25),
-                      height: context.scaled(42, max: 1.25),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: colors.accent,
-                      ),
-                      child: Text(
-                        controller.greetingName.characters.first.toUpperCase(),
-                        style: context.text.titleMedium?.copyWith(
-                          color: colors.onAccent,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // The city as a plain word: with a pin beside it
-                          // it read as a city picker, and there is one city.
-                          Text(
-                            context.l10n.city,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.text.labelSmall?.copyWith(
-                              color: colors.muted,
-                            ),
-                          ),
-                          Text(
-                            controller.greetingName.capitalized,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.text.titleSmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+          Material(
+            color: colors.surface,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              key: const ValueKey('home-bell'),
+              onTap: () => context.go(Routes.notifications),
+              child: SizedBox(
+                // 44, the smallest target a thumb is promised.
+                width: context.scaled(44, max: 1.25),
+                height: context.scaled(44, max: 1.25),
+                child: Icon(AppIcons.bell, size: 20, color: colors.ink),
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          Semantics(
-            button: true,
-            label: controller.unreadNotifications == 0
-                ? context.l10n.notifications
-                : context.l10n.notificationsUnread(
-                    controller.unreadNotifications,
+          if (controller.unreadNotifications > 0)
+            Positioned(
+              top: -2,
+              right: -2,
+              child: ExcludeSemantics(
+                child: Container(
+                  key: const ValueKey('home-bell-badge'),
+                  constraints: const BoxConstraints(minWidth: 18),
+                  height: 18,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colors.accent,
+                    borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
+                    border: Border.all(color: colors.surfaceRaised, width: 2),
                   ),
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Material(
-                  color: colors.surfaceRaised,
-                  shape: const CircleBorder(),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    key: const ValueKey('home-bell'),
-                    onTap: () => context.go(Routes.notifications),
-                    child: SizedBox(
-                      // 44, the smallest target a thumb is promised.
-                      width: context.scaled(44, max: 1.25),
-                      height: context.scaled(44, max: 1.25),
-                      child: Icon(AppIcons.bell, size: 20, color: colors.ink),
+                  child: Text(
+                    '${controller.unreadNotifications}',
+                    style: context.text.labelSmall?.copyWith(
+                      color: colors.onAccent,
+                      fontWeight: FontWeight.w800,
+                      height: 1,
                     ),
                   ),
                 ),
-                if (controller.unreadNotifications > 0)
-                  Positioned(
-                    top: -2,
-                    right: -2,
-                    child: ExcludeSemantics(
-                      child: Container(
-                        key: const ValueKey('home-bell-badge'),
-                        constraints: const BoxConstraints(minWidth: 18),
-                        height: 18,
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: colors.accent,
-                          borderRadius: BorderRadius.circular(
-                            AppTheme.radiusSmall,
-                          ),
-                          border: Border.all(
-                            color: colors.surfaceRaised,
-                            width: 2,
-                          ),
-                        ),
-                        child: Text(
-                          '${controller.unreadNotifications}',
-                          style: context.text.labelSmall?.copyWith(
-                            color: colors.onAccent,
-                            fontWeight: FontWeight.w800,
-                            height: 1,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -730,8 +657,7 @@ class _SkyDateCard extends StatelessWidget {
       selected: selected,
       child: TapTarget(
         onTap: onTap,
-        radius: 22,
-        ringColor: context.colors.onSky,
+        radius: AppTheme.radiusNested,
         child: AnimatedContainer(
           duration: context.motion(const Duration(milliseconds: 180)),
           curve: Curves.easeOut,
@@ -739,18 +665,10 @@ class _SkyDateCard extends StatelessWidget {
           // the strip stepped.
           width: context.scaled(64, max: 1.3),
           decoration: BoxDecoration(
-            // White in both themes: a dark card on the blue read as a hole.
-            // 0.10, not 0.16: the white weekday on the lighter tile was
-            // 4.1:1, under the 4.5 small type needs.
-            color: selected
-                ? context.colors.onSky
-                : context.colors.onSky.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(AppTheme.radius),
-            border: Border.all(
-              color: selected
-                  ? context.colors.onSky
-                  : context.colors.onSky.withValues(alpha: 0.4),
-            ),
+            // Cards on the page, the chosen one filled with the accent:
+            // the only blue in the strip is the day you picked.
+            color: selected ? colors.accent : colors.surface,
+            borderRadius: BorderRadius.circular(AppTheme.radiusNested),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -762,16 +680,14 @@ class _SkyDateCard extends StatelessWidget {
                     : AppFormatters.weekdayShort(date),
                 maxLines: 1,
                 style: context.text.labelSmall?.copyWith(
-                  // Full skyTop: at 0.7 «сегодня» was 3.9:1 on white.
-                  color: selected ? colors.skyTop : context.colors.onSky,
+                  color: selected ? colors.onAccent : colors.muted,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 '${date.day}',
-                style: context.text.titleLarge?.copyWith(
-                  color: selected ? colors.skyTop : context.colors.onSky,
-                  letterSpacing: -0.8,
+                style: AppTheme.numeric(context.text.titleLarge).copyWith(
+                  color: selected ? colors.onAccent : colors.ink,
                   height: 1.1,
                 ),
               ),
@@ -887,18 +803,9 @@ class _CategoryTile extends StatelessWidget {
                 // blue with a white mark — not a white frame with a blue
                 // icon in a row of pictures.
                 child: id == null
-                    ? DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [colors.skyTop, colors.skyLow],
-                          ),
-                        ),
-                        child: Icon(
-                          AppIcons.layoutGrid,
-                          color: context.colors.onSky,
-                        ),
+                    ? ColoredBox(
+                        color: colors.accentSoft,
+                        child: Icon(AppIcons.layoutGrid, color: colors.accent),
                       )
                     : SportSurface(sportId: id),
               ),

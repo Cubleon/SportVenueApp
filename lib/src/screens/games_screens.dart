@@ -84,6 +84,13 @@ class _GamesScreenState extends State<GamesScreen> {
                 child: SkyHeader(
                   title: context.l10n.games,
                   subtitle: context.l10n.gamesSubtitle,
+                  trailing: SkyIconButton(
+                    key: const ValueKey('games-create'),
+                    icon: AppIcons.plus,
+                    label: context.l10n.createGame,
+                    prominent: true,
+                    onTap: () => context.go(Routes.create(game: true)),
+                  ),
                 ),
               ),
               SliverToBoxAdapter(

@@ -151,9 +151,9 @@ class ProfileScreen extends StatelessWidget {
                             .map((sport) => SportBadge(sport: sport))
                             .toList(),
                       ),
-                      const SizedBox(height: 16),
-                      _Stats(controller: controller),
-                      const SizedBox(height: 16),
+                      // No row of big counts here: «1 Бронь · 0 Моих игр»
+                      // repeated the line under «История» in poster type.
+                      const SizedBox(height: 20),
                       // One card for the rows that lead somewhere, with a
                       // hairline between them, as a settings list is drawn.
                       AppCard(
@@ -433,49 +433,6 @@ int _myGamesCount(AppController controller) => controller.games
     .where((game) => game.participants.any((p) => p.isCurrentUser))
     .length;
 
-class _Stats extends StatelessWidget {
-  const _Stats({required this.controller});
-
-  final AppController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final games = _myGamesCount(controller);
-
-    // On the page, not in a card of its own: five white cards of one weight
-    // in a row left the eye nothing to hold on to.
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: _Stat(
-              value: '${controller.activeBookings.length}',
-              // Agreed with the number above it: «1 Броней» read as written
-              // by a machine.
-              label: context.l10n.statBookings(
-                controller.activeBookings.length,
-              ),
-            ),
-          ),
-          Expanded(
-            child: _Stat(
-              value: '$games',
-              label: context.l10n.statMyGames(games),
-            ),
-          ),
-          Expanded(
-            child: _Stat(
-              value: '${controller.selectedSports.length}',
-              label: context.l10n.statSports(controller.selectedSports.length),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 Future<void> _editSports(BuildContext context, AppController controller) async {
   await Navigator.of(context).push(
     MaterialPageRoute(
@@ -506,34 +463,6 @@ String? _profileInitial(AppController controller) {
   }
   final letter = name.characters.first.toUpperCase();
   return RegExp(r'\p{L}', unicode: true).hasMatch(letter) ? letter : null;
-}
-
-class _Stat extends StatelessWidget {
-  const _Stat({required this.value, required this.label});
-
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Text(
-          value,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: context.text.headlineSmall?.copyWith(letterSpacing: -0.4),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: context.text.bodySmall?.copyWith(color: context.colors.muted),
-        ),
-      ],
-    );
-  }
 }
 
 class _MenuItem extends StatelessWidget {

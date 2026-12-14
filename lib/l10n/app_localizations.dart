@@ -1689,7 +1689,7 @@ abstract class L {
   /// No description provided for @gamesSubtitle.
   ///
   /// In ru, this message translates to:
-  /// **'открытые игры, куда можно вписаться'**
+  /// **'Открытые игры, куда можно вписаться'**
   String get gamesSubtitle;
 
   /// No description provided for @youAreIn.

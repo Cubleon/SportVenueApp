@@ -1,14 +1,12 @@
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import '../theme/app_icons.dart';
 
 import '../../../l10n/l10n.dart';
 
 import '../data/app_controller.dart';
 import '../theme/app_theme.dart';
-import '../router.dart';
 import '../widgets/shared_widgets.dart';
 import 'games_screens.dart';
 import 'home_screen.dart';
@@ -64,10 +62,6 @@ class _MainShellState extends State<MainShell>
     4,
     (_) => ScrollController(),
   );
-
-  /// The day the home's calendar is showing, so «Создать игру» from the tab
-  /// bar opens on it.
-  DateTime? _homeDate;
 
   @override
   void initState() {
@@ -126,7 +120,6 @@ class _MainShellState extends State<MainShell>
         controller: widget.controller,
         onOpenSearch: () => _show(1),
         onOpenGames: () => _show(2),
-        onDateChanged: (date) => _homeDate = date,
       ),
       SearchScreen(controller: widget.controller),
       GamesScreen(controller: widget.controller),
@@ -176,8 +169,6 @@ class _MainShellState extends State<MainShell>
           MainShell.requestedTab.value = index;
           _show(index);
         },
-        // One screen for a booking and a game; it asks which at the top.
-        onCreate: () => context.go(Routes.create(date: _homeDate)),
       ),
     );
   }
@@ -190,19 +181,15 @@ class _MainShellState extends State<MainShell>
 /// whole point of the blur, and why each tab screen keeps a tail of empty
 /// space at the bottom.
 class _BottomNav extends StatelessWidget {
-  const _BottomNav({
-    required this.selectedIndex,
-    required this.onTab,
-    required this.onCreate,
-  });
+  const _BottomNav({required this.selectedIndex, required this.onTab});
 
   final int selectedIndex;
   final ValueChanged<int> onTab;
-  final VoidCallback onCreate;
 
-  /// Slot 2 holds the create button, so the four tabs live either side of it.
-  static const _slotOfTab = [0, 1, 3, 4];
-  static const _slots = 5;
+  /// Four tabs and nothing else. The create button that sat between them
+  /// moved to the top of the home: a tab bar only switches screens.
+  static const _slotOfTab = [0, 1, 2, 3];
+  static const _slots = 4;
 
   @override
   Widget build(BuildContext context) {
@@ -293,33 +280,6 @@ class _BottomNav extends StatelessWidget {
                             icon: AppIcons.search,
                             onTab: onTab,
                             pillRadius: (height - 14) / 2,
-                          ),
-                          Expanded(
-                            child: Center(
-                              child: Semantics(
-                                button: true,
-                                label: context.l10n.navCreate,
-                                child: TapTarget(
-                                  key: const ValueKey('create-fab'),
-                                  radius: 24,
-                                  ringColor: context.colors.onAccent,
-                                  onTap: onCreate,
-                                  child: Container(
-                                    width: 48,
-                                    height: 48,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: context.colors.accent,
-                                    ),
-                                    child: Icon(
-                                      AppIcons.plus,
-                                      color: context.colors.onAccent,
-                                      size: 26,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
                           ),
                           _NavItem(
                             index: 2,

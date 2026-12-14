@@ -1,13 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// The top of a tab: the app's colour running under the status bar, the
-/// screen's name at display size on it, and an object breaking out of it.
-///
-/// It draws no colour itself: the screen puts it on a [SkyWash].
+/// The top of a tab: the screen's name as a large title on the page, a line
+/// under it, and the screen's own buttons at the trailing end.
 class SkyHeader extends StatelessWidget {
   const SkyHeader({
     super.key,
@@ -66,28 +62,20 @@ class SkyHeader extends StatelessWidget {
                                 eyebrow!,
                                 style: AppTheme.eyebrow(
                                   context,
-                                  context.colors.onSky.withValues(alpha: 0.75),
+                                  context.colors.muted,
                                 ),
                               ),
                               const SizedBox(height: 8),
                             ],
-                            // Upper case: this is the one word the screen is
-                            // about, and it should read as a poster rather
-                            // than as a row of navigation.
-                            Text(
-                              title,
-                              style: context.text.headlineMedium?.copyWith(
-                                color: context.colors.onSky,
-                              ),
-                            ),
+                            // A large title, as on iOS: the one word the
+                            // screen is about, in ink on the page.
+                            Text(title, style: context.text.headlineMedium),
                             if (subtitle != null) ...[
                               const SizedBox(height: 8),
                               Text(
                                 subtitle!,
                                 style: context.text.bodyMedium?.copyWith(
-                                  color: context.colors.onSky.withValues(
-                                    alpha: 0.88,
-                                  ),
+                                  color: context.colors.muted,
                                 ),
                               ),
                             ],
@@ -114,104 +102,41 @@ class SkyHeader extends StatelessWidget {
   }
 }
 
-/// The blue behind a tab's top. Solid under the title, then lighter and
-/// lighter down to a little under half the screen, where it is the page.
+/// What sits behind a tab's top.
 ///
-/// It lies behind the whole screen rather than inside the header, so cards
-/// and the map below are drawn over the fade, and it moves up with the list.
-class SkyWash extends StatefulWidget {
+/// It used to be a blue wash that faded into the page under the title.
+/// Since 14 December 2026 the tabs open on the page itself, as iOS apps do:
+/// the brand blue is kept for what can be pressed and what is chosen, and a
+/// large title in ink says where you are. The widget stays so the screens
+/// keep one place to change if the top ever needs a ground again.
+class SkyWash extends StatelessWidget {
   const SkyWash({super.key, required this.child, this.followsScroll = true});
 
   final Widget child;
 
-  /// False where the screen under the header does not scroll as one, such
-  /// as a map with a sheet over it.
+  /// Kept for the callers; nothing moves with the scroll any more.
   final bool followsScroll;
 
   @override
-  State<SkyWash> createState() => _SkyWashState();
+  Widget build(BuildContext context) => child;
 }
 
-class _SkyWashState extends State<SkyWash> {
-  double _offset = 0;
-
-  bool _onScroll(ScrollNotification notification) {
-    if (!widget.followsScroll ||
-        notification.depth != 0 ||
-        notification.metrics.axis != Axis.vertical) {
-      return false;
-    }
-    // Pulling down to refresh keeps the top filled.
-    final offset = math.max(0.0, notification.metrics.pixels);
-    if (offset != _offset) setState(() => _offset = offset);
-    return false;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final topInset = MediaQuery.viewPaddingOf(context).top;
-    final height = math.max(
-      MediaQuery.sizeOf(context).height * 0.45,
-      topInset + 260,
-    );
-    // Solid for the first third, then many stops along an ease-out curve,
-    // so the fade has no visible band.
-    const fadeFrom = 0.32;
-    const steps = 10;
-    final washColors = <Color>[colors.skyTop, colors.skyTop];
-    final stops = <double>[0, fadeFrom];
-    for (var i = 1; i <= steps; i++) {
-      final t = i / steps;
-      final eased = 1 - (1 - t) * (1 - t);
-      final blue = Color.lerp(
-        colors.skyTop,
-        colors.skyLow,
-        math.min(t * 2, 1),
-      )!;
-      washColors.add(Color.lerp(blue, colors.bg, eased)!);
-      stops.add(fadeFrom + (1 - fadeFrom) * t);
-    }
-    return NotificationListener<ScrollNotification>(
-      onNotification: _onScroll,
-      child: Stack(
-        children: [
-          Positioned(
-            top: -_offset,
-            left: 0,
-            right: 0,
-            height: height,
-            child: IgnorePointer(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: washColors,
-                    stops: stops,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          widget.child,
-        ],
-      ),
-    );
-  }
-}
-
-/// A round button for the colour: the theme's icon buttons are drawn for a
-/// pale page and disappear on it.
+/// A round button at the top of a tab, beside the large title: a card-white
+/// circle with an ink icon, like the bar buttons of an iOS navigation bar.
 class SkyIconButton extends StatelessWidget {
   const SkyIconButton({
     super.key,
     required this.icon,
     required this.label,
     required this.onTap,
+    this.prominent = false,
   });
 
   final IconData icon;
+
+  /// Filled with the accent: the one action the screen is for, such as
+  /// creating a game. At most one of these per screen.
+  final bool prominent;
 
   /// Spoken by a screen reader, which has no icon to look at.
   final String label;
@@ -225,19 +150,19 @@ class SkyIconButton extends StatelessWidget {
       child: Tooltip(
         message: label,
         child: Material(
-          color: context.colors.onSky.withValues(alpha: 0.18),
-          shape: CircleBorder(
-            side: BorderSide(
-              color: context.colors.onSky.withValues(alpha: 0.4),
-            ),
-          ),
+          color: prominent ? context.colors.accent : context.colors.surface,
+          shape: const CircleBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
             child: SizedBox(
               width: context.scaled(44, max: 1.25),
               height: context.scaled(44, max: 1.25),
-              child: Icon(icon, color: context.colors.onSky, size: 20),
+              child: Icon(
+                icon,
+                color: prominent ? context.colors.onAccent : context.colors.ink,
+                size: prominent ? 22 : 20,
+              ),
             ),
           ),
         ),

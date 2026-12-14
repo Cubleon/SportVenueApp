@@ -121,8 +121,10 @@ class AppColors extends ThemeExtension<AppColors> {
   /// differed from muted by a shade nobody could see.
   static const light = AppColors(
     brightness: Brightness.light,
-    bg: Color(0xFFEBF2F7),
-    bgAlt: Color(0xFFF5F9FB),
+    // Apple's grouped background, a cool grey with no tint of its own: the
+    // pale blue page made every screen look like the same template.
+    bg: Color(0xFFF2F2F7),
+    bgAlt: Color(0xFFF8F8FB),
     surface: Color(0xFFFFFFFF),
     surfaceRaised: Color(0xFFF1F5F9),
     accent: Color(0xFF3D48F5),
@@ -285,7 +287,7 @@ class AppTheme {
   /// an 11pt label; a page where every line is 14 to 22 has no hierarchy at
   /// all, and reads as something a machine laid out.
   static TextStyle display(BuildContext context) =>
-      context.text.headlineMedium!.copyWith(letterSpacing: -1.4, height: 0.98);
+      context.text.headlineMedium!.copyWith(letterSpacing: -0.8, height: 1.05);
 
   /// Prices, times and counts: the display face, with tabular figures so a
   /// column of them lines up and a changing number does not shift the words
@@ -306,7 +308,7 @@ class AppTheme {
   static TextStyle eyebrow(BuildContext context, Color color) => context
       .text
       .labelSmall!
-      .copyWith(color: color, fontWeight: FontWeight.w800, letterSpacing: 0.2);
+      .copyWith(color: color, fontWeight: FontWeight.w600, letterSpacing: 0.1);
 
   /// The heading over a block of content: «Организатор», «Условия отмены».
   /// Three screens had written the same thing out by hand, each with the
@@ -332,24 +334,26 @@ class AppTheme {
       headlineLarge: _face(
         base.headlineLarge?.copyWith(
           fontSize: 40,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -1.6,
-          height: 1,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -1,
+          height: 1.05,
         ),
       ),
       headlineMedium: _face(
         base.headlineMedium?.copyWith(
-          fontSize: 32,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -1.1,
-          height: 1.02,
+          // The large title of a tab, at Apple's 34 and bold rather than
+          // black: at 800 with tight tracking it read as a poster.
+          fontSize: 34,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.6,
+          height: 1.1,
         ),
       ),
       headlineSmall: _face(
         base.headlineSmall?.copyWith(
           fontSize: 24,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.5,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.3,
         ),
       ),
       // Seven sizes, each with its own weight, so a screen picks a role and
@@ -359,8 +363,8 @@ class AppTheme {
       titleLarge: _face(
         base.titleLarge?.copyWith(
           fontSize: 20,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.3,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.2,
         ),
       ),
       titleMedium: _face(

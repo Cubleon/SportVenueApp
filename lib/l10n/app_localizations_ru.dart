@@ -1026,7 +1026,7 @@ class LRu extends L {
   String get games => 'Игры';
 
   @override
-  String get gamesSubtitle => 'открытые игры, куда можно вписаться';
+  String get gamesSubtitle => 'Открытые игры, куда можно вписаться';
 
   @override
   String get youAreIn => 'Вы в игре';
