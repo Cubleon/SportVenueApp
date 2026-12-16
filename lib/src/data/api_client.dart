@@ -709,11 +709,16 @@ class SportVenueApiClient {
     return _parseObjectList(response);
   }
 
-  Future<ApiJsonObject> getBooking(String bookingId) async {
-    final response = await _send('GET', [
-      'bookings',
-      bookingId,
-    ], authenticated: true);
+  Future<ApiJsonObject> getBooking(
+    String bookingId, {
+    String? inviteToken,
+  }) async {
+    final response = await _send(
+      'GET',
+      ['bookings', bookingId],
+      query: {'invite_token': inviteToken},
+      authenticated: isAuthenticated || inviteToken == null,
+    );
     return _parseObject(response);
   }
 
@@ -896,13 +901,16 @@ class SportVenueApiClient {
         'available_only': '$availableOnly',
         if (includeMyHistory) 'include_my_history': 'true',
       },
-      authenticated: includeMyHistory,
+      authenticated: includeMyHistory || isAuthenticated,
     );
     return _parseObjectList(response);
   }
 
   Future<ApiJsonObject> getGame(String gameId) async {
-    final response = await _send('GET', ['games', gameId]);
+    final response = await _send('GET', [
+      'games',
+      gameId,
+    ], authenticated: isAuthenticated);
     return _parseObject(response);
   }
 

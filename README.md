@@ -127,7 +127,7 @@ verification and sport selection. The password is checked by `POST /auth/login`.
 Sessions use
 the same storage, refresh, and logout as regular sign-in. Start the local API
 as usual; its `ENVIRONMENT` must be `local`, `development`, or `dev` with
-`DEV_AUTH_ENABLED=true` (the default). No SMS.ru or SMTP setup is needed.
+an explicit `DEV_AUTH_ENABLED=true` on the server. No SMS.ru or SMTP setup is needed.
 Developer access is controlled by the server's environment and feature flag;
 there is no separate developer button or menu.
 

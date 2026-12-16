@@ -809,7 +809,7 @@ class AppController extends ChangeNotifier {
     return updated;
   }
 
-  Future<bool> joinGame(Game game) async {
+  Future<bool> joinGame(Game game, {String? inviteToken}) async {
     if (game.isFull ||
         gameIsOff(game) ||
         game.participants.any((p) => p.isCurrentUser)) {
@@ -851,7 +851,7 @@ class AppController extends ChangeNotifier {
       return true;
     }
 
-    final row = await api.joinGame(game.id);
+    final row = await api.joinGame(game.id, inviteToken: inviteToken);
     final updated = _gameFromJson(
       row,
       venueCatalog: venues,
@@ -1115,7 +1115,7 @@ class AppController extends ChangeNotifier {
   /// friend arrives at. Asks the server even when the booking is known, so
   /// the shares shown are the current ones; a known booking survives a
   /// failed request. Null when there is no such booking.
-  Future<Booking?> openBooking(String id) async {
+  Future<Booking?> openBooking(String id, {String? inviteToken}) async {
     final known = bookingById(id);
     final api = _api;
     if (api == null) {
@@ -1132,7 +1132,7 @@ class AppController extends ChangeNotifier {
     }
     try {
       final booking = _bookingFromJson(
-        await api.getBooking(id),
+        await api.getBooking(id, inviteToken: inviteToken),
         venueCatalog: venues,
         currentUserId: userId,
       );
@@ -1160,7 +1160,7 @@ class AppController extends ChangeNotifier {
 
   /// Finds a game by its id, the way [openBooking] finds a booking, and the
   /// booking under it as well, so the game screen can say where it stands.
-  Future<Game?> openGame(String id) async {
+  Future<Game?> openGame(String id, {String? inviteToken}) async {
     final known = gameById(id);
     final api = _api;
     if (api == null) {
@@ -1190,7 +1190,7 @@ class AppController extends ChangeNotifier {
     if (bookingId != null) {
       // The status card is a nicety on this screen; the game opens without it.
       try {
-        await openBooking(bookingId);
+        await openBooking(bookingId, inviteToken: inviteToken);
       } on Object {
         // Nothing to say: the card simply does not appear.
       }
@@ -1200,14 +1200,16 @@ class AppController extends ChangeNotifier {
 
   /// Takes a free place in a split booking: what following an invite link
   /// to a booking ends in.
-  Future<Booking> takeShare(Booking booking) async {
+  Future<Booking> takeShare(Booking booking, {String? inviteToken}) async {
     final api = _api;
     if (api == null) {
       _refuseAfterDeadline(booking);
       _takeOpenShare(booking.id);
       return bookingById(booking.id)!;
     }
-    return _storeBooking(await api.joinBookingShare(booking.id));
+    return _storeBooking(
+      await api.joinBookingShare(booking.id, inviteToken: inviteToken),
+    );
   }
 
   /// Gives back the reader's place while nothing has been paid for it.

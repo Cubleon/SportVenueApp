@@ -23,4 +23,25 @@ void main() {
       'https://cubleon.github.io/SportVenueApp/#/game/g7',
     );
   });
+
+  test('booking and game share links carry their invitation', () {
+    final bookingLink = shareLinkFor(
+      Routes.booking('b1', inviteToken: 'booking_123'),
+      base: 'https://example.ru',
+    );
+    final gameLink = shareLinkFor(
+      Routes.game('g7', inviteToken: 'game_456'),
+      base: '',
+      page: Uri.parse('https://example.ru/'),
+    );
+
+    expect(
+      Uri.parse(bookingLink).queryParameters['invite_token'],
+      'booking_123',
+    );
+    expect(
+      Uri.parse(Uri.parse(gameLink).fragment).queryParameters['invite_token'],
+      'game_456',
+    );
+  });
 }

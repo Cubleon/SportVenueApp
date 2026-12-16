@@ -47,6 +47,32 @@ void main() {
   });
 
   group('authentication', () {
+    test(
+      'booking invitations are sent on reads and when taking a share',
+      () async {
+        final requests = <http.Request>[];
+        final client = SportVenueApiClient(
+          baseUrl: 'https://api.example.test/api/v1',
+          initialTokens: _tokens('access-1', 'refresh-1'),
+          httpClient: MockClient((request) async {
+            requests.add(request);
+            return _jsonResponse({'id': 'booking-1'}, request);
+          }),
+        );
+        addTearDown(client.close);
+
+        await client.getBooking('booking-1', inviteToken: 'booking_123');
+        await client.joinBookingShare('booking-1', inviteToken: 'booking_123');
+
+        expect(requests.first.url.queryParameters, {
+          'invite_token': 'booking_123',
+        });
+        expect(requests.first.headers['authorization'], 'Bearer access-1');
+        expect(requests.last.url.path, '/api/v1/bookings/booking-1/shares');
+        expect(jsonDecode(requests.last.body), {'invite_token': 'booking_123'});
+      },
+    );
+
     test('call challenge returns destination and polls without a code', () async {
       late http.Request captured;
       var status = 'pending';

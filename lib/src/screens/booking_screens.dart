@@ -931,10 +931,12 @@ class BookingDetailsScreen extends StatefulWidget {
     super.key,
     required this.controller,
     required this.booking,
+    this.inviteToken,
   });
 
   final AppController controller;
   final Booking booking;
+  final String? inviteToken;
 
   @override
   State<BookingDetailsScreen> createState() => _BookingDetailsScreenState();
@@ -989,7 +991,10 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     // thing to do here is to take one.
     final outsider = mine == null && !canCancel;
     final canTake =
-        outsider && booking.isCollectingShares && booking.openShares > 0;
+        outsider &&
+        booking.isCollectingShares &&
+        booking.openShares > 0 &&
+        (!widget.controller.isConnected || widget.inviteToken != null);
     // Cancelling is not pinned: as the big button at the foot it was the
     // loudest thing on the screen, and the screen is about collecting the
     // money. It sits at the end of the page as a quiet red link.
@@ -1152,12 +1157,20 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
   Future<void> _take() async {
     setState(() => _taking = true);
     try {
-      final booking = await widget.controller.takeShare(_booking);
+      final booking = await widget.controller.takeShare(
+        _booking,
+        inviteToken: widget.inviteToken,
+      );
       if (!mounted) {
         return;
       }
       setState(() => _taking = false);
-      context.go(Routes.pay(booking.id));
+      final gameId = booking.gameId;
+      context.go(
+        booking.myShare == null && gameId != null
+            ? Routes.game(gameId)
+            : Routes.pay(booking.id),
+      );
     } catch (error) {
       if (!mounted) {
         return;
@@ -1387,7 +1400,10 @@ class _SharesCard extends StatelessWidget {
               label: context.l10n.invitePlayers,
               tone: ButtonTone.neutral,
               icon: AppIcons.share,
-              onPressed: () => copyLink(context, Routes.booking(booking.id)),
+              onPressed: () => copyLink(
+                context,
+                Routes.booking(booking.id, inviteToken: booking.inviteToken),
+              ),
             ),
           ],
           // Places taken and not paid for: someone said yes and has not

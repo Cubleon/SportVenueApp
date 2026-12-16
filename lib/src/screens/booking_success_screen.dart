@@ -104,8 +104,13 @@ class BookingSuccessScreen extends StatelessWidget {
                           label: context.l10n.invitePlayers,
                           tone: ButtonTone.neutral,
                           icon: AppIcons.share,
-                          onPressed: () =>
-                              copyLink(context, Routes.booking(booking.id)),
+                          onPressed: () => copyLink(
+                            context,
+                            Routes.booking(
+                              booking.id,
+                              inviteToken: booking.inviteToken,
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 10),
                       ],

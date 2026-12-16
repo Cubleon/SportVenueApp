@@ -354,10 +354,12 @@ class GameDetailScreen extends StatefulWidget {
     super.key,
     required this.controller,
     required this.game,
+    this.inviteToken,
   });
 
   final AppController controller;
   final Game game;
+  final String? inviteToken;
 
   @override
   State<GameDetailScreen> createState() => _GameDetailScreenState();
@@ -410,8 +412,13 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
                             ? IconButton.filled(
                                 key: const ValueKey('share-game'),
                                 tooltip: context.l10n.shareGame,
-                                onPressed: () =>
-                                    copyLink(context, gameLocation(current)),
+                                onPressed: () => copyLink(
+                                  context,
+                                  Routes.game(
+                                    current.id,
+                                    inviteToken: current.inviteToken,
+                                  ),
+                                ),
                                 icon: const Icon(AppIcons.share),
                                 style: IconButton.styleFrom(
                                   backgroundColor: context.colors.surface,
@@ -925,7 +932,10 @@ class _GameDetailScreenState extends State<GameDetailScreen> {
   Future<void> _join(Game game) async {
     setState(() => _joining = true);
     try {
-      final joined = await widget.controller.joinGame(game);
+      final joined = await widget.controller.joinGame(
+        game,
+        inviteToken: widget.inviteToken,
+      );
       if (!mounted) {
         return;
       }

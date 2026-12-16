@@ -439,6 +439,7 @@ class Booking {
     required this.createdAt,
     this.statusCode = 'confirmed',
     this.organizerId,
+    this.inviteToken,
     this.shares = const [],
     this.deadlineAt,
     this.gameId,
@@ -523,6 +524,7 @@ class Booking {
   /// is how a data class ends up speaking one language for ever.
   final String statusCode;
   final String? organizerId;
+  final String? inviteToken;
 
   /// Who owes what, when the booking is being split. Empty when the server
   /// sent none, which is not the same as nobody having paid — so the counts
@@ -567,6 +569,7 @@ class Booking {
       createdAt: createdAt,
       statusCode: statusCode ?? this.statusCode,
       organizerId: organizerId,
+      inviteToken: inviteToken,
       shares: shares ?? this.shares,
       deadlineAt: deadlineAt,
       gameId: gameId ?? this.gameId,
@@ -621,6 +624,7 @@ class Booking {
       createdAt: _requiredDateTime(json, 'created_at'),
       statusCode: status,
       organizerId: _requiredString(json, 'organizer_id'),
+      inviteToken: _optionalString(json, 'invite_token'),
       shares: switch (json['shares']) {
         final List<dynamic> rows =>
           rows
@@ -856,6 +860,7 @@ class Game {
     this.bookingId,
     this.myShare,
     this.deadlineAt,
+    this.inviteToken,
   });
 
   final String id;
@@ -886,6 +891,7 @@ class Game {
 
   /// The booking the game stands on. Null for a free game on an open court.
   final String? bookingId;
+  final String? inviteToken;
 
   /// The reader's share of that booking: what they owe, and where it stands.
   final BookingShare? myShare;
@@ -953,6 +959,7 @@ class Game {
       bookingId: bookingId ?? this.bookingId,
       myShare: myShare,
       deadlineAt: deadlineAt,
+      inviteToken: inviteToken,
     );
   }
 
@@ -979,6 +986,7 @@ class Game {
       bookingId: bookingId,
       myShare: share,
       deadlineAt: deadlineAt,
+      inviteToken: inviteToken,
     );
   }
 
@@ -1025,6 +1033,7 @@ class Game {
       format: _optionalString(json, 'format'),
       payment: GamePayment.fromCode(json['payment']),
       bookingId: _optionalString(json, 'booking_id'),
+      inviteToken: _optionalString(json, 'invite_token'),
       myShare: switch (json['my_share']) {
         final Map<String, dynamic> row => BookingShare.fromJson(
           row,

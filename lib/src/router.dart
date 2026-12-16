@@ -65,7 +65,8 @@ abstract final class Routes {
     return query.isEmpty ? '/create' : '/create?${query.join('&')}';
   }
 
-  static String game(String id) => '/game/$id';
+  static String game(String id, {String? inviteToken}) =>
+      _withInvite('/game/$id', inviteToken);
   static String venue(String id, {DateTime? date}) =>
       _withDate('/venue/$id', date);
 
@@ -77,7 +78,12 @@ abstract final class Routes {
       ? path
       : '$path?date=${date.toIso8601String().substring(0, 10)}';
 
-  static String booking(String id) => '/booking/$id';
+  static String booking(String id, {String? inviteToken}) =>
+      _withInvite('/booking/$id', inviteToken);
+
+  static String _withInvite(String path, String? token) => token == null
+      ? path
+      : Uri(path: path, queryParameters: {'invite_token': token}).toString();
 
   /// The payments admin's queue: transfers to check, money to return.
   static const adminPayments = '/admin/payments';
@@ -576,14 +582,19 @@ List<RouteBase> shellRoutes(AppController controller) => [
     path: 'game/:id',
     builder: (context, state) {
       final id = state.pathParameters['id']!;
+      final inviteToken = state.uri.queryParameters['invite_token'];
       // A friend's link: the game may not be in the feed this phone has.
       return _OpenByLink<Game>(
-        key: ValueKey('open-game-$id'),
+        key: ValueKey(state.uri),
         title: context.l10n.game,
         missing: context.l10n.gameNotFound,
         known: () => controller.gameById(id),
-        load: () => controller.openGame(id),
-        found: (game) => GameDetailScreen(controller: controller, game: game),
+        load: () => controller.openGame(id, inviteToken: inviteToken),
+        found: (game) => GameDetailScreen(
+          controller: controller,
+          game: game,
+          inviteToken: inviteToken,
+        ),
       );
     },
   ),
@@ -624,16 +635,20 @@ List<RouteBase> shellRoutes(AppController controller) => [
     path: 'booking/:id',
     builder: (context, state) {
       final id = state.pathParameters['id']!;
+      final inviteToken = state.uri.queryParameters['invite_token'];
       // An invite to pay a share: the booking is usually someone else's,
       // so it is fetched by its id rather than looked up in «Мои брони».
       return _OpenByLink<Booking>(
-        key: ValueKey('open-booking-$id'),
+        key: ValueKey(state.uri),
         title: context.l10n.bookingDetails,
         missing: context.l10n.bookingNotFound,
         known: () => controller.bookingById(id),
-        load: () => controller.openBooking(id),
-        found: (booking) =>
-            BookingDetailsScreen(controller: controller, booking: booking),
+        load: () => controller.openBooking(id, inviteToken: inviteToken),
+        found: (booking) => BookingDetailsScreen(
+          controller: controller,
+          booking: booking,
+          inviteToken: inviteToken,
+        ),
       );
     },
     routes: [
